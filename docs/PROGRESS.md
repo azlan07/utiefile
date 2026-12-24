@@ -1,0 +1,51 @@
+# PROGRESS
+
+> Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
+
+**Fase sekarang:** 1 · **Diperbarui:** 2026-12-24
+
+## Fase 1: Fondasi
+- [ ] P1-T01 Proyek dan toolchain
+- [ ] P1-T02 Token dan tema
+- [ ] P1-T03 Komponen dasar
+- [ ] P1-T04 Izin dan kerangka
+
+## Fase 2: File inti
+- [ ] P2-T01 FileRepository
+- [ ] P2-T02 Layar jelajah
+- [ ] P2-T03 FileOperator
+- [ ] P2-T04 Layanan dan lembar operasi
+- [ ] P2-T05 Sampah
+- [ ] P2-T06 Buka, info, bagikan, buat
+
+## Fase 3: Musik inti
+- [ ] P3-T01 Pustaka
+- [ ] P3-T02 PlaybackService
+- [ ] P3-T03 Layar musik
+- [ ] P3-T04 Dok dan pemutar
+- [ ] P3-T05 Gelombang dan warna
+- [ ] P3-T06 Antrean dan jembatan
+
+## Fase 4: Kelengkapan
+- [ ] P4-T01 Beranda
+- [ ] P4-T02 Pencarian
+- [ ] P4-T03 Bersihkan
+- [ ] P4-T04 ZIP
+- [ ] P4-T05 Playlist dan Disukai
+- [ ] P4-T06 Lirik dan pengatur waktu
+- [ ] P4-T07 Pengaturan
+
+## Fase 5: Drive dan Immich
+- [ ] P5-T01 Lapisan jaringan
+- [ ] P5-T02 Masuk Google Drive `ASK`
+- [ ] P5-T03 Jelajah dan transfer Drive
+- [ ] P5-T04 Sambungan Immich dan Tailscale
+- [ ] P5-T05 Pustaka Immich
+
+## Fase 6: Poles dan rilis
+- [ ] P6-T01 Gerak dan aksesibilitas
+- [ ] P6-T02 Kinerja
+- [ ] P6-T03 Rilis `ASK`
+
+## Pertanyaan untuk pemilik
+Lihat asumsi di `docs/DECISIONS.md`. Untuk P5-T02 pemilik perlu membuat proyek Google Cloud sendiri.

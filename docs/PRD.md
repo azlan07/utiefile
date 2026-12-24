@@ -1,0 +1,306 @@
+# PRD: Rak
+
+Versi 0.2 · 2026-12-24 · Status: disetujui pemilik, ditambah Google Drive dan Immich
+
+## 1. Ringkasan
+**Visi:** satu aplikasi Android ringan untuk mengurus file dan memutar musik, di HP, Google Drive, dan server Immich sendiri.
+
+**Masalah:** file manager dan pemutar musik lokal biasanya dua aplikasi terpisah. File manager yang lengkap cenderung rumit, yang sederhana cenderung terbatas, dan lagu yang ditemukan di folder harus dibuka lagi lewat aplikasi lain.
+
+**Solusi:** Rak menggabungkan keduanya dalam tiga tab (Beranda, File, Musik) dengan satu dok pemutar yang selalu ada. Folder bisa langsung diputar, dan lagu yang sedang diputar bisa langsung dilacak ke filenya.
+
+**Mockup:** https://claude.ai/artifact/6ase8NGdwzv4NceVwCNhHr · **Riset:** `docs/RESEARCH.md`
+
+"Rak" adalah nama kerja. Ganti nama hanya menyentuh `app_name`, `applicationId`, dan ikon.
+
+## 2. Tujuan, bukan-tujuan, ukuran
+**Tujuan**
+- G1: semua operasi file harian (jelajah, salin, pindah, ganti nama, hapus, cari, bagikan) selesai tanpa aplikasi lain.
+- G2: musik lokal diputar di latar belakang dengan kontrol dari notifikasi, layar kunci, dan headset.
+- G3: berpindah dari file ke musik, dan sebaliknya, paling banyak satu ketukan.
+- G4: ringan dan mulus.
+- G5: file di Google Drive dan foto di Immich bisa dilihat, diunduh, dan diunggah dari tempat yang sama, termasuk saat server hanya bisa dicapai lewat Tailscale.
+
+**Bukan-tujuan v1 (jangan dibangun)**
+- Internet untuk hal selain Google Drive dan Immich: FTP, SMB, layanan streaming, lirik daring, analitik, iklan.
+- Cadangan foto otomatis ke Immich dan sinkron dua arah. Aplikasi resmi Immich sudah melakukannya; Rak hanya mengunggah yang dipilih pengguna.
+- Mesin VPN sendiri. Sambungan tailnet tetap diurus aplikasi Tailscale.
+- Akses root, serta isi `Android/data` dan `Android/obb` milik aplikasi lain (dibatasi sistem).
+- Pemutar video bawaan dan penyunting foto. File dibuka lewat aplikasi lain.
+- Mengubah tag lagu, equalizer buatan sendiri, Android Auto, Wear OS, widget.
+- Akun Rak, sinkronisasi antar perangkat, atau versi iOS.
+
+| Ukuran | Target | Cara ukur |
+|---|---|---|
+| Ukuran APK rilis | ≤ 12 MB | `ls -l app-release.apk` |
+| Buka aplikasi (dingin) | ≤ 800 ms di HP kelas menengah | `adb shell am start -W` |
+| Gulir folder 5.000 file | ≤ 1% frame macet | `adb shell dumpsys gfxinfo` |
+| Tampilkan folder 5.000 file | ≤ 500 ms | log waktu di build debug |
+| Pindai 2.000 lagu pertama kali | ≤ 5 detik | log waktu di build debug |
+
+## 3. Pengguna
+Satu peran: pemilik HP. Rak tidak punya akun maupun server sendiri. Data hanya keluar dari HP ke Google Drive atau server Immich yang dihubungkan pemilik.
+
+## 4. Istilah (pakai persis ini di kode dan UI)
+| UI | Kode | Arti |
+|---|---|---|
+| Rak | `Shelf` | Gambar pemakaian penyimpanan sebagai deretan punggung |
+| Punggung | `Spine` | Satu batang di rak, mewakili satu jenis file atau album |
+| Dok | `Dock` | Panel bawah berisi pemutar mini dan tiga tab |
+| Sampah | `Trash` | Tempat file terhapus sebelum hilang permanen |
+| Antrean | `Queue` | Daftar lagu yang akan diputar |
+| Bentrok | `Conflict` | File tujuan sudah punya nama yang sama |
+| Alamat Tailscale | `tailnetUrl` | Alamat server di jaringan Tailscale (`100.x.y.z` atau `*.ts.net`) |
+| Alamat rumah | `homeUrl` | Alamat server di Wi-Fi yang sama |
+
+## 5. Cakupan
+| FR | Fitur | Prioritas | Fase |
+|---|---|---|---|
+| FR-01 | Izin dan layar pertama | Must | 1 |
+| FR-02 | Beranda dengan rak penyimpanan | Must | 4 |
+| FR-03 | Jelajah folder | Must | 2 |
+| FR-04 | Pilih dan operasi file | Must | 2 |
+| FR-05 | Sampah | Must | 2 |
+| FR-06 | Pencarian gabungan | Must | 4 |
+| FR-07 | Buka, info, dan bagikan file | Must | 2 |
+| FR-08 | ZIP | Should | 4 |
+| FR-09 | Bersihkan penyimpanan | Should | 4 |
+| FR-10 | Pustaka musik | Must | 3 |
+| FR-11 | Pemutaran latar belakang | Must | 3 |
+| FR-12 | Layar pemutar dan antrean | Must | 3 |
+| FR-13 | Jembatan file dan musik | Must | 3 |
+| FR-14 | Playlist dan Disukai | Should | 4 |
+| FR-15 | Lirik lokal | Could | 4 |
+| FR-16 | Pengatur waktu tidur | Should | 4 |
+| FR-17 | Pengaturan dan tema | Must | 4 |
+| FR-18 | Google Drive | Must | 5 |
+| FR-19 | Immich: lihat, unduh, unggah | Must | 5 |
+| FR-20 | Sambungan Immich dan Tailscale | Must | 5 |
+
+## 6. Kebutuhan fungsional
+
+### FR-01 Izin dan layar pertama
+- **Aturan:**
+  - Android 11+ memakai "Akses semua file" (`MANAGE_EXTERNAL_STORAGE`) lewat layar sistem. Android 8 sampai 10 memakai izin baca/tulis penyimpanan.
+  - "Pakai untuk musik saja" hanya meminta izin audio. Tab File lalu menampilkan ajakan memberi izin.
+  - Izin notifikasi diminta saat lagu pertama diputar, bukan di awal.
+- **Penerimaan:**
+  - AC-01-1: setelah izin diberikan di layar sistem lalu kembali, aplikasi langsung masuk Beranda.
+  - AC-01-2: jika izin ditolak, layar tetap menampilkan tombol "Beri izin file" dan aplikasi tidak berhenti.
+  - AC-01-3: jika izin dicabut saat aplikasi berjalan, tab File menampilkan ajakan izin.
+
+### FR-02 Beranda dengan rak penyimpanan
+- **Aturan:** isi berurutan: sisa ruang, rak, baris "bisa dikosongkan", tempat (Internal, Kartu SD, Google Drive, Immich, Sampah), terakhir dibuka (maks. 20). Hitungan jenis ada di §7.1.
+- **Penerimaan:**
+  - AC-02-1: jumlah semua punggung sama dengan ruang terpakai, selisih maksimal 0,1 GB.
+  - AC-02-2: mengetuk punggung Musik membuka tab Musik; Foto, Video, Dokumen, dan Lainnya membuka daftar jenis itu; Aplikasi membuka pengaturan penyimpanan sistem.
+  - AC-02-3: tanpa kartu SD, kotak Kartu SD tidak ditampilkan.
+  - AC-02-4: Google Drive dan Immich yang belum terhubung tampil dengan keterangan "Hubungkan" dan membuka halaman pengaturannya.
+
+### FR-03 Jelajah folder
+- **Aturan:** folder selalu di atas file; urut nama, tanggal, ukuran, atau jenis, naik atau turun, diingat per folder; tampilan daftar atau kisi; file berawalan titik tersembunyi secara bawaan; jejak lokasi bisa diketuk; tombol kembali naik satu folder. Urutan nama memakai angka alami.
+- **Penerimaan:**
+  - AC-03-1: `file2.txt` tampil sebelum `file10.txt`.
+  - AC-03-2: kembali ke folder induk memulihkan posisi gulir semula.
+  - AC-03-3: folder kosong menampilkan pesan dan cara mengisinya.
+  - AC-03-4: file yang ditambah aplikasi lain muncul ≤ 2 detik tanpa memuat ulang manual.
+
+### FR-04 Pilih dan operasi file
+- **Aturan:**
+  - Memilih: ketuk ikon file, atau tekan lama barisnya. Seret setelah tekan lama untuk memilih rentang.
+  - Operasi: salin, pindah, ganti nama, hapus, buat folder, buat file teks.
+  - Salin dan pindah berjalan di latar belakang dengan progres dan tombol batal. Aturan bentrok ada di §7.2.
+- **Penerimaan:**
+  - AC-04-1: membatalkan salinan tidak meninggalkan file setengah jadi di tujuan.
+  - AC-04-2: jika ruang tidak cukup, operasi ditolak sebelum mulai dan menyebut kekurangannya.
+  - AC-04-3: menyalin folder ke dalam dirinya sendiri ditolak dengan pesan.
+  - AC-04-4: pindah ke penyimpanan lain hanya menghapus sumber setelah ukuran salinan cocok.
+  - AC-04-5: operasi tetap berjalan saat aplikasi ditutup dari layar.
+
+### FR-05 Sampah
+- **Aturan:** hapus memindahkan ke Sampah selama 30 hari, lalu dihapus permanen. Ada "Urungkan" selama 6 detik. Hapus permanen selalu minta konfirmasi.
+- **Penerimaan:**
+  - AC-05-1: memulihkan file mengembalikannya ke folder asal, dan folder asal dibuat ulang jika sudah tidak ada.
+  - AC-05-2: file berumur 31 hari di Sampah terhapus saat aplikasi dibuka.
+  - AC-05-3: jika nama asal sudah terpakai saat pemulihan, berlaku aturan "Simpan keduanya".
+
+### FR-06 Pencarian gabungan
+- **Aturan:** satu kolom untuk lagu dan file; hasil dikelompokkan; tidak peka huruf besar dan tanda aksen; saringan Semua, Musik, Foto, Dokumen.
+- **Penerimaan:**
+  - AC-06-1: hasil muncul ≤ 300 ms setelah berhenti mengetik pada 50.000 file.
+  - AC-06-2: lagu ditemukan lewat judul, artis, album, atau nama file.
+
+### FR-07 Buka, info, dan bagikan file
+- **Penerimaan:**
+  - AC-07-1: mengetuk PDF membuka pemilih aplikasi sistem; tanpa aplikasi yang cocok, muncul pesan yang menyebut jenis filenya.
+  - AC-07-2: membagikan 3 file mengirim ketiganya dalam satu lembar bagikan sistem.
+  - AC-07-3: info file menampilkan ukuran, lokasi, tanggal ubah, dan jenis.
+
+### FR-08 ZIP
+- **Aturan:** lihat isi, ekstrak semua, buat ZIP dari pilihan. Tanpa kata sandi di v1.
+- **Penerimaan:**
+  - AC-08-1: entri `../x` di dalam ZIP tidak pernah menulis ke luar folder tujuan.
+  - AC-08-2: ZIP berkata sandi menampilkan "ZIP ini memakai kata sandi dan belum bisa dibuka".
+
+### FR-09 Bersihkan penyimpanan
+- **Aturan:** empat kelompok: file besar (> 200 MB), duplikat, installer lama (APK dengan versi sama atau lebih lama dari yang terpasang), Sampah. Tidak ada yang dipilih otomatis.
+- **Penerimaan:**
+  - AC-09-1: duplikat hanya dilaporkan jika ukuran dan SHA-256 sama.
+  - AC-09-2: aplikasi tidak pernah mengizinkan semua salinan dari satu kelompok duplikat dipilih sekaligus.
+
+### FR-10 Pustaka musik
+- **Aturan:** tab Lagu, Album, Artis, Folder, Playlist. Sumber: MediaStore. Audio di bawah 30 detik dilewati (bisa dimatikan). Tag kosong ditampilkan sebagai nama file dan "Artis tidak dikenal".
+- **Penerimaan:**
+  - AC-10-1: lagu baru di folder mana pun muncul di pustaka ≤ 10 detik setelah aplikasi dibuka.
+  - AC-10-2: MP3, M4A, AAC, FLAC, OGG, OPUS, dan WAV bisa diputar.
+
+### FR-11 Pemutaran latar belakang
+- **Penerimaan:**
+  - AC-11-1: musik tetap berjalan saat layar mati dan saat aplikasi dikeluarkan dari daftar terkini selama sedang memutar.
+  - AC-11-2: notifikasi dan layar kunci punya putar/jeda, sebelumnya, berikutnya, dan bilah posisi.
+  - AC-11-3: headset dicabut atau Bluetooth terputus membuat musik dijeda.
+  - AC-11-4: panggilan masuk menjeda, dan musik lanjut setelah panggilan selesai.
+  - AC-11-5: membuka ulang aplikasi memulihkan antrean, lagu, dan posisi terakhir dalam keadaan jeda.
+
+### FR-12 Layar pemutar dan antrean
+- **Aturan:** kontrol utama di separuh bawah layar; sampul dengan punggung lagu berikutnya di sisi kanan; bilah gelombang bisa digeser; warna layar dari sampul (§7.4); acak dan ulangi (mati, semua, satu).
+- **Penerimaan:**
+  - AC-12-1: menggeser sampul ke kiri atau kanan berpindah lagu.
+  - AC-12-2: urutan antrean bisa diubah dengan seret, dan lagu bisa dikeluarkan dengan geser.
+  - AC-12-3: sebelum gelombang selesai dihitung, bilah rata tampil dan tetap bisa digeser.
+
+### FR-13 Jembatan file dan musik
+- **Penerimaan:**
+  - AC-13-1: folder berisi minimal satu audio menampilkan "Putar folder ini"; antrean mengikuti urutan folder.
+  - AC-13-2: mengetuk satu lagu di folder menjadikan semua audio di folder itu antrean, mulai dari lagu tersebut.
+  - AC-13-3: "Buka lokasi file" di pemutar membuka foldernya dengan file itu disorot.
+  - AC-13-4: mengganti nama atau memindahkan lagu yang sedang diputar tidak menghentikan pemutaran.
+  - AC-13-5: menghapus lagu yang sedang diputar melompat ke lagu berikutnya.
+  - AC-13-6: Rak muncul sebagai pilihan saat aplikasi lain membuka file audio.
+
+### FR-14 Playlist dan Disukai
+- **Penerimaan:**
+  - AC-14-1: playlist bisa dibuat, diganti nama, dihapus, dan diurutkan ulang.
+  - AC-14-2: lagu yang filenya dipindah lewat Rak tetap ada di playlist.
+
+### FR-15 Lirik lokal
+- **Penerimaan:**
+  - AC-15-1: `Lagu.lrc` di folder yang sama dengan `Lagu.mp3` tampil dan mengikuti waktu.
+  - AC-15-2: tanpa lirik, layar menjelaskan cara menaruh file `.lrc`.
+
+### FR-16 Pengatur waktu tidur
+- **Penerimaan:**
+  - AC-16-1: pilihan 15, 30, 45, 60 menit, dan "akhir lagu ini"; musik mengecil 5 detik lalu dijeda.
+
+### FR-17 Pengaturan dan tema
+- **Penerimaan:**
+  - AC-17-1: tema Terang, Gelap, dan Ikut sistem berlaku langsung tanpa membuka ulang; pilihan "Hitam pekat" mengubah latar gelap menjadi `#000000`.
+  - AC-17-2: semua sakelar pada mockup Pengaturan tersimpan setelah aplikasi ditutup.
+
+### FR-18 Google Drive
+- **Aturan:**
+  - Masuk memakai akun Google di HP. Satu akun di v1.
+  - Drive dibuka di layar File yang sama, dengan jejak lokasi "Google Drive".
+  - Bisa: jelajah, cari di Drive, unduh, unggah, buat folder, ganti nama, dan hapus ke Sampah Drive. Salin dari HP ke Drive dan sebaliknya memakai lembar operasi dan aturan bentrok yang sama (§7.2).
+  - Dokumen Google (Docs, Sheets, Slides) diunduh sebagai PDF.
+  - Audio di Drive bisa diputar langsung tanpa diunduh penuh.
+- **Penerimaan:**
+  - AC-18-1: setelah masuk, isi folder utama Drive tampil, dan folder berisi lebih dari 100 file termuat seluruhnya saat digulir.
+  - AC-18-2: unggahan yang terputus melanjutkan dari bagian terakhir, bukan dari awal.
+  - AC-18-3: tanpa internet, folder yang pernah dibuka tetap tampil dengan keterangan "Terakhir diperbarui ...".
+  - AC-18-4: "Putuskan" mencabut izin di Google dan menghapus data Drive dari HP.
+  - AC-18-5: izin yang kedaluwarsa menampilkan "Masuk lagi" dan tidak menghapus daftar yang sedang tampil.
+
+### FR-19 Immich: lihat, unduh, unggah
+- **Aturan:**
+  - Dua tab: Foto (dikelompokkan per bulan) dan Album.
+  - Bisa: lihat foto dan video, unduh yang asli ke HP, unggah foto dan video terpilih dari layar File, dan pilih album tujuan.
+  - Menghapus dari Immich tidak ada di v1.
+- **Penerimaan:**
+  - AC-19-1: pustaka berisi 20.000 foto bisa digulir tanpa memuat semuanya di awal.
+  - AC-19-2: mengunggah foto yang sudah ada di server tidak membuat salinan ganda dan dilaporkan sebagai "Sudah ada".
+  - AC-19-3: "Hanya lewat Wi-Fi" menahan unggahan di data seluler sampai Wi-Fi tersedia.
+  - AC-19-4: berjalan dengan server Immich 2.7 sampai 4.0.
+
+### FR-20 Sambungan Immich dan Tailscale
+- **Aturan:** halaman "Immich" di Pengaturan berisi, berurutan:
+  1. Status: alamat yang sedang dipakai dan waktu jawab, atau sebab gagal (§7.5).
+  2. Alamat Tailscale, contoh `http://nas.tailnet-kamu.ts.net:2283` atau `http://100.101.102.103:2283`.
+  3. Alamat rumah (opsional), contoh `http://192.168.1.10:2283`.
+  4. Kunci API, dengan petunjuk izin yang perlu dicentang di Immich.
+  5. Bagian Tailscale: status terpasang dan tersambung, tombol "Sambungkan" dan "Buka Tailscale", sakelar "Sambungkan Tailscale otomatis".
+  6. Unggah: "Hanya lewat Wi-Fi" dan album tujuan.
+  7. "Uji sambungan" dan "Putuskan".
+- **Penerimaan:**
+  - AC-20-1: dengan dua alamat terisi, Rak memakai aturan §7.5 dan pindah alamat sendiri saat jaringan berubah.
+  - AC-20-2: Tailscale mati dan sakelar otomatis hidup: Rak meminta Tailscale tersambung, lalu mencoba lagi sampai 15 detik.
+  - AC-20-3: setiap sebab gagal di §7.5 menampilkan teks dan tombol yang berbeda.
+  - AC-20-4: alamat `http://` ke server di luar jaringan pribadi ditolak saat disimpan (§7.6).
+  - AC-20-5: kunci API tidak pernah tampil utuh setelah disimpan dan tidak ada di log.
+
+## 7. Aturan (acuan utama)
+
+### 7.1 Hitungan jenis file
+```
+terpakai   = total - bebas                (StatFs volume internal)
+foto, video, musik = jumlah ukuran MediaStore per jenis
+dokumen    = pdf doc docx xls xlsx ppt pptx txt md csv epub odt ods
+lainnya    = file lain yang terbaca
+aplikasi   = terpakai - (foto + video + musik + dokumen + lainnya)   // termasuk sistem, minimal 0
+```
+Contoh: terpakai 84,2 GB; file terbaca 31,4 + 24,8 + 9,6 + 2,1 + 3,6 = 71,5 GB; aplikasi = 12,7 GB.
+1 GB = 1.000.000.000 byte, sama dengan pengaturan Android.
+
+### 7.2 Bentrok nama
+| Pilihan | Hasil |
+|---|---|
+| Simpan keduanya (bawaan) | `Nama (1).ext`, lalu `(2)`, dan seterusnya |
+| Timpa yang lama | File lama masuk Sampah, baru diganti |
+| Lewati | File sumber tidak disentuh |
+
+Folder dengan nama sama digabung, lalu aturan berlaku per file di dalamnya. "Terapkan ke semua" berlaku sampai operasi itu selesai.
+
+### 7.3 Status operasi
+| Dari | Ke | Pemicu |
+|---|---|---|
+| Menunggu | Berjalan | giliran tiba (satu operasi sekaligus) |
+| Berjalan | Perlu jawaban | bentrok nama |
+| Perlu jawaban | Berjalan | pengguna memilih |
+| Berjalan | Selesai, Gagal, Dibatalkan | akhir operasi |
+
+### 7.4 Warna pemutar
+1. Ambil warna dominan sampul, lalu gelapkan sampai kontras dengan putih ≥ 7:1. Hasilnya latar.
+2. Aksen: warna paling cerah dari sampul, terangkan sampai kontras dengan latar ≥ 4,5:1.
+3. Tanpa sampul atau "Warna ikut sampul" mati: latar `#0E4E52`, aksen `#F2B632` (kontras 5,16:1).
+
+### 7.5 Memilih alamat Immich
+```
+1. ada alamat Tailscale -> GET {alamat}/api/server/ping, batas 4 detik. Jawaban {"res":"pong"} -> pakai.
+2. gagal, ada alamat rumah, dan sedang di Wi-Fi atau kabel -> uji sama, batas 1,5 detik. Berhasil -> pakai.
+3. masih gagal, Tailscale terpasang, VPN tidak aktif, sakelar otomatis hidup
+   -> kirim CONNECT_VPN ke Tailscale, ulangi langkah 1 tiap 1 detik sampai 15 detik.
+4. gagal -> tampilkan sebab.
+Dihitung ulang saat jaringan berubah, atau saat permintaan gagal tersambung.
+```
+Tailscale didahulukan karena jalurnya terenkripsi dan identitas servernya terjamin. Di rumah pun Tailscale menyambung langsung antarperangkat.
+
+| Sebab | Teks | Tombol |
+|---|---|---|
+| Tailscale belum terpasang | Alamat ini butuh aplikasi Tailscale. | Pasang Tailscale |
+| VPN tidak aktif | Tailscale sedang mati. | Sambungkan |
+| Server tidak menjawab | Tailscale tersambung, tapi server tidak menjawab. Cek apakah server menyala. | Coba lagi |
+| Bukan Immich | Ada yang menjawab di alamat ini, tapi bukan Immich. Cek port-nya. | Ubah alamat |
+| Kunci ditolak (401) | Kunci API ditolak. Buat kunci baru di Immich. | Ganti kunci |
+| Izin kurang (403) | Kunci API belum punya izin %s. | Lihat petunjuk |
+
+### 7.6 Alamat `http://` yang boleh dipakai
+`https://` selalu boleh. `http://` hanya untuk: `10/8`, `172.16/12`, `192.168/16`, `100.64/10` (Tailscale), `fd00::/8`, `fe80::/10`, `*.ts.net`, `*.local`, dan nama tanpa titik (MagicDNS). Selain itu: "Alamat di internet harus memakai https."
+
+## 8. Kebutuhan non-fungsional
+- Android 8.0 (API 26) ke atas; HP potret 360 dp ke atas; lanskap dan tablet tidak rusak, tetapi belum dirancang khusus.
+- Aksesibilitas: kontras teks ≥ 4,5:1, area sentuh ≥ 48 dp (kecuali punggung rak, lihat `docs/DESIGN.md` §6), berfungsi dengan TalkBack dan ukuran huruf 200%.
+- Bahasa UI: Indonesia, semua teks di `strings.xml`.
+- Privasi dan keamanan: `docs/SECURITY.md`.
+
+## 9. Asumsi
+Dicatat di `docs/DECISIONS.md`.

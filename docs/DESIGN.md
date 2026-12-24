@@ -1,0 +1,167 @@
+# Design system: Rak
+
+Acuan visual: https://claude.ai/artifact/6ase8NGdwzv4NceVwCNhHr. Kode di sini menunjukkan maksud; cek API pada versi yang terpasang.
+
+## 1. Prinsip
+1. **Batang tegak adalah ciri khasnya.** Dipakai hanya untuk rak, gelombang, dan progres. Bagian lain tenang.
+2. **Warna berarti jenis file.** Warna jenis tidak dipakai sebagai hiasan. Hanya layar pemutar yang mengikuti sampul.
+3. **Daftar tanpa kartu.** Baris duduk langsung di latar.
+4. **Jempol dulu.** Aksi utama ada di separuh bawah layar.
+5. **Warna tidak pernah sendirian.** Selalu ada teks atau ikon.
+
+## 2. Token
+
+### 2.1 Warna: `ui/theme/Color.kt`
+```kotlin
+@Immutable
+data class RakColors(
+    val ground: Color, val surface: Color, val surfaceHigh: Color, val selected: Color,
+    val ink: Color, val inkMuted: Color, val line: Color,
+    val primary: Color, val onPrimary: Color, val folder: Color,
+    val spines: Map<FileKind, SpineColor>,
+)
+data class SpineColor(val fill: Color, val on: Color)
+
+private val Ink = Color(0xFF122025)
+private val InkDark = Color(0xFF102022)
+
+val LightRak = RakColors(
+    ground = Color(0xFFF1F4F5), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFDFE7E9),
+    selected = Color(0xFFCFE5E5), ink = Ink, inkMuted = Color(0xFF4A5C63), line = Color(0xFFC8D3D6),
+    primary = Color(0xFF0A5F63), onPrimary = Color(0xFFFFFFFF), folder = Color(0xFFA9BDC2),
+    spines = mapOf(
+        FileKind.Photo to SpineColor(Color(0xFFF2B632), Ink),
+        FileKind.Video to SpineColor(Color(0xFFBE3B21), Color.White),
+        FileKind.App to SpineColor(Color(0xFF2B3A67), Color.White),
+        FileKind.Audio to SpineColor(Color(0xFF0A5F63), Color.White),
+        FileKind.Other to SpineColor(Color(0xFFE7A9B8), Ink),
+        FileKind.Document to SpineColor(Color(0xFFBCD0D6), Ink),
+    ),
+)
+val DarkRak = RakColors(
+    ground = Color(0xFF0F1D20), surface = Color(0xFF192B2F), surfaceHigh = Color(0xFF243A3F),
+    selected = Color(0xFF1F4649), ink = Color(0xFFE8F0F1), inkMuted = Color(0xFFA3B7BC), line = Color(0xFF31484D),
+    primary = Color(0xFF86D3D1), onPrimary = Color(0xFF08292B), folder = Color(0xFF5D7A81),
+    spines = mapOf(
+        FileKind.Photo to SpineColor(Color(0xFFF2C25A), InkDark),
+        FileKind.Video to SpineColor(Color(0xFFF0795C), InkDark),
+        FileKind.App to SpineColor(Color(0xFF8C9FDB), InkDark),
+        FileKind.Audio to SpineColor(Color(0xFF7CC7C6), InkDark),
+        FileKind.Other to SpineColor(Color(0xFFEDB7C4), InkDark),
+        FileKind.Document to SpineColor(Color(0xFFB9C9CF), InkDark),
+    ),
+)
+val LocalRakColors = staticCompositionLocalOf { LightRak }
+```
+"Hitam pekat" = `DarkRak.copy(ground = Color.Black)`.
+
+Kontras terhitung: teks kedua di latar 6,33:1 (terang) dan 8,26:1 (gelap), di baris terpilih 5,33:1 dan 4,95:1; teks di punggung 5,47:1 sampai 11,03:1.
+
+### 2.2 Huruf: `ui/theme/Type.kt`
+Archivo (lisensi OFL), satu file variabel 659 KB di `res/font/archivo.ttf`, dengan sumbu lebar 62 sampai 125 dan tebal 100 sampai 900.
+```kotlin
+@OptIn(ExperimentalTextApi::class)
+private fun archivo(weight: Int, width: Float) = FontFamily(
+    Font(R.font.archivo, FontWeight(weight),
+        variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.width(width)))
+)
+object RakType {
+    val displayTitle = TextStyle(fontFamily = archivo(700, 112f), fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp)
+    val playerTitle  = TextStyle(fontFamily = archivo(700, 112f), fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.4).sp)
+    val sheetTitle   = TextStyle(fontFamily = archivo(700, 110f), fontSize = 22.sp, lineHeight = 28.sp)
+    val section      = TextStyle(fontFamily = archivo(700, 106f), fontSize = 17.sp, lineHeight = 24.sp)
+    val rowTitle     = TextStyle(fontFamily = archivo(600, 100f), fontSize = 16.sp, lineHeight = 22.sp)
+    val rowMeta      = TextStyle(fontFamily = archivo(400, 100f), fontSize = 14.sp, lineHeight = 20.sp, fontFeatureSettings = "tnum")
+    val button       = TextStyle(fontFamily = archivo(650, 100f), fontSize = 16.sp, lineHeight = 22.sp)
+    val segment      = TextStyle(fontFamily = archivo(600, 92f),  fontSize = 15.sp, lineHeight = 20.sp)
+    val spine        = TextStyle(fontFamily = archivo(700, 78f),  fontSize = 17.sp, lineHeight = 20.sp)
+    val fileTile     = TextStyle(fontFamily = archivo(750, 70f),  fontSize = 13.sp, lineHeight = 16.sp)
+}
+```
+
+### 2.3 Bentuk dan jarak: `ui/theme/Shape.kt`
+| Token | Nilai | Dipakai untuk |
+|---|---|---|
+| `spine` | 4 dp, sudut atas saja | Punggung rak |
+| `tile` | 6 dp | Tile file, sampul kecil |
+| `box` | 12 dp | Sampul besar, kotak tempat |
+| `action` | 16 dp | Baris aksi, tombol jeda kecil |
+| `fab` | 20 dp | Tombol tambah |
+| `sheet` | 28 dp | Dok, lembar, tombol jeda besar |
+| `full` | 50% | Aksi utama, tab aktif, file terpilih |
+
+Jarak: 4, 8, 12, 16, 24, 32 dp. Tepi layar 24 dp. Baris: file 68 dp, lagu 66 dp, pengaturan 72 dp.
+
+### 2.4 Gerak: `ui/theme/Motion.kt`
+```kotlin
+object RakMotion {
+    val press  = spring<Float>(dampingRatio = 0.6f,  stiffness = 500f) // putar/jeda: lingkaran <-> kotak bulat
+    val select = spring<Float>(dampingRatio = 0.6f,  stiffness = 600f) // tile -> lingkaran centang
+    val tab    = spring<Float>(dampingRatio = 0.7f,  stiffness = 400f) // tab aktif melebar
+    val player = spring<Float>(dampingRatio = 0.85f, stiffness = 380f) // dok -> layar pemutar
+    val fade   = tween<Float>(durationMillis = 200)                    // warna dan pudar
+}
+```
+Jika skala animasi sistem 0, semua perpindahan diganti pudar 100 ms. Tidak ada animasi yang berulang sendiri kecuali posisi gelombang saat lagu berjalan.
+
+## 3. Komponen
+| Komponen | File | Aturan |
+|---|---|---|
+| `StorageShelf` | `ui/components/StorageShelf.kt` | §4 |
+| `Dock` | `ui/components/Dock.kt` | Pemutar mini 60 dp + tab 52 dp. Saat memilih file, tab diganti 5 aksi. Tersembunyi jika antrean kosong, tab tetap ada |
+| `Waveform` | `ui/components/Waveform.kt` | 57 batang (pemutar) atau 38 (mini), jarak 3 dp, tinggi minimal 3 dp, digambar di `Canvas` |
+| `FileRow`, `FileCell` | `ui/components/FileRow.kt` | Tile bertuliskan ekstensi; foto dan video memakai thumbnail |
+| `SongRow` | `ui/components/SongRow.kt` | Sampul 48 dp, durasi di kanan |
+| `SegmentRow` | `ui/components/SegmentRow.kt` | Aktif: `ink`, bulat penuh. Tidak aktif: `surfaceHigh`, 10 dp |
+| `PlayButton` | `ui/components/PlayButton.kt` | Jeda: radius 28 dp. Berhenti: 44 dp (bulat penuh) |
+| `RakSheet` | `ui/components/RakSheet.kt` | Lembar bawah, latar gelap 56% |
+| `AlbumShelf` | `ui/components/AlbumShelf.kt` | Satu sampul 178 dp + 4 punggung 38 dp |
+| `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
+
+Ikon: Material Symbols Rounded, 24 dp, disimpan sebagai vector drawable (hanya yang dipakai).
+
+## 4. Rumus rak
+```
+W = lebar layar - 48 dp;  tersedia = W - 5*3 (jarak) - 20 (ruang punggung miring)
+lebar_i = 30 + (tersedia - 6*30) * ukuran_i / jumlah_ukuran
+```
+Contoh W = 342: Foto 77, Video 67, Aplikasi 49, Musik 44, Lainnya 35, Dokumen 33 dp.
+Tinggi tetap per jenis supaya ritmenya seperti rak asli dan **bukan data**: 180, 168, 150, 176, 138, 158 dp. Urut dari ukuran terbesar. Punggung terakhir miring 7 derajat ke kiri. Garis rak 6 dp warna `ink`.
+
+## 5. Layar
+| Layar | Artboard | Rute |
+|---|---|---|
+| Izin | Izin pertama kali | `permission` |
+| Beranda | Beranda | `home` |
+| Jelajah, pilih | Jelajah folder, Pilih banyak file | `files?path=` |
+| Lembar operasi | Salin dan file bentrok | lembar |
+| Cari | Cari file dan lagu | `search` |
+| Bersihkan | Bersihkan penyimpanan | `clean` |
+| Musik | Pustaka musik, Album | `music?tab=` |
+| Pemutar, antrean | Sedang diputar, Antrean | lapisan di atas dok |
+| Pengaturan | Pengaturan | `settings` |
+| Google Drive | Google Drive | `files?source=drive&id=` |
+| Immich | Immich | `immich?tab=` |
+| Setelan Immich | Sambungan Immich | `settings/immich` |
+
+Setiap layar punya keadaan: memuat (kerangka, muncul setelah 200 ms), kosong, galat, dan tanpa izin.
+
+## 6. Aksesibilitas
+- Area sentuh ≥ 48 dp. Pengecualian: punggung rak minimal 30 dp lebar dengan tinggi ≥ 138 dp; jenis yang sama selalu bisa dicapai lewat pencarian dengan saringan.
+- Tile file mengumumkan "Pilih, nama file". Gelombang memakai semantik slider. Rak diumumkan per punggung: "Foto, 31,4 GB".
+- Pada ukuran huruf ≥ 150%, segmen dan tab dok boleh digulir menyamping; tidak ada teks penting yang terpotong.
+
+## 7. Teks UI
+Nada: sapaan "kamu", kalimat pendek, kata kerja jelas, tanpa permintaan maaf.
+| Kunci | Teks |
+|---|---|
+| `files_empty_title` / `body` | Folder ini masih kosong / Pindahkan file ke sini, atau buat folder baru dengan tombol tambah. |
+| `search_empty_title` / `body` | Tidak ada yang cocok / Coba kata yang lebih pendek, atau ganti saringan ke Semua. |
+| `music_empty_title` / `body` | Belum ada lagu / Salin file musik ke HP ini, lalu buka lagi tab Musik. |
+| `permission_body_1` | Rak perlu izin mengelola file supaya bisa menampilkan, memindahkan, dan memutar isi HP ini. |
+| `permission_body_2` | File kamu tetap di HP ini, kecuali kamu sendiri yang menghubungkan Google Drive atau Immich. |
+| `trash_undo` | %d file dipindah ke Sampah · Urungkan |
+| `error_no_space` | Ruang kurang %s. Kosongkan dulu, lalu coba lagi. |
+| `error_copy_into_self` | Folder tidak bisa disalin ke dalam dirinya sendiri. |
+| `error_no_app` | Tidak ada aplikasi yang bisa membuka file %s. |
+| `delete_forever_confirm` | Hapus %d file selamanya? File tidak bisa dikembalikan. |

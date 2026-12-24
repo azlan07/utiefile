@@ -1,0 +1,44 @@
+# Testing: Rak
+
+## 1. Strategi
+| Tingkat | Alat | Cakupan |
+|---|---|---|
+| Unit | JUnit4 dengan folder sementara asli | Operasi file, urutan, format, ZIP, LRC |
+| Komponen | Robolectric, Room di memori | Repository, migrasi, ViewModel |
+| Gambar layar | Roborazzi | Semua layar DESIGN §5, terang dan gelap, huruf 100% dan 200% |
+| Perangkat | Daftar cek manual oleh pemilik | §3 |
+
+Lingkungan build ini tidak punya akselerasi emulator, jadi perilaku khusus perangkat (notifikasi, Bluetooth, kelancaran) baru terbukti di HP asli.
+
+## 2. Uji wajib
+1. Nama bentrok: `a.txt` ada, hasil `a (1).txt`; `a (1).txt` juga ada, hasil `a (2).txt`; `arsip.tar.gz` menjadi `arsip (1).tar.gz`.
+2. Salinan dibatalkan di tengah: tujuan tidak berubah dan tidak ada `.rakpart`.
+3. Pindah beda volume dengan penulisan gagal di 50%: sumber utuh.
+4. Salin folder ke dalam dirinya sendiri: ditolak.
+5. Folder terlindung (SECURITY §2): hapus ditolak.
+6. Sampah: hapus lalu pulihkan mengembalikan isi yang sama persis; berumur 31 hari terhapus, 29 hari tidak.
+7. ZIP `../../x` dan `/etc/x`: ditolak, file lain tetap terekstrak.
+8. Urutan alami: `file2`, `file10`; "Édith" ditemukan dengan kata "edith".
+9. Rak: contoh PRD §7.1 menghasilkan aplikasi 12,7 GB; lebar contoh DESIGN §4 ±1 dp.
+10. Ganti nama lagu di playlist: lagu tetap di playlist dan pemutaran lanjut.
+11. LRC: `[01:02.50]teks` menjadi 62.500 ms; beberapa stempel dalam satu baris didukung.
+12. Warna: 200 sampul acak, kontras teks putih ≥ 7:1 dan aksen ≥ 4,5:1.
+13. `UrlPolicy`: `http://100.101.102.103:2283`, `http://nas:2283`, `http://nas.x.ts.net` diterima; `http://100.128.0.1`, `http://8.8.8.8`, `http://contoh.com` ditolak; `https://contoh.com` diterima.
+14. Pemilihan alamat (PRD §7.5) dengan server palsu: tiap baris tabel sebab menghasilkan sebab yang tepat; server yang tidak menjawab `pong` tidak pernah menerima `x-api-key`.
+15. Pengalihan ke host lain: ditolak dan kunci tidak terkirim.
+16. Unggah Immich ke server 2.x menyertakan `deviceAssetId`; ke 4.x tidak.
+
+## 3. Daftar cek di HP
+- [ ] Musik jalan 30 menit dengan layar mati.
+- [ ] Kontrol dari notifikasi, layar kunci, dan headset Bluetooth.
+- [ ] Telepon masuk menjeda, lalu lanjut.
+- [ ] Salin 1 GB sambil memutar musik tanpa putus.
+- [ ] Pindah file dari internal ke kartu SD.
+- [ ] Geser cepat di folder dengan ribuan foto.
+- [ ] Buka dan tutup pemutar dengan gerakan tarik.
+- [ ] Fase 5: Immich terbuka lewat Tailscale di data seluler, dan tetap terbuka setelah pindah ke Wi-Fi rumah.
+- [ ] Fase 5: Tailscale dimatikan, lalu Rak menyambungkannya sendiri.
+- [ ] Fase 5: masuk Google Drive, unggah 200 MB, putuskan jaringan di tengah, lalu lanjut.
+
+## 4. Perintah
+Lihat `AGENTS.md` §4.
