@@ -1,0 +1,43 @@
+package id.rak.app.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import id.rak.app.core.FileKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.max
+import kotlin.math.min
+
+class ContrastTest {
+    private val themes = mapOf("light" to LightRak, "dark" to DarkRak, "black" to BlackRak)
+
+    private fun ratio(a: Color, b: Color): Float =
+        (max(a.luminance(), b.luminance()) + 0.05f) / (min(a.luminance(), b.luminance()) + 0.05f)
+
+    @Test
+    fun `every text pair reaches 4_5 to 1`() {
+        val failures = themes.flatMap { (name, c) ->
+            val pairs = buildMap {
+                for ((bg, color) in mapOf("ground" to c.ground, "surface" to c.surface, "surfaceHigh" to c.surfaceHigh, "selected" to c.selected)) {
+                    put("ink on $bg", c.ink to color)
+                }
+                put("inkMuted on ground", c.inkMuted to c.ground)
+                put("inkMuted on surface", c.inkMuted to c.surface)
+                put("inkMuted on selected", c.inkMuted to c.selected)
+                put("primary on ground", c.primary to c.ground)
+                put("primary on surface", c.primary to c.surface)
+                put("onPrimary on primary", c.onPrimary to c.primary)
+                put("ground on ink", c.ground to c.ink)
+                for ((kind, spine) in c.spines) put("spine $kind", spine.on to spine.fill)
+            }
+            pairs.filterValues { (a, b) -> ratio(a, b) < 4.5f }.map { "$name: ${it.key} = ${ratio(it.value.first, it.value.second)}" }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun `every file kind has a spine colour in every theme`() {
+        for (colors in themes.values) assertEquals(FileKind.entries.toSet(), colors.spines.keys)
+    }
+}
