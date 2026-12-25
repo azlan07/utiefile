@@ -27,6 +27,7 @@ import id.rak.app.MusicSamples
 import id.rak.app.ui.components.Dock
 import id.rak.app.ui.components.DockPlayer
 import id.rak.app.ui.components.DockTab
+import id.rak.app.data.music.parseLrc
 import id.rak.app.ui.composedDuring
 import id.rak.app.ui.theme.RakTheme
 import id.rak.app.ui.theme.ThemeMode
@@ -49,6 +50,7 @@ class PlayerGesturesTest {
     private lateinit var sheet: PlayerSheet
     private val position = PlayerPosition()
     private var state by mutableStateOf(playerState(2))
+    private var lyrics by mutableStateOf<LyricsState?>(null)
     private val heard = mutableListOf<String>()
 
     @Before
@@ -67,8 +69,9 @@ class PlayerGesturesTest {
                     state, sheet, position,
                     PlayerActions(
                         next = { heard += "next"; state = state.copy(index = state.index + 1) }, previousSong = { heard += "previous"; state = state.copy(index = state.index - 1) },
-                        previous = { heard += "button previous" }, seekTo = { heard += "seek %.1f".format(java.util.Locale.ROOT, it) }, openQueue = { heard += "queue" },
+                        previous = { heard += "button previous" }, seekTo = { heard += "seek %.1f".format(java.util.Locale.ROOT, it) }, seekToTime = { heard += "seek $it ms" }, openQueue = { heard += "queue" },
                     ),
+                    lyrics,
                 )
             }
         }
@@ -218,5 +221,17 @@ class PlayerGesturesTest {
         }
         assertTrue("${sheet.progress}", sheet.progress in 0.5f..0.95f)
         assertEquals("pulled", emptySet<String>(), pulled.keys)
+    }
+
+    @Test // FR-15
+    fun `a line of the lyrics is played from its own time, also before the length of the song is known`() {
+        lyrics = LyricsState.Ready(parseLrc("[00:00.00]baris satu\n[01:30.50]baris dua")!!)
+        pullDock(0.5f)
+        for (length in listOf(0L, 60_000L, 7_200_000L)) {
+            state = state.copy(durationMs = length)
+            compose.onNodeWithText("baris dua").performClick()
+        }
+        compose.waitForIdle()
+        assertEquals(List(3) { "seek 90500 ms" }, heard)
     }
 }

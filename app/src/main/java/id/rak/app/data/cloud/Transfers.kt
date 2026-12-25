@@ -47,9 +47,9 @@ interface Remote {
 internal suspend fun CloudHttp.download(url: String, part: File, onBytes: (Long) -> Unit) = withContext(Dispatchers.IO) {
     val have = part.length()
     val request = Request.Builder().url(url).header("Accept-Encoding", "identity").apply { if (have > 0) header("Range", "bytes=$have-") }.build()
-    call(request).use { response ->
+    call(request) { response ->
         // Asked for what lies behind the end: everything is here already.
-        if (response.code == 416 && have > 0 && response.header("Content-Range") == "bytes */$have") return@use
+        if (response.code == 416 && have > 0 && response.header("Content-Range") == "bytes */$have") return@call
         if (!response.isSuccessful) throw HttpFailure(response.code, response.peekBody(4_000).string())
         val goesOn = response.code == 206
         var received = if (goesOn) have else 0

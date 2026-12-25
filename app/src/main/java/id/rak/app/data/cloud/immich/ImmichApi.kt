@@ -8,6 +8,8 @@ import id.rak.app.data.cloud.parse
 import java.io.File
 import java.time.Instant
 import java.time.format.DateTimeParseException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -54,9 +56,10 @@ class ImmichApi(private val http: CloudHttp) {
 
     suspend fun months(album: String?): List<TimeBucket> = parse(get("timeline/buckets", "asset.read") { which(album) })
 
-    suspend fun shots(month: String, album: String?): List<Shot> {
+    /** A month can hold thousands. */
+    suspend fun shots(month: String, album: String?): List<Shot> = withContext(Dispatchers.Default) {
         val columns = parse<Columns>(get("timeline/bucket", "asset.read") { which(album); addQueryParameter("timeBucket", month) })
-        return columns.id.indices.map { i ->
+        columns.id.indices.map { i ->
             Shot(columns.id[i], !columns.isImage[i], instant(columns.fileCreatedAt[i]), seconds(columns.duration.getOrNull(i)))
         }
     }

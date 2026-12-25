@@ -113,7 +113,7 @@ class PlayerHost internal constructor(
 
     private val actions = PlayerActions(
         toggle = ::toggle, next = { container.playback.next() }, previous = { container.playback.previous() }, previousSong = { container.playback.previousSong() },
-        seekTo = { container.playback.seekTo(it) }, toggleShuffle = { container.playback.toggleShuffle() }, cycleRepeat = { container.playback.cycleRepeat() },
+        seekTo = { container.playback.seekTo(it) }, seekToTime = { container.playback.seekToTime(it) }, toggleShuffle = { container.playback.toggleShuffle() }, cycleRepeat = { container.playback.cycleRepeat() },
         like = viewModel::like, openFolder = { show(it.path) }, openQueue = { queueOpen = true }, toggleLyrics = viewModel::toggleLyrics, openSleep = { sleepOpen = true }, openMenu = { it.song?.let { song -> showMenu(song) } ?: show(it.path) },
     )
 

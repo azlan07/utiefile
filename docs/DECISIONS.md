@@ -52,6 +52,7 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-038 | Pilihan file dan bilah bawah tidak membangun ulang daftar: baris menerima fungsi tetap (`latest`), layar hanya menerima bagian keadaan yang dipakainya | Accepted | Kemajuan salin datang 10 kali per detik; uji `composedDuring` menjaganya |
 | ADR-039 | Kunci rilis: RSA 4096, berlaku 50 tahun, dibaca dari `keystore.properties` di luar git. Tanpa file itu APK rilis tidak bertanda tangan | Accepted | Siapa pun bisa membangun, hanya pemilik yang bisa merilis |
 | ADR-040 | Profil awal direkam di emulator dari APK tanpa R8 (`-Pprofile`, `scripts/baseline-profile.sh`), bukan modul Macrobenchmark | Accepted | Tidak menambah modul dan dependensi. Direkam ulang saat alur buka berubah besar |
+| ADR-041 | `CloudHttp.call` membaca jawaban server di thread I/O lalu menutupnya; pemanggil memberi fungsi pembaca | Accepted | Pada server yang lambat, isi jawaban sempat dibaca di thread layar dan Android menutup Rak. Kini tidak ada pemanggil yang bisa salah |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |

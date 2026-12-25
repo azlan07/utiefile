@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 5 selesai, berikutnya 6 · **Diperbarui:** 2026-12-25
+**Fase sekarang:** kode semua fase selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-25
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -53,9 +53,25 @@ Bukti fase 4: 452 uji lolos, lint tanpa error. APK `preview` dicoba di emulator 
 Bukti fase 5: 633 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 dengan server Immich tiruan (2026-12-25): kunci salah ditolak dengan pesannya, kunci benar tersambung, garis waktu, foto satu layar penuh, video diputar langsung, unduh ke `Pictures/Immich`, album, dan unggahan yang menunggu Wi-Fi lalu lanjut sendiri. Belum diuji di HP asli: masuk Google (emulator itu tanpa layanan Google Play, dan Rak menjelaskannya), server Immich dan Tailscale sungguhan, dan transfer besar yang terputus.
 
 ## Fase 6: Poles dan rilis
-- [ ] P6-T01 Gerak dan aksesibilitas
-- [ ] P6-T02 Kinerja
-- [ ] P6-T03 Rilis `ASK`
+- [x] P6-T01 Gerak dan aksesibilitas (2026-12-25)
+- [ ] P6-T02 Kinerja. Kode selesai (2026-12-25), waktu buka dan kelancaran gulir belum diuji di perangkat
+- [ ] P6-T03 Rilis `ASK`. APK rilis 1.0.0 selesai dan bertanda tangan (2026-12-25), daftar cek `docs/TESTING.md` §3 belum diuji di perangkat
+
+Bukti fase 6: 645 uji lolos, lint tanpa error. APK rilis 3,6 MB, tanda tangan dan izinnya dicek `scripts/check-apk.sh`. APK rilis itu dicoba di emulator Android 11 (2026-12-25): layar izin, Beranda, pilih dan hapus file, musik, pemutar, pengaturan dengan animasi HP dimatikan, dan Immich dengan server tiruan yang sengaja lambat (foto, video, album, unduh, unggah).
+
+Yang ditemukan dan dibetulkan di fase ini:
+- Rak tertutup sendiri saat server Immich menjawab lambat (ADR-041). APK fase 5 masih punya masalah ini.
+- Ketukan pada baris lirik melompat ke waktu yang salah kalau panjang lagu belum terbaca.
+- Tombol dan gelombang pemutar dibangun ulang setiap detik.
+
+| Ukuran | Sebelum | Sesudah | Diukur di |
+|---|---|---|---|
+| Waktu CPU sampai Beranda tenang | 14,2 detik | 11,2 detik | Emulator, tanpa dan dengan profil awal |
+| Layar pertama sejak dibuka | 3,1 sampai 4,6 detik | 2,9 sampai 4,6 detik | Emulator tanpa akselerasi, jadi bukan ukuran HP |
+| Baris yang dibangun ulang saat satu file dipilih | 7 | 1 | Uji `composedDuring` |
+| Baca dan urutkan folder berisi 5.000 file | - | 83 milidetik | Komputer, bukan HP |
+
+Target PRD §2 untuk waktu buka dan gulir belum diuji di perangkat.
 
 ## Pertanyaan untuk pemilik
 Lihat asumsi di `docs/DECISIONS.md`.

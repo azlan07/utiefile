@@ -152,6 +152,8 @@ class PlaybackController(
         if (duration > 0) player.seekTo((fraction * duration).toLong())
     }
 
+    fun seekToTime(millis: Long) = command { it.seekTo(millis) }
+
     fun toggleShuffle() = command { it.shuffleModeEnabled = !it.shuffleModeEnabled }
 
     fun cycleRepeat() = command {

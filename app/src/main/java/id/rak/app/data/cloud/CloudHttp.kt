@@ -2,8 +2,10 @@ package id.rak.app.data.cloud
 
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.Call
@@ -50,7 +52,7 @@ class BadAnswer(cause: Exception) : IOException("Not understood", cause)
 
 val cloudJson = Json { ignoreUnknownKeys = true }
 
-/** Never throws anything but an [IOException]. */
+/** Never throws anything but an [IOException]. A long text takes a while: not on the thread that draws. */
 inline fun <reified T> parse(text: String): T = try {
     cloudJson.decodeFromString<T>(text)
 } catch (error: SerializationException) {
@@ -67,13 +69,14 @@ class CloudHttp(private val sites: List<CloudSite>, builder: OkHttpClient.Builde
     /** For the image loader and the player, which make their own calls. */
     val client = plain.newBuilder().addInterceptor(::pass).build()
 
-    suspend fun call(request: Request): Response = client.newCall(request).await()
+    /** The answer is read by [read] away from the thread that asks, and closed after it. */
+    suspend fun <T> call(request: Request, read: suspend (Response) -> T): T = withContext(Dispatchers.IO) { client.newCall(request).await().use { read(it) } }
 
     /** Asks an address that is not trusted yet. Without any key, and the answer is cut off after a few words. */
-    suspend fun probe(url: HttpUrl, timeoutMillis: Long): String {
+    suspend fun probe(url: HttpUrl, timeoutMillis: Long): String = withContext(Dispatchers.IO) {
         if (!UrlPolicy.isAllowed(url)) throw HostRefused()
         val quick = plain.newBuilder().callTimeout(timeoutMillis, TimeUnit.MILLISECONDS).build()
-        return quick.newCall(Request.Builder().url(url).build()).await().use { response ->
+        quick.newCall(Request.Builder().url(url).build()).await().use { response ->
             if (response.isRedirect) throw HostRefused()
             if (!response.isSuccessful) throw HttpFailure(response.code, "")
             response.peekBody(1_000).string()
@@ -124,7 +127,7 @@ class CloudHttp(private val sites: List<CloudSite>, builder: OkHttpClient.Builde
     }
 
     /** Reads the answer, or explains a refusal. */
-    suspend fun text(request: Request): String = call(request).use { response ->
+    suspend fun text(request: Request): String = call(request) { response ->
         val body = response.body.string()
         if (response.isSuccessful) body else throw HttpFailure(response.code, body)
     }

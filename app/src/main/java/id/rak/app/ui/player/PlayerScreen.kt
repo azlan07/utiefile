@@ -131,6 +131,8 @@ class PlayerActions(
     val previous: () -> Unit = {},
     val previousSong: () -> Unit = {},
     val seekTo: (Float) -> Unit = {},
+    /** In milliseconds: a line of the lyrics knows its time, however long the song turns out to be. */
+    val seekToTime: (Long) -> Unit = {},
     val toggleShuffle: () -> Unit = {},
     val cycleRepeat: () -> Unit = {},
     val like: (SongEntity) -> Unit = {},
@@ -276,7 +278,7 @@ private fun Covers(state: PlayerUiState, sheet: PlayerSheet, fit: Fit, room: Dp,
         )
         if (lyrics != null) {
             LyricsPane(
-                lyrics, position = { (position.shown * state.durationMs).toLong() }, onSeek = { at -> if (state.durationMs > 0) actions.seekTo(at.toFloat() / state.durationMs) },
+                lyrics, position = { (position.shown * state.durationMs).toLong() }, onSeek = actions.seekToTime,
                 Modifier.size(room - RakSpace.edge, fit.cover).graphicsLayer { alpha = reading * opened() },
             )
         }

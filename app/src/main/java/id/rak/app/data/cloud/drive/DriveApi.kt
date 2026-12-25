@@ -9,6 +9,8 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.format.DateTimeParseException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -67,8 +69,8 @@ class DriveApi(private val http: CloudHttp) {
         } while (token != null)
     }
 
-    private suspend fun page(query: String, order: String, size: Int, token: String?): Page = parse(
-        get(
+    private suspend fun page(query: String, order: String, size: Int, token: String?): Page = withContext(Dispatchers.Default) {
+        val text = get(
             url("files") {
                 addQueryParameter("q", query)
                 addQueryParameter("orderBy", order)
@@ -76,8 +78,9 @@ class DriveApi(private val http: CloudHttp) {
                 addQueryParameter("fields", "nextPageToken,files($FIELDS)")
                 if (token != null) addQueryParameter("pageToken", token)
             },
-        ),
-    )
+        )
+        parse(text)
+    }
 
     suspend fun createFolder(parent: String, name: String): DriveFile {
         val body = buildJsonObject { put("name", name); put("mimeType", FOLDER_TYPE); putJsonArray("parents") { add(parent) } }
@@ -107,31 +110,43 @@ class DriveApi(private val http: CloudHttp) {
             if (replaces == null) { put("name", name); putJsonArray("parents") { add(parent) } }
         }.toString().asJson()
         val request = Request.Builder().url(url).header("X-Upload-Content-Type", mimeType).header("X-Upload-Content-Length", "${file.length()}")
-        return http.call((if (replaces == null) request.post(about) else request.patch(about)).build()).use { response ->
+        return http.call((if (replaces == null) request.post(about) else request.patch(about)).build()) { response ->
             if (!response.isSuccessful) throw HttpFailure(response.code, response.body.string())
             response.header("Location") ?: throw IOException("No address to upload to")
         }
     }
+
+    private sealed interface Progress {
+        class Arrived(val file: DriveFile) : Progress
+        class Until(val offset: Long) : Progress
+        data object Forgotten : Progress
+    }
+
+    private suspend fun progress(address: String, size: Long): Progress =
+        http.call(Request.Builder().url(address).header("Content-Range", "bytes */$size").put(NOTHING).build()) { response ->
+            when {
+                response.code == 308 -> Progress.Until(response.header("Range")?.substringAfterLast('-')?.toLongOrNull()?.plus(1) ?: 0)
+                response.isSuccessful -> Progress.Arrived(parse(response.body.string()))
+                response.code == 404 || response.code == 410 -> Progress.Forgotten
+                else -> throw HttpFailure(response.code, response.body.string())
+            }
+        }
 
     /** Sends the rest of [file]. Null when Drive no longer knows [address] and a new one is needed. */
     suspend fun upload(address: String, file: File, mimeType: String, fresh: Boolean, onBytes: (Long) -> Unit): DriveFile? {
         val size = file.length()
         var offset = 0L
         if (!fresh) {
-            val state = http.call(Request.Builder().url(address).header("Content-Range", "bytes */$size").put(NOTHING).build()).use { response ->
-                when {
-                    response.code == 308 -> response.header("Range")?.substringAfterLast('-')?.toLongOrNull()?.plus(1) ?: 0
-                    response.isSuccessful -> return parse(response.body.string())
-                    response.code == 404 || response.code == 410 -> return null
-                    else -> throw HttpFailure(response.code, response.body.string())
-                }
+            when (val progress = progress(address, size)) {
+                is Progress.Arrived -> return progress.file
+                is Progress.Until -> offset = progress.offset
+                Progress.Forgotten -> return null
             }
-            offset = state
             onBytes(offset)
         }
         val request = Request.Builder().url(address).put(FileBody(file, offset, mimeType, onBytes))
         if (offset > 0) request.header("Content-Range", "bytes $offset-${size - 1}/$size")
-        return http.call(request.build()).use { response ->
+        return http.call(request.build()) { response ->
             when {
                 response.isSuccessful -> parse(response.body.string())
                 response.code == 404 || response.code == 410 -> null

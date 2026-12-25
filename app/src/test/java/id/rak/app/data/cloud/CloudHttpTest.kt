@@ -1,5 +1,10 @@
 package id.rak.app.data.cloud
 
+import org.junit.Assert.assertFalse
+import okhttp3.OkHttpClient
+import okhttp3.EventListener
+import okhttp3.Call
+import java.util.concurrent.CopyOnWriteArrayList
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
@@ -23,7 +28,7 @@ class CloudHttpTest {
     }
 
     private fun call(http: CloudHttp, url: String, post: Boolean = false) = runBlocking {
-        http.call(Request.Builder().url(url).apply { if (post) post("isi".toRequestBody()) }.build()).use { it.code to it.body.string() }
+        http.call(Request.Builder().url(url).apply { if (post) post("isi".toRequestBody()) }.build()) { it.code to it.body.string() }
     }
 
     @Test
@@ -94,5 +99,21 @@ class CloudHttpTest {
         assertNull(server.requests.single()["x-api-key"])
         assertThrows(HostRefused::class.java) { runBlocking { http.probe("http://8.8.8.8/".toHttpUrl(), 2_000) } }
         Unit
+    }
+
+    /** Android ends an app that reads from the network on the thread that draws. It only happens when the answer comes in slowly. */
+    @Test
+    fun `an answer is never read on the thread that asked`() = FakeServer { FakeResponse(200, "halo".toByteArray()) }.use { server ->
+        val readers = CopyOnWriteArrayList<Thread>()
+        val watched = OkHttpClient.Builder().eventListener(object : EventListener() { override fun responseBodyStart(call: Call) { readers += Thread.currentThread() } })
+        val http = CloudHttp(listOf(Site("immich.invalid") { server.url }), watched)
+        val request = Request.Builder().url("https://immich.invalid/").build()
+        runBlocking {
+            http.text(request)
+            http.probe(server.url, 2_000)
+            http.call(request) { it.body.string() }
+        }
+        assertEquals(3, readers.size)
+        assertFalse(Thread.currentThread() in readers)
     }
 }
