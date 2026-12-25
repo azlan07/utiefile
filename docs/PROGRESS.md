@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 2 selesai, berikutnya 3 · **Diperbarui:** 2026-12-25
+**Fase sekarang:** 3 selesai, berikutnya 4 · **Diperbarui:** 2026-12-25
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -23,12 +23,14 @@ Bukti fase 1: 131 uji lolos, lint tanpa error. APK `preview` dicoba di emulator 
 Bukti fase 2: 231 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): jelajah, pilih banyak, salin dengan bentrok ("Simpan keduanya"), hapus ke Sampah. Tombol "Urungkan" lolos di uji otomatis, tetapi di emulator pesannya sudah hilang sebelum sempat diketuk. Belum diuji di HP asli, termasuk kartu SD dan salinan file besar.
 
 ## Fase 3: Musik inti
-- [ ] P3-T01 Pustaka
-- [ ] P3-T02 PlaybackService
-- [ ] P3-T03 Layar musik
-- [ ] P3-T04 Dok dan pemutar
-- [ ] P3-T05 Gelombang dan warna
-- [ ] P3-T06 Antrean dan jembatan
+- [x] P3-T01 Pustaka (2026-12-25)
+- [x] P3-T02 PlaybackService (2026-12-25)
+- [x] P3-T03 Layar musik (2026-12-25)
+- [x] P3-T04 Dok dan pemutar (2026-12-25)
+- [x] P3-T05 Gelombang dan warna (2026-12-25)
+- [x] P3-T06 Antrean dan jembatan (2026-12-25)
+
+Bukti fase 3: 318 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): pustaka terisi sendiri, sampul di dalam file tampil, MP3, M4A, AAC, FLAC, OGG, OPUS, dan WAV berbunyi, musik lanjut dengan Rak di latar, notifikasi berisi sebelumnya, jeda, dan berikutnya, tombol media (jalur yang sama dengan headset) berfungsi, dan antrean kembali setelah Rak dimatikan. Di emulator lagu tersendat karena dekode berjalan tanpa akselerasi. Belum diuji di HP asli: AC-11-3 (headset dicabut), AC-11-4 (telepon masuk), layar kunci, dan kelancaran gerak.
 
 ## Fase 4: Kelengkapan
 - [ ] P4-T01 Beranda

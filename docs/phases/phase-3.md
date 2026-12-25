@@ -79,6 +79,6 @@
 **Tests:** Robolectric dengan pemutar palsu.
 
 ## Daftar cek keluar fase 3
-- [ ] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
-- [ ] Daftar cek `docs/SECURITY.md` §4 yang berlaku sudah dicentang.
-- [ ] APK fase ini (`assemblePreview`) dikirim ke pemilik.
+- [x] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
+- [x] Daftar cek `docs/SECURITY.md` §4 yang berlaku sudah dicentang.
+- [x] APK fase ini (`assemblePreview`) dikirim ke pemilik.
