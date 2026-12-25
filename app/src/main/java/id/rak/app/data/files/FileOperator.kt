@@ -45,6 +45,7 @@ class FileOperator(
         if (bytes > free) return@withContext TransferOutcome.Rejected(TransferError.NoSpace(bytes - free))
 
         val run = Run(request.move, bytes, sizes.sumOf { it.files } + byRename.size, ask, onProgress, onChange)
+        onProgress(Progress(0, bytes, 0, run.totalFiles, sources.first().fileName.toString()))
         try {
             for (source in sources) run.place(source, target)
         } catch (cancelled: CancellationException) {
@@ -99,7 +100,7 @@ class FileOperator(
     private inner class Run(
         private val move: Boolean,
         private val totalBytes: Long,
-        private val totalFiles: Int,
+        val totalFiles: Int,
         private val ask: suspend (Conflict) -> ConflictChoice,
         private val onProgress: (Progress) -> Unit,
         private val onChange: suspend (PathChange) -> Unit,

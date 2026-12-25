@@ -18,14 +18,23 @@ import id.rak.app.data.files.OperationService
 import id.rak.app.data.files.PathChange
 import id.rak.app.data.files.TrashCleanupJob
 import id.rak.app.data.files.TrashRepository
+import id.rak.app.data.music.CoverColors
+import id.rak.app.data.music.MediaStoreAudio
+import id.rak.app.data.music.MusicRepository
+import id.rak.app.data.music.Waveforms
 import id.rak.app.data.prefs.SettingsRepository
 import id.rak.app.data.storage.StorageRepository
 import id.rak.app.data.storage.Volumes
+import id.rak.app.playback.PlaybackController
+import id.rak.app.playback.QueueFiles
+import id.rak.app.playback.QueueStore
+import coil3.SingletonImageLoader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** Everything that lives as long as the process. Built by hand: the app is small enough without a DI framework. */
 class AppContainer(private val context: Context) {
@@ -40,6 +49,7 @@ class AppContainer(private val context: Context) {
     )
     private val database by lazy { RakDatabase.open(context) }
     private val mediaIndex = MediaIndex(context)
+    private val fileExists = { path: String -> File(path).exists() }
 
     val disk = Disk({ volumes.all().map { it.path } }, { volumes.all().filter { it.readOnly }.map { it.path } })
     val files = FileRepository()
@@ -48,8 +58,23 @@ class AppContainer(private val context: Context) {
     val operator by lazy { FileOperator(disk, trash, ::filesChanged) }
     val operations = OperationManager(scope, ::filesChanged, onStart = { OperationService.start(context) }, clock = SystemClock::elapsedRealtime)
 
-    /** Every change Rak makes to a file ends up here, whoever made it. */
-    private suspend fun filesChanged(changes: List<PathChange>) = mediaIndex.update(changes)
+    val music by lazy { MusicRepository(database.songs(), MediaStoreAudio(context), fileExists) }
+    val waveforms by lazy { Waveforms(database.waveforms()) }
+    val coverColors = CoverColors(context) { SingletonImageLoader.get(context) }
+    val queueFiles = QueueFiles()
+    val queueStore by lazy {
+        val place = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) { context.preferencesDataStoreFile("playback") }
+        QueueStore(database.queue(), place, fileExists)
+    }
+    val playback by lazy { PlaybackController(music, queueFiles, scope) { PlaybackController.connect(context) } }
+
+    /** Every change Rak makes to a file ends up here, whoever made it. The player comes first: it must never look for a file that has moved on. */
+    private suspend fun filesChanged(changes: List<PathChange>) {
+        queueFiles.onPathsChanged(changes)
+        queueStore.onPathsChanged(changes)
+        music.onPathsChanged(changes)
+        mediaIndex.update(changes)
+    }
 
     private var tidied = false
 

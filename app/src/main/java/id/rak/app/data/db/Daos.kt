@@ -4,6 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -32,4 +34,75 @@ interface FolderViewDao {
 
     @Upsert
     suspend fun save(view: FolderViewEntity)
+}
+
+@Dao
+abstract class SongDao {
+    @Query("SELECT * FROM song WHERE missing = 0 ORDER BY title COLLATE NOCASE")
+    abstract fun observe(): Flow<List<SongEntity>>
+
+    @Query("SELECT * FROM song")
+    abstract suspend fun all(): List<SongEntity>
+
+    @Query("SELECT * FROM song WHERE path = :path AND missing = 0")
+    abstract suspend fun find(path: String): SongEntity?
+
+    @Query("SELECT * FROM song WHERE path IN (:paths) AND missing = 0")
+    abstract suspend fun findAll(paths: List<String>): List<SongEntity>
+
+    /** [folder] ends with a slash. Compared as text, because % and _ are allowed in file names. */
+    @Query("SELECT * FROM song WHERE path = :path OR substr(path, 1, length(:folder)) = :folder")
+    abstract suspend fun under(path: String, folder: String): List<SongEntity>
+
+    @Insert
+    abstract suspend fun add(songs: List<SongEntity>)
+
+    @Update
+    abstract suspend fun update(songs: List<SongEntity>)
+
+    @Query("DELETE FROM song WHERE path = :path AND id != :keep")
+    abstract suspend fun free(path: String, keep: Long)
+
+    @Query("DELETE FROM song WHERE missing = 1 AND missingSince < :before")
+    abstract suspend fun forget(before: Long)
+
+    @Query("UPDATE song SET likedAt = :at WHERE path = :path")
+    abstract suspend fun setLiked(path: String, at: Long?)
+
+    @Query("UPDATE song SET lastPlayedAt = :at, playCount = playCount + 1 WHERE path = :path")
+    abstract suspend fun markPlayed(path: String, at: Long)
+
+    @Transaction
+    open suspend fun write(added: List<SongEntity>, changed: List<SongEntity>, forgetBefore: Long) {
+        if (changed.isNotEmpty()) update(changed)
+        if (added.isNotEmpty()) add(added)
+        forget(forgetBefore)
+    }
+}
+
+@Dao
+abstract class QueueDao {
+    @Query("SELECT * FROM queue_item ORDER BY position")
+    abstract suspend fun all(): List<QueueItemEntity>
+
+    @Query("DELETE FROM queue_item")
+    abstract suspend fun clear()
+
+    @Insert
+    abstract suspend fun add(items: List<QueueItemEntity>)
+
+    @Transaction
+    open suspend fun replace(items: List<QueueItemEntity>) {
+        clear()
+        add(items)
+    }
+}
+
+@Dao
+interface WaveformDao {
+    @Query("SELECT * FROM waveform WHERE path = :path")
+    suspend fun find(path: String): WaveformEntity?
+
+    @Upsert
+    suspend fun save(waveform: WaveformEntity)
 }

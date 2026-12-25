@@ -38,4 +38,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(style, style)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
     }
+
+    companion object {
+        /** From the playback notification. */
+        const val ACTION_OPEN_PLAYER = "id.rak.app.OPEN_PLAYER"
+    }
 }
