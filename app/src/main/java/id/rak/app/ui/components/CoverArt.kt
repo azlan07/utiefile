@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
@@ -121,3 +122,6 @@ private fun DrawScope.fields(colors: Palette) {
         drawPath(Path().apply { moveTo(middle.x, middle.y); lineTo(a.x, a.y); lineTo(b.x, b.y); close() }, colors.mid)
     }
 }
+
+/** The least width of an album in a grid: two in a row on a phone of 360 dp. */
+val AlbumWidth = 140.dp

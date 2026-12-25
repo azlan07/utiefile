@@ -43,6 +43,7 @@ import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakTextButton
+import id.rak.app.ui.components.latest
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakSpace
@@ -76,6 +77,11 @@ fun DuplicatesScreen(groups: List<List<FileEntry>>, actions: DuplicatesActions) 
                 else RakTextButton(stringResource(R.string.action_stop_selecting), { picked = emptyList() })
             }
         }
+        val open = latest(actions.open)
+        val toggle = latest<String> { path ->
+            val next = groups.selectable(selected, path)
+            if (next == selected) actions.lastOne() else picked = next.toList()
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("duplicates"), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "title") {
                 Text(stringResource(R.string.clean_duplicates), Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 4.dp).semantics { heading() }, style = RakType.displayTitle)
@@ -85,18 +91,14 @@ fun DuplicatesScreen(groups: List<List<FileEntry>>, actions: DuplicatesActions) 
             for (group in groups) {
                 item(key = "group:${group.first().path}", contentType = "group") {
                     Text(
-                        stringResource(R.string.duplicates_group, group.size, Formatters.size(group.first().size)),
+                        stringResource(R.string.duplicates_group, Formatters.count(group.size), Formatters.size(group.first().size)),
                         Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 20.dp, bottom = 4.dp).semantics { heading() }, style = RakType.section,
                     )
                 }
                 items(group, key = { it.path }, contentType = { "file" }) { file ->
-                    val toggle = {
-                        val next = groups.selectable(selected, file.path)
-                        if (next == selected) actions.lastOne() else picked = next.toList()
-                    }
                     val meta = stringResource(if (file == group.first()) R.string.duplicates_oldest else R.string.duplicates_copy, actions.folderOf(file), Formatters.date(file.modifiedAt))
                     FileRow(
-                        file, meta, file.path in selected, selected.isNotEmpty(), onOpen = { actions.open(file) }, onSelect = toggle, stringResource(R.string.action_select),
+                        file, meta, file.path in selected, selected.isNotEmpty(), onOpen = { open(file) }, onSelect = { toggle(file.path) }, stringResource(R.string.action_select),
                         Modifier.animateItem(), longPress = true,
                     )
                 }
@@ -106,7 +108,7 @@ fun DuplicatesScreen(groups: List<List<FileEntry>>, actions: DuplicatesActions) 
             DockSurface {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     val bytes = remember(groups, selected) { groups.flatten().filter { it.path in selected }.sumOf { it.size } }
-                    RakButton(stringResource(R.string.duplicates_delete, selected.size, Formatters.size(bytes)), { actions.delete(selected); picked = emptyList() }, Modifier.fillMaxWidth())
+                    RakButton(stringResource(R.string.duplicates_delete, Formatters.count(selected.size), Formatters.size(bytes)), { actions.delete(selected); picked = emptyList() }, Modifier.fillMaxWidth())
                 }
             }
         }

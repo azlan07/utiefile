@@ -3,6 +3,9 @@ package id.rak.app.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -72,3 +75,8 @@ internal val RakTypography = Typography(
     labelLarge = RakType.button,
     labelMedium = RakType.segment,
 )
+
+/** Text so large that what usually stands side by side has to go below each other. */
+@Composable
+@ReadOnlyComposable
+fun hasLargeText(): Boolean = LocalDensity.current.fontScale > 1.3f

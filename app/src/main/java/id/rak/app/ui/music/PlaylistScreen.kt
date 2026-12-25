@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.rak.app.R
+import id.rak.app.core.Formatters
 import id.rak.app.data.db.SongEntity
 import id.rak.app.ui.components.Artwork
 import id.rak.app.ui.components.CoverArt
@@ -64,8 +65,8 @@ internal fun Playlists(lists: List<SongList>, actions: MusicActions) {
             ) {
                 ListCover(list, Modifier.size(52.dp).clip(RakShape.tile))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 8.dp)) {
-                    Text(list.title(), style = RakType.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.count_songs, list.songs.size), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted)
+                    Text(list.title(), style = RakType.rowTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.count_songs, Formatters.count(list.songs.size)), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted)
                 }
                 Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = LocalRakColors.current.inkMuted)
             }

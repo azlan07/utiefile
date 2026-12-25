@@ -61,7 +61,7 @@ fun ZipScreen(name: String, listing: ZipListing?, actions: ZipActions) {
             ZipListing.Encrypted -> EmptyState(stringResource(R.string.zip_encrypted_title), stringResource(R.string.zip_encrypted_body))
             ZipListing.Broken -> EmptyState(stringResource(R.string.zip_broken_title), stringResource(R.string.error_broken_archive))
             is ZipListing.Ready -> {
-                val summary = stringResource(R.string.zip_summary, stringResource(R.string.count_files, listing.files), Formatters.size(listing.bytes))
+                val summary = stringResource(R.string.zip_summary, stringResource(R.string.count_files, Formatters.count(listing.files)), Formatters.size(listing.bytes))
                 Text(
                     if (folder.isEmpty()) summary else stringResource(R.string.zip_inside, name),
                     Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 4.dp, bottom = 12.dp), style = RakType.body, color = LocalRakColors.current.inkMuted,
@@ -71,7 +71,7 @@ fun ZipScreen(name: String, listing: ZipListing?, actions: ZipActions) {
                     if (entries.isEmpty()) EmptyState(stringResource(R.string.zip_empty_title), stringResource(R.string.zip_empty_body))
                     LazyColumn(Modifier.fillMaxSize()) {
                         items(entries, key = { it.path }) { entry ->
-                            val meta = if (entry.isDirectory) stringResource(R.string.count_items, listing.children(entry.path).size) else "${Formatters.size(entry.size)}, ${Formatters.date(entry.modifiedAt)}"
+                            val meta = if (entry.isDirectory) stringResource(R.string.count_items, Formatters.count(listing.children(entry.path).size)) else "${Formatters.size(entry.size)}, ${Formatters.date(entry.modifiedAt)}"
                             FileRow(entry, meta, selected = false, selecting = false, onOpen = { if (entry.isDirectory) folder = entry.path else actions.openFile(entry) }, onSelect = null)
                         }
                     }

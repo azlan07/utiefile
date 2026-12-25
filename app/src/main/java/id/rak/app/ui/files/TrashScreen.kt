@@ -43,6 +43,7 @@ import id.rak.app.ui.components.DockSurface
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.RakTextButton
+import id.rak.app.ui.components.latest
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
@@ -87,15 +88,15 @@ fun TrashScreen(
         } else {
             SelectionHeader(selection.map(files::getValue), onClear = clear, onAll = { picked = all.map { it.id } })
         }
+        val toggle = latest<String> { picked = if (it in picked) picked - it else picked + it }
         Box(Modifier.weight(1f)) {
             if (entries != null && entries.isEmpty()) EmptyState(stringResource(R.string.trash_empty_title), stringResource(R.string.trash_empty_body))
             LazyColumn(Modifier.fillMaxSize()) {
                 items(all, key = { it.id }) { entry ->
-                    val toggle = { picked = if (entry.id in picked) picked - entry.id else picked + entry.id }
                     val left = daysLeft(entry.deletedAt, now)
                     val size = Formatters.size(entry.sizeBytes)
                     val meta = if (left == 0) stringResource(R.string.trash_today, size) else stringResource(R.string.trash_days_left, size, left)
-                    FileRow(files.getValue(entry.id), meta, entry.id in picked, selecting = true, toggle, toggle, stringResource(R.string.action_select), Modifier.animateItem())
+                    FileRow(files.getValue(entry.id), meta, entry.id in picked, selecting = true, { toggle(entry.id) }, { toggle(entry.id) }, stringResource(R.string.action_select), Modifier.animateItem())
                 }
             }
         }

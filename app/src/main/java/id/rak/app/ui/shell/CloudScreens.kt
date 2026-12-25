@@ -31,7 +31,6 @@ import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.OperationKind
 import id.rak.app.ui.components.UiText
 import id.rak.app.ui.files.DriveViewModel
-import id.rak.app.ui.files.FileActionsState
 import id.rak.app.ui.files.FileActionsViewModel
 import id.rak.app.ui.files.FileIntents
 import id.rak.app.ui.files.FileSheet
@@ -89,7 +88,7 @@ private fun openInDrive(file: FileEntry, all: List<FileEntry>, nav: NavHostContr
 }
 
 @Composable
-internal fun DriveFolder(folder: String, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState, player: PlayerHost, intents: FileIntents) {
+internal fun DriveFolder(folder: String, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, selection: Map<String, FileEntry>, picking: Boolean, player: PlayerHost, intents: FileIntents) {
     val cloud = container.cloud
     val viewModel = viewModel { DriveViewModel(folder, cloud.drive, container.folderViews, cloud.driveAuth.needsSignIn, cloud.networks.state) }
     val link = driveLink(container)
@@ -103,7 +102,7 @@ internal fun DriveFolder(folder: String, nav: NavHostController, container: AppC
     val here = state.here.label?.let { cloudName() } ?: state.here.name
     val songs = remember(entries) { entries.filter { it.isSong } }
     FolderScreen(
-        state, files.selection, picking = files.clipboard != null,
+        state, selection, picking,
         FolderActions(
             open = { openInDrive(it, entries, nav, cloud.driveApi, container, player, actions, intents) },
             goTo = { path -> path.driveId?.let { id -> if (!nav.popBackStack(Routes.drive(id), inclusive = false)) nav.navigate(Routes.drive(id)) } },
@@ -122,14 +121,14 @@ internal fun DriveFolder(folder: String, nav: NavHostController, container: AppC
 private fun cloudName() = androidx.compose.ui.res.stringResource(R.string.drive)
 
 @Composable
-internal fun DriveSearch(nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState, player: PlayerHost, intents: FileIntents) {
+internal fun DriveSearch(nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, selection: Map<String, FileEntry>, player: PlayerHost, intents: FileIntents) {
     val viewModel = viewModel { DriveSearchViewModel(container.cloud.drive) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val text by viewModel.text.collectAsStateWithLifecycle()
     val found = (state as? DriveFinds.Found)?.files
     LaunchedEffect(found) { if (found != null) actions.keepOnly(found) }
     DriveSearchScreen(
-        text, state, files.selection,
+        text, state, selection,
         SearchActions(
             back = dropUnlessResumed { nav.popBackStack() }, type = viewModel::type,
             open = { openInDrive(it, listOf(it), nav, container.cloud.driveApi, container, player, actions, intents) },

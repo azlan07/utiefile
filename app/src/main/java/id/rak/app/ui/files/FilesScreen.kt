@@ -2,7 +2,6 @@ package id.rak.app.ui.files
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -73,12 +72,14 @@ import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.PlayAllButton
 import id.rak.app.ui.components.ScreenColumn
 import id.rak.app.ui.components.SegmentRow
+import id.rak.app.ui.components.latest
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
+import id.rak.app.ui.theme.hasLargeText
 import kotlinx.coroutines.delay
 
 /** The File tab before access was given. */
@@ -127,7 +128,7 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            AnimatedContent(selecting, transitionSpec = { fadeIn(RakMotion.fade()) togetherWith fadeOut(tween(90)) }, label = "header") { isSelecting ->
+            AnimatedContent(selecting, transitionSpec = { fadeIn(RakMotion.fade()) togetherWith fadeOut(RakMotion.leave()) }, label = "header") { isSelecting ->
                 if (isSelecting) {
                     SelectionHeader(selection.values, onClear = actions.clearSelection, onAll = { actions.select(entries) })
                 } else {
@@ -222,7 +223,7 @@ internal fun SelectionHeader(selected: Collection<FileEntry>, onClear: () -> Uni
     ) {
         IconButton(onClear, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_stop_selecting), tint = colors.onPrimary) }
         Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 8.dp)) {
-            Text(stringResource(R.string.count_selected, selected.size), color = colors.onPrimary, style = RakType.sheetTitle)
+            Text(stringResource(R.string.count_selected, Formatters.count(selected.size)), color = colors.onPrimary, style = RakType.sheetTitle)
             // The size of a folder is not known without walking through it, so it would be a wrong number here.
             val size = if (selected.any { it.isDirectory }) countOf(selected).text() else Formatters.size(selected.sumOf { it.size })
             Text(size, color = colors.onPrimary, style = RakType.rowMeta)
@@ -282,6 +283,8 @@ private val listPadding = PaddingValues(bottom = 88.dp) // the last row stays re
 @Composable
 private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, show: String?, durations: Map<String, Long>, playable: Boolean) {
     val list = rememberLazyListState()
+    val open = latest(actions.open)
+    val toggle = latest(actions.toggle)
     val songs = remember(entries, playable) { playable && entries.any { it.isSong } }
     val before = if (songs) 1 else 0 // the play button is a row of the list too
     val gesture = Modifier.selectGesture(entries, selection, actions, list) { at ->
@@ -293,7 +296,7 @@ private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>
         itemsIndexed(entries, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { _, entry ->
             FileRow(
                 entry, metaOf(entry, durations[entry.path], actions.childCount), entry.path in selection, selection.isNotEmpty(),
-                onOpen = { actions.open(entry) }, onSelect = { actions.toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
+                onOpen = { open(entry) }, onSelect = { toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
                 pointedOut = entry.path == pointedOut,
             )
         }
@@ -303,6 +306,8 @@ private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>
 @Composable
 private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, show: String?, playable: Boolean) {
     val grid = rememberLazyGridState()
+    val open = latest(actions.open)
+    val toggle = latest(actions.toggle)
     val songs = remember(entries, playable) { playable && entries.any { it.isSong } }
     val before = if (songs) 1 else 0
     val gesture = Modifier.selectGesture(entries, selection, actions, grid) { at ->
@@ -312,7 +317,7 @@ private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>
     }
     val pointedOut = rememberPointedOut(show, entries) { grid.scrollToItem(it + before) }
     LazyVerticalGrid(
-        GridCells.Adaptive(100.dp), Modifier.fillMaxSize().testTag("files").then(gesture), grid,
+        GridCells.Adaptive(if (hasLargeText()) 140.dp else 100.dp), Modifier.fillMaxSize().testTag("files").then(gesture), grid,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 88.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -320,7 +325,7 @@ private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>
         itemsIndexed(entries, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { _, entry ->
             FileCell(
                 entry, entry.path in selection, selection.isNotEmpty(),
-                onOpen = { actions.open(entry) }, onSelect = { actions.toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
+                onOpen = { open(entry) }, onSelect = { toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
                 pointedOut = entry.path == pointedOut,
             )
         }
@@ -374,7 +379,7 @@ private fun metaOf(entry: FileEntry, duration: Long?, childCount: suspend (FileE
     if (entry.isInDrive) return driveMetaOf(entry)
     if (!entry.isDirectory) return "${Formatters.size(entry.size)}, ${duration?.let(Formatters::duration) ?: Formatters.date(entry.modifiedAt)}"
     val count by produceState<Int?>(null, entry.path, entry.modifiedAt) { value = childCount(entry) }
-    return count?.let { stringResource(R.string.count_items, it) } ?: Formatters.date(entry.modifiedAt)
+    return count?.let { stringResource(R.string.count_items, Formatters.count(it)) } ?: Formatters.date(entry.modifiedAt)
 }
 
 @Composable

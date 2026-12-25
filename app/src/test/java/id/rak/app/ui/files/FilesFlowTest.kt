@@ -1,10 +1,15 @@
 package id.rak.app.ui.files
 
+import androidx.lifecycle.ViewModelProvider
+import id.rak.app.ui.components.UiText
+import id.rak.app.R
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.os.Looper
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -26,6 +31,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import id.rak.app.ui.composedDuring
 import id.rak.app.MainActivity
 import id.rak.app.RakApp
 import id.rak.app.TestAccess
@@ -375,5 +381,19 @@ class FilesFlowTest {
         waitFor(hasContentDescription("Batalkan"))
         compose.onNodeWithContentDescription("Batalkan").performClick()
         waitFor(hasText("Dibatalkan. File yang sudah selesai tetap ada."))
+    }
+
+    @Test // PRD §2
+    fun `choosing one more file only builds its own row again`() {
+        repeat(12) { file("Banyak/isi $it.txt", "a") }
+        open("Banyak")
+        waitFor(hasText("isi 0.txt"))
+        select("isi 0.txt")
+        compose.waitForIdle()
+        val choosing = composedDuring { compose.onNodeWithText("isi 3.txt").performClick(); compose.waitForIdle() }
+        assertEquals("$choosing", 1, choosing["components.FileRow"])
+        // What the bars at the bottom say, ten times a second while files are copied, is none of the list's business.
+        val telling = composedDuring { compose.runOnUiThread { ViewModelProvider(compose.activity)[FileActionsViewModel::class.java].notify(UiText(R.string.share_failed)) }; waitFor(hasText("Belum bisa dibagikan dari lokasi ini.")) }
+        assertTrue("$telling", "shell.Messages" in telling && "shell.Folder" !in telling && "components.FileRow" !in telling)
     }
 }

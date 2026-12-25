@@ -8,6 +8,7 @@ import android.os.Looper
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
@@ -20,8 +21,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.media3.session.MediaSessionService
 import androidx.test.platform.app.InstrumentationRegistry
+import id.rak.app.ui.composedDuring
 import id.rak.app.FakeMediaIndex
 import id.rak.app.MainActivity
 import id.rak.app.MusicSamples
@@ -91,8 +94,8 @@ class MusicFlowTest {
     private fun waitForNo(matcher: SemanticsMatcher) = until("no $matcher") { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
 
     /** The player's messages run on the main looper, which stands still in a test unless it is told to go on. */
-    private fun until(what: String = "", condition: () -> Boolean) {
-        val end = System.nanoTime() + 5_000_000_000
+    private fun until(what: String = "", seconds: Int = 5, condition: () -> Boolean) {
+        val end = System.nanoTime() + seconds * 1_000_000_000L
         while (!condition()) {
             if (System.nanoTime() > end) throw AssertionError("not reached: $what, $playback")
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
@@ -326,5 +329,27 @@ class MusicFlowTest {
         waitFor(hasText("Musik dijeda 30 menit lagi"))
         tap("Matikan pengatur waktu")
         until { container.sleepTimer.state.value == null }
+    }
+
+    /** The wave, the time and the moving sheet are drawn, not built: only that keeps every frame short. */
+    @Test // PRD §2
+    fun `music that plays and a sheet that is pulled do not build the screens again`() {
+        openFolder("Lagu")
+        tap("Putar folder ini")
+        until { playback.playing }
+        fun wait(millis: Long) = repeat((millis / 50).toInt()) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); compose.mainClock.advanceTimeBy(50); compose.waitForIdle() }
+        // The wave and the colours of the cover come when they are ready. After that nothing may be left to do, while the time goes on.
+        fun untilCalm(where: String) = until("calm $where", seconds = 40) { composedDuring { wait(3_000) }.isEmpty() }
+        untilCalm("in the open player")
+        val closing = composedDuring { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; wait(1_000) }
+        assertTrue("the measuring itself: $closing", closing.isNotEmpty())
+        untilCalm("in the dock")
+        compose.onNodeWithText(queue[playback.index]).performTouchInput { down(center); moveBy(Offset(0f, -60f), 16) } // now the player is on its way up
+        compose.waitForIdle()
+        val pulled = composedDuring {
+            compose.onNodeWithTag("player").performTouchInput { repeat(20) { moveBy(Offset(0f, -8f), 16) } }
+            compose.waitForIdle()
+        }
+        assertEquals("pulled", emptyMap<String, Int>(), pulled)
     }
 }

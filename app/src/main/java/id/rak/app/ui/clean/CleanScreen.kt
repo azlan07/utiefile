@@ -38,6 +38,7 @@ import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
+import id.rak.app.ui.theme.hasLargeText
 
 /** [report] is null until the files are known. */
 @Immutable
@@ -77,7 +78,7 @@ fun CleanScreen(state: CleanUiState, actions: CleanActions) {
         val counting = stringResource(R.string.info_counting)
         val nothing = stringResource(R.string.clean_group_empty)
 
-        Group(R.string.clean_large, if (state.report == null) counting else if (large.isEmpty()) nothing else stringResource(R.string.clean_large_detail, large.size), sizes[0], most, FileKind.Video, actions.openLarge.takeIf { large.isNotEmpty() })
+        Group(R.string.clean_large, if (state.report == null) counting else if (large.isEmpty()) nothing else stringResource(R.string.clean_large_detail, Formatters.count(large.size)), sizes[0], most, FileKind.Video, actions.openLarge.takeIf { large.isNotEmpty() })
         val scanning = state.scan is Scan.Running
         Group(
             R.string.clean_duplicates,
@@ -85,13 +86,13 @@ fun CleanScreen(state: CleanUiState, actions: CleanActions) {
                 scanning -> stringResource(R.string.clean_scanning)
                 copies == null -> stringResource(R.string.clean_not_scanned)
                 copies.isEmpty() -> nothing
-                else -> stringResource(R.string.clean_duplicates_detail, copies.size)
+                else -> stringResource(R.string.clean_duplicates_detail, Formatters.count(copies.size))
             },
             sizes[1], most, FileKind.Photo, if (scanning) null else if (copies == null) actions.startScan else actions.openDuplicates.takeIf { copies.isNotEmpty() },
         )
         if (scanning) RakTextButton(stringResource(R.string.clean_stop), actions.stopScan, Modifier.padding(start = 100.dp))
-        Group(R.string.clean_installers, if (state.report == null) counting else if (installers.isEmpty()) nothing else stringResource(R.string.clean_installers_detail, installers.size), sizes[2], most, FileKind.App, actions.openInstallers.takeIf { installers.isNotEmpty() })
-        Group(R.string.trash_title, if (state.trashFiles == 0) nothing else stringResource(R.string.clean_trash_detail, state.trashFiles), sizes[3], most, FileKind.Other, actions.openTrash.takeIf { state.trashFiles > 0 })
+        Group(R.string.clean_installers, if (state.report == null) counting else if (installers.isEmpty()) nothing else stringResource(R.string.clean_installers_detail, Formatters.count(installers.size)), sizes[2], most, FileKind.App, actions.openInstallers.takeIf { installers.isNotEmpty() })
+        Group(R.string.trash_title, if (state.trashFiles == 0) nothing else stringResource(R.string.clean_trash_detail, Formatters.count(state.trashFiles)), sizes[3], most, FileKind.Other, actions.openTrash.takeIf { state.trashFiles > 0 })
     }
 }
 
@@ -99,6 +100,7 @@ fun CleanScreen(state: CleanUiState, actions: CleanActions) {
 @Composable
 private fun Group(name: Int, detail: String, bytes: Long, most: Long, colour: FileKind, onClick: (() -> Unit)?) {
     val colors = LocalRakColors.current
+    val below = hasLargeText()
     Row(
         Modifier
             .fillMaxWidth()
@@ -114,7 +116,8 @@ private fun Group(name: Int, detail: String, bytes: Long, most: Long, colour: Fi
         Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             Text(stringResource(name), style = RakType.section)
             Text(detail, style = RakType.rowMeta, color = colors.inkMuted)
+            if (bytes > 0 && below) Text(Formatters.size(bytes), style = RakType.section.copy(fontFeatureSettings = "tnum"))
         }
-        if (bytes > 0) Text(Formatters.size(bytes), style = RakType.section.copy(fontFeatureSettings = "tnum"))
+        if (bytes > 0 && !below) Text(Formatters.size(bytes), style = RakType.section.copy(fontFeatureSettings = "tnum"))
     }
 }

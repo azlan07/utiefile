@@ -72,7 +72,10 @@ data class FileActionsState(
     /** The one to show: the running one, or one that ended with something to say. */
     val operation: Operation? = null,
     val operationHidden: Boolean = false,
-)
+) {
+    /** Files wait for a folder to land in. */
+    val picking get() = clipboard != null || destination != null
+}
 
 /** What can be done to files, shared by every folder on the back stack and by the dock. */
 class FileActionsViewModel(

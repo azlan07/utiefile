@@ -25,7 +25,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +48,7 @@ import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
+import id.rak.app.ui.theme.hasLargeText
 
 /** [grantFiles] is null once the files may be read. Until then there is nothing to open. */
 @Immutable
@@ -167,7 +167,7 @@ private fun Places(state: HomeUiState?, actions: HomeActions) {
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = RakSpace.edge),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f || state?.cards.isNullOrEmpty()) 2 else 3, // without a card there are four
+        maxItemsInEachRow = if (hasLargeText() || state?.cards.isNullOrEmpty()) 2 else 3, // without a card there are four
     ) {
         val free = @Composable { space: Space -> stringResource(R.string.place_free, Formatters.size(space.free)) }
         PlaceBox(stringResource(R.string.place_internal), state?.space?.let { free(it) }.orEmpty()) { actions.openFolder(null) }

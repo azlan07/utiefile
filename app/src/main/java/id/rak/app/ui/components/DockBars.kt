@@ -31,6 +31,7 @@ import id.rak.app.R
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakType
+import id.rak.app.ui.theme.hasLargeText
 
 @Immutable
 class BarAction(val label: String, @param:DrawableRes val icon: Int, val onClick: () -> Unit)
@@ -60,15 +61,17 @@ fun ActionBar(actions: List<BarAction>, modifier: Modifier = Modifier) {
 
 /** Asks for a destination, or for files, while the user walks through folders. Without [confirm] there is nothing to confirm yet. */
 @Composable
-fun PasteBar(title: String, hint: String, confirm: String?, onConfirm: () -> Unit, onCancel: () -> Unit) {
+fun PasteBar(title: String, hint: String, confirm: String?, onConfirm: () -> Unit, onCancel: () -> Unit) = Column {
+    val below = hasLargeText()
     Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onCancel, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_cancel)) }
         Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
             Text(title, style = RakType.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(hint, style = RakType.rowMeta, color = LocalRakColors.current.inkMuted, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        if (confirm != null) RakButton(confirm, onConfirm)
+        if (confirm != null && !below) RakButton(confirm, onConfirm)
     }
+    if (confirm != null && below) RakButton(confirm, onConfirm, Modifier.fillMaxWidth().padding(vertical = 8.dp))
 }
 
 /** A few words above the dock: a result with "Urungkan", or work that goes on in the background, with a [detail] when it cannot. */

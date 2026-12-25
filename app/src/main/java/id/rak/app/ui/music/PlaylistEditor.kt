@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.rak.app.R
+import id.rak.app.core.Formatters
 import id.rak.app.core.foldForSearch
 import id.rak.app.data.db.SongEntity
 import id.rak.app.data.music.MusicRepository
@@ -125,7 +126,7 @@ fun PlaylistSheets(state: PlaylistEditorState, editor: PlaylistEditor) {
         NameSheet(stringResource(title), start, isDirectory = true, stringResource(confirm), state.nameError, { editor.nameChanged() }, editor::submitName, editor::hide)
     }
     when (val sheet = state.sheet) {
-        is PlaylistSheet.Pick -> RakSheet(stringResource(R.string.playlist_add), editor::hide, subtitle = stringResource(R.string.count_songs, sheet.songs.size)) {
+        is PlaylistSheet.Pick -> RakSheet(stringResource(R.string.playlist_add), editor::hide, subtitle = stringResource(R.string.count_songs, Formatters.count(sheet.songs.size))) {
             LazyColumn(Modifier.padding(top = 12.dp).heightIn(max = 480.dp).testTag("playlists")) {
                 item(key = "new") { SheetAction(stringResource(R.string.playlist_create), R.drawable.ic_add, { editor.show(PlaylistSheet.Create(sheet.songs)) }) }
                 items(sheet.playlists, key = { it.id }) { SheetAction(it.name, R.drawable.ic_queue_music, { editor.add(sheet.songs, it) }) }

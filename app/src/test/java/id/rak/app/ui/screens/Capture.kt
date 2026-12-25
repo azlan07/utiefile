@@ -32,6 +32,7 @@ internal fun ComposeContentTestRule.capture(
     }
     after()
     waitForIdle()
+    assertAccessible("${name}_$look")
     val file = "src/test/screenshots/${name}_$look.png"
     if (window) captureScreenRoboImage(file) else onRoot().captureRoboImage(file)
 }

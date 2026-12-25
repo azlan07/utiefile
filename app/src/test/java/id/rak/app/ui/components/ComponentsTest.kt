@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,20 +17,21 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import id.rak.app.R
 import id.rak.app.core.FileKind
 import id.rak.app.ui.theme.LightRak
 import id.rak.app.ui.theme.RakTheme
@@ -221,5 +223,11 @@ class ComponentsTest {
             results.single().isLineEllipsized(0)
         }
         assertEquals(emptyList<String>(), ellipsised)
+    }
+
+    @Test
+    fun `large counts in messages read like everywhere else`() {
+        compose.setContent { RakTheme(ThemeMode.Light) { Text(UiText(R.string.count_and_size, UiText(R.string.count_files, 1_204), "31,4 GB").text()) } }
+        compose.onNodeWithText("1.204 file, 31,4 GB").assertExists()
     }
 }

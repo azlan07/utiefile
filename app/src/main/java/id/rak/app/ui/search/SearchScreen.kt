@@ -17,10 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -57,6 +57,7 @@ import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.RakTextButton
 import id.rak.app.ui.components.SegmentRow
+import id.rak.app.ui.components.latest
 import id.rak.app.ui.files.SelectionHeader
 import id.rak.app.ui.music.SongLine
 import id.rak.app.ui.theme.LocalRakColors
@@ -105,6 +106,8 @@ private const val SONGS_FIRST = 5
 @Composable
 private fun Results(filter: SearchFilter, state: SearchUiState, selection: Map<String, FileEntry>, current: String?, actions: SearchActions, onLeave: () -> Unit) {
     val list = rememberLazyListState()
+    val open = latest<FileEntry> { onLeave(); actions.open(it) }
+    val toggle = latest<FileEntry> { onLeave(); actions.toggle(it) }
     LaunchedEffect(list.isScrollInProgress) { if (list.isScrollInProgress) onLeave() }
     LaunchedEffect(state.text, filter) { list.scrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize().testTag("results"), list, contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -116,7 +119,7 @@ private fun Results(filter: SearchFilter, state: SearchUiState, selection: Map<S
                 SongLine(song, song.path == current, actions.songMenu, { onLeave(); actions.play(state.songs, index) }, Modifier.animateItem())
             }
             if (shown.size < state.songs.size) item(key = "more songs") {
-                RakTextButton(stringResource(R.string.search_all_songs, state.songs.size), { actions.filterBy(SearchFilter.Music) }, Modifier.padding(horizontal = 12.dp))
+                RakTextButton(stringResource(R.string.search_all_songs, Formatters.count(state.songs.size)), { actions.filterBy(SearchFilter.Music) }, Modifier.padding(horizontal = 12.dp))
             }
         }
         if (state.files.isNotEmpty()) {
@@ -125,7 +128,7 @@ private fun Results(filter: SearchFilter, state: SearchUiState, selection: Map<S
                 val folder = actions.folderOf(entry)
                 val meta = if (entry.isDirectory) stringResource(R.string.search_folder_in, folder) else stringResource(R.string.search_file_in, Formatters.size(entry.size), folder)
                 FileRow(
-                    entry, meta, entry.path in selection, selection.isNotEmpty(), onOpen = { onLeave(); actions.open(entry) }, onSelect = { onLeave(); actions.toggle(entry) },
+                    entry, meta, entry.path in selection, selection.isNotEmpty(), onOpen = { open(entry) }, onSelect = { toggle(entry) },
                     stringResource(R.string.action_select), Modifier.animateItem(), longPress = true,
                 )
             }
@@ -154,7 +157,7 @@ internal fun SearchField(text: String, hint: String, actions: SearchActions) {
         IconButton(actions.back, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
         BasicTextField(
             field,
-            Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 12.dp).focusRequester(focus).semantics { contentDescription = hint }.testTag("search-field"),
+            Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).padding(horizontal = 4.dp).focusRequester(focus).semantics { contentDescription = hint }.testTag("search-field"),
             textStyle = RakType.body.copy(color = colors.ink), lineLimits = TextFieldLineLimits.SingleLine, cursorBrush = SolidColor(colors.primary),
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), onKeyboardAction = { keyboard?.hide() },
             decorator = { input ->

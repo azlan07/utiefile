@@ -3,7 +3,6 @@ package id.rak.app.ui.components
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -26,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -71,7 +71,7 @@ fun FileRow(
     longPress: Boolean = false,
 ) {
     val colors = LocalRakColors.current
-    val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, tween(400), label = "rowGround")
+    val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, RakMotion.tint(), label = "rowGround")
     Row(
         modifier
             .fillMaxWidth()
@@ -87,9 +87,9 @@ fun FileRow(
     ) {
         Box(
             Modifier
+                .clearAndSetSemantics { } // for TalkBack the row already offers "Pilih"
                 .clip(RakShape.box)
                 .then(if (onSelect != null) Modifier.clickable(onClick = onSelect) else Modifier)
-                .clearAndSetSemantics { } // the row already offers "Pilih"
                 .padding(horizontal = TILE_TOUCH, vertical = 10.dp),
         ) {
             FileTile(entry, selected)
@@ -112,7 +112,7 @@ fun FileTile(entry: FileEntry, selected: Boolean, modifier: Modifier = Modifier)
         Crossfade(selected, animationSpec = RakMotion.fade(), label = "tile") { isSelected ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 when {
-                    isSelected -> Box(Modifier.size(44.dp).clip(RoundedCornerShape(radius.coerceAtLeast(0.dp))).background(colors.primary), Alignment.Center) {
+                    isSelected -> Box(Modifier.size(44.dp).graphicsLayer { shape = RoundedCornerShape(radius.coerceAtLeast(0.dp)); clip = true }.background(colors.primary), Alignment.Center) {
                         Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.onPrimary)
                     }
                     entry.isDirectory -> FolderShape(Modifier.size(44.dp, 36.dp))
@@ -157,7 +157,7 @@ fun FileCell(
     pointedOut: Boolean = false,
 ) {
     val colors = LocalRakColors.current
-    val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, tween(400), label = "cellGround")
+    val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, RakMotion.tint(), label = "cellGround")
     Column(
         modifier
             .clip(RakShape.box)

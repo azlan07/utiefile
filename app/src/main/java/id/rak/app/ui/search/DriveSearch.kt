@@ -20,6 +20,7 @@ import id.rak.app.data.cloud.drive.DriveRepository
 import id.rak.app.data.files.FileEntry
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
+import id.rak.app.ui.components.latest
 import id.rak.app.ui.files.LoadingRows
 import id.rak.app.ui.files.SelectionHeader
 import id.rak.app.ui.files.driveMetaOf
@@ -79,10 +80,12 @@ fun DriveSearchScreen(text: String, state: DriveFinds, selection: Map<String, Fi
             DriveFinds.Searching -> LoadingRows()
             DriveFinds.OutOfReach -> EmptyState(stringResource(R.string.drive_unreachable_title), stringResource(R.string.drive_offline), action = stringResource(R.string.action_try_again), onAction = onAgain)
             is DriveFinds.Found -> if (files.isEmpty()) EmptyState(stringResource(R.string.search_none_title), stringResource(R.string.drive_search_none)) else {
+                val open = latest<FileEntry> { keyboard?.hide(); actions.open(it) }
+                val toggle = latest<FileEntry> { keyboard?.hide(); actions.toggle(it) }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 20.dp)) {
                     items(files, key = { it.path }) { entry ->
                         FileRow(
-                            entry, driveMetaOf(entry), entry.path in selection, selection.isNotEmpty(), onOpen = { keyboard?.hide(); actions.open(entry) }, onSelect = { keyboard?.hide(); actions.toggle(entry) },
+                            entry, driveMetaOf(entry), entry.path in selection, selection.isNotEmpty(), onOpen = { open(entry) }, onSelect = { toggle(entry) },
                             stringResource(R.string.action_select), Modifier.animateItem(), longPress = true,
                         )
                     }

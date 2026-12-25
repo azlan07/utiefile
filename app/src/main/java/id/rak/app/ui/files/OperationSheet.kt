@@ -66,7 +66,7 @@ fun OperationSheet(operation: Operation, onAnswer: (ConflictChoice, Boolean) -> 
     val urgent = operation.phase is Phase.NeedsAnswer || operation.phase.ended
     if (!due && !urgent) return
     val title = when (val phase = operation.phase) {
-        is Phase.Done -> stringResource(R.string.operation_partly_title, phase.summary.failed.size)
+        is Phase.Done -> stringResource(R.string.operation_partly_title, Formatters.count(phase.summary.failed.size))
         is Phase.Failed -> stringResource(R.string.operation_failed_title)
         else -> operation.spec.title().text()
     }
@@ -92,7 +92,7 @@ internal fun ColumnScope.OperationContent(operation: Operation, onAnswer: (Confl
             Text(stringResource(reason), Modifier.padding(top = 8.dp), style = RakType.body, color = muted)
             Column(Modifier.padding(top = 8.dp, bottom = 24.dp)) {
                 failed.take(SHOWN_FAILURES).forEach { Text(it, style = RakType.rowTitle, maxLines = 1) }
-                if (failed.size > SHOWN_FAILURES) Text(stringResource(R.string.operation_and_more, failed.size - SHOWN_FAILURES), style = RakType.rowMeta, color = muted)
+                if (failed.size > SHOWN_FAILURES) Text(stringResource(R.string.operation_and_more, Formatters.count(failed.size - SHOWN_FAILURES)), style = RakType.rowMeta, color = muted)
             }
             RakButton(stringResource(R.string.action_close), onDismiss, Modifier.fillMaxWidth())
         }
@@ -119,7 +119,7 @@ private fun ProgressLines(progress: Progress?, secondsLeft: Int?, waiting: Boole
             progress?.hold != null -> stringResource(progress.hold.textId)
             progress == null -> stringResource(R.string.operation_preparing)
             progress.totalBytes > 0 -> amountOf(progress.bytes, progress.totalBytes)
-            else -> stringResource(R.string.operation_files, progress.files, progress.totalFiles)
+            else -> stringResource(R.string.operation_files, Formatters.count(progress.files), Formatters.count(progress.totalFiles))
         }
         Text(amount, style = RakType.rowMeta, color = muted)
         if (secondsLeft != null) Text(timeLeft(secondsLeft), style = RakType.rowMeta, color = muted)

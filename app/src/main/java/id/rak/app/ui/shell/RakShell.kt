@@ -225,20 +225,20 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                     )
                 }
                 composable(Routes.FILES) {
-                    if (access.files) Folder(null, null, nav, container, actions, files, opener, player) else FilesAccessScreen(requester.filesBlocked, requester.requestFiles)
+                    if (access.files) Folder(null, null, nav, container, actions, files.selection, files.picking, opener, player) else FilesAccessScreen(requester.filesBlocked, requester.requestFiles)
                 }
                 composable(
                     Routes.FOLDER,
                     listOf(navArgument(Routes.PATH) { type = NavType.StringType }, navArgument(Routes.SHOW) { type = NavType.StringType; nullable = true; defaultValue = null }),
                 ) { folder ->
                     val path = folder.arguments?.getString(Routes.PATH)
-                    if (access.files) Folder(path, folder.arguments?.getString(Routes.SHOW), nav, container, actions, files, opener, player) else FilesAccessScreen(requester.filesBlocked, requester.requestFiles)
+                    if (access.files) Folder(path, folder.arguments?.getString(Routes.SHOW), nav, container, actions, files.selection, files.picking, opener, player) else FilesAccessScreen(requester.filesBlocked, requester.requestFiles)
                 }
                 composable(Routes.LIST, listOf(navArgument(Routes.NAME) { type = NavType.StringType })) { list ->
-                    GroupList(FileGroup.valueOf(list.arguments?.getString(Routes.NAME).orEmpty()), nav, container, actions, files, opener)
+                    GroupList(FileGroup.valueOf(list.arguments?.getString(Routes.NAME).orEmpty()), nav, container, actions, files.selection, files.picking, opener)
                 }
                 composable(Routes.SEARCH, listOf(navArgument(Routes.NAME) { type = NavType.StringType; defaultValue = SearchFilter.All.name })) { search ->
-                    Search(SearchFilter.valueOf(search.arguments?.getString(Routes.NAME).orEmpty()), access, nav, container, actions, files, opener, player, folderName)
+                    Search(SearchFilter.valueOf(search.arguments?.getString(Routes.NAME).orEmpty()), access, nav, container, actions, files.selection, opener, player, folderName)
                 }
                 composable(Routes.ZIP, listOf(navArgument(Routes.PATH) { type = NavType.StringType })) { zip ->
                     Zip(zip.arguments?.getString(Routes.PATH).orEmpty(), nav, container, actions, askToNotify)
@@ -272,7 +272,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                 }
                 composable(Routes.DRIVE_SETTINGS) { DriveSettings(nav, container) }
                 composable(Routes.DRIVE, listOf(navArgument(Routes.ID) { type = NavType.StringType; defaultValue = DRIVE_ROOT })) { drive ->
-                    DriveFolder(drive.arguments?.getString(Routes.ID) ?: DRIVE_ROOT, nav, container, actions, files, player, intents)
+                    DriveFolder(drive.arguments?.getString(Routes.ID) ?: DRIVE_ROOT, nav, container, actions, files.selection, picking = files.clipboard != null, player = player, intents = intents)
                 }
                 composable(Routes.IMMICH_SETTINGS, listOf(navArgument(Routes.FIX) { type = NavType.StringType; nullable = true; defaultValue = null })) { page ->
                     ImmichSettingsPage(page.arguments?.getString(Routes.FIX)?.let(ImmichFix::valueOf), nav, container, actions, intents)
@@ -283,7 +283,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                 ) { album ->
                     ImmichLibrary(album.arguments?.getString(Routes.ID), album.arguments?.getString(Routes.NAME), nav, container, actions, intents, curtain, askToNotify)
                 }
-                composable(Routes.DRIVE_SEARCH) { DriveSearch(nav, container, actions, files, player, intents) }
+                composable(Routes.DRIVE_SEARCH) { DriveSearch(nav, container, actions, files.selection, player, intents) }
             }
         }
         // Screens without tabs still need the bar with "Salin", "Hapus" and so on.

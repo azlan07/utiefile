@@ -31,7 +31,6 @@ import id.rak.app.ui.clean.CleanUiState
 import id.rak.app.ui.clean.DuplicatesActions
 import id.rak.app.ui.clean.DuplicatesScreen
 import id.rak.app.ui.components.UiText
-import id.rak.app.ui.files.FileActionsState
 import id.rak.app.ui.files.FileActionsViewModel
 import id.rak.app.ui.files.FileGroup
 import id.rak.app.ui.files.FileGroupViewModel
@@ -97,7 +96,7 @@ internal fun rememberFolderNames(container: AppContainer): (String) -> String {
 /** [path] is null for the start of the File tab. [show] is a file to point out. */
 @Composable
 internal fun Folder(
-    path: String?, show: String?, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState,
+    path: String?, show: String?, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, selection: Map<String, FileEntry>, picking: Boolean,
     opener: FileOpener, player: PlayerHost,
 ) {
     val viewModel = viewModel {
@@ -110,7 +109,7 @@ internal fun Folder(
     val back = dropUnlessResumed { nav.popBackStack() }
     val songs = remember(content) { (content as? FolderContent.Ready)?.entries.orEmpty().filter { it.isSong }.map { it.path } }
     FolderScreen(
-        state, files.selection, picking = files.clipboard != null || files.destination != null,
+        state, selection, picking,
         FolderActions(
             open = { file -> opener.open(file, songs) },
             goTo = { target -> nav.goTo(target, isRoot = target == container.volumes.primaryPath) },
@@ -127,13 +126,13 @@ internal fun Folder(
 }
 
 @Composable
-internal fun GroupList(group: FileGroup, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState, opener: FileOpener) {
+internal fun GroupList(group: FileGroup, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, selection: Map<String, FileEntry>, picking: Boolean, opener: FileOpener) {
     val viewModel = viewModel { FileGroupViewModel(group, container.catalog.state, container.cleaner.report, container.folderViews, container.settings) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val content = state.content
     LaunchedEffect(content) { if (content is FolderContent.Ready) actions.keepOnly(content.entries) }
     FolderScreen(
-        state, files.selection, picking = files.clipboard != null || files.destination != null,
+        state, selection, picking,
         FolderActions(
             open = { opener.open(it) }, back = dropUnlessResumed { nav.popBackStack() },
             sortBy = viewModel::sortBy, toggleGrid = viewModel::toggleGrid, toggleHidden = viewModel::toggleHidden,
@@ -145,7 +144,7 @@ internal fun GroupList(group: FileGroup, nav: NavHostController, container: AppC
 
 @Composable
 internal fun Search(
-    start: SearchFilter, access: Access, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState, opener: FileOpener,
+    start: SearchFilter, access: Access, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, selection: Map<String, FileEntry>, opener: FileOpener,
     player: PlayerHost, folderName: (String) -> String,
 ) {
     // Without access the lists stay empty, but they must not look unfinished.
@@ -155,7 +154,7 @@ internal fun Search(
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     LaunchedEffect(state.files) { if (!state.searching) actions.keepOnly(state.files) }
     SearchScreen(
-        text, filter, state, files.selection, player.currentPath,
+        text, filter, state, selection, player.currentPath,
         SearchActions(
             back = dropUnlessResumed { nav.popBackStack() }, type = viewModel::type, filterBy = viewModel::filterBy,
             play = { songs, index -> player.play(songs.map { it.path }, index) }, songMenu = { player.showMenu(it) }, open = { opener.open(it) },

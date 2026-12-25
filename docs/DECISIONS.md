@@ -48,6 +48,8 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-034 | Uji jaringan memakai server HTTP kecil buatan sendiri | Accepted | Bisa memutus sambungan di byte mana pun, tanpa dependensi baru |
 | ADR-035 | Cek "sudah ada" di Immich memakai SHA-1 sebelum mengirim | Accepted | Foto yang sudah ada tidak memakai kuota |
 | ADR-036 | `TransferJob` memakai `JobScheduler` untuk melanjutkan transfer saat jaringan kembali | Accepted | Sama dengan ADR-015, tanpa WorkManager |
+| ADR-037 | Animasi sistem dimatikan: semua perpindahan langsung ke keadaan akhir, tanpa pudar 100 ms | Accepted | Itu yang diminta pengaturan Android, dan Compose melakukannya sendiri untuk semua komponen |
+| ADR-038 | Pilihan file dan bilah bawah tidak membangun ulang daftar: baris menerima fungsi tetap (`latest`), layar hanya menerima bagian keadaan yang dipakainya | Accepted | Kemajuan salin datang 10 kali per detik; uji `composedDuring` menjaganya |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |

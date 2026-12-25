@@ -17,17 +17,18 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import id.rak.app.core.FileKind
+import id.rak.app.ui.screens.assertAccessible
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakTheme
 import id.rak.app.ui.theme.ThemeMode
+import kotlin.math.abs
+import kotlin.math.sin
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
-import kotlin.math.sin
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -62,6 +63,7 @@ class ComponentScreenshotTest {
 
     private fun capture(mode: ThemeMode, name: String) {
         compose.setContent { RakTheme(mode) { Components() } }
+        compose.assertAccessible(name)
         compose.onNodeWithTag("all").captureRoboImage("src/test/screenshots/$name.png")
     }
 

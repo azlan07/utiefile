@@ -13,12 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +52,7 @@ import id.rak.app.data.cloud.immich.ImmichApi
 import id.rak.app.data.cloud.immich.ImmichLink
 import id.rak.app.data.cloud.immich.ImmichTrouble
 import id.rak.app.data.cloud.immich.Shot
+import id.rak.app.ui.components.AlbumWidth
 import id.rak.app.ui.components.CornerButton
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.SegmentRow
@@ -182,7 +183,7 @@ private val AlbumShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bo
 
 @Composable
 private fun Albums(albums: List<ImmichAlbum>, onOpen: (ImmichAlbum) -> Unit) = LazyVerticalGrid(
-    GridCells.Adaptive(140.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = RakSpace.edge, end = RakSpace.edge, top = 16.dp, bottom = 96.dp),
+    GridCells.Adaptive(AlbumWidth), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = RakSpace.edge, end = RakSpace.edge, top = 16.dp, bottom = 96.dp),
     verticalArrangement = Arrangement.spacedBy(20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
 ) {
     items(albums, key = { it.id }) { album ->

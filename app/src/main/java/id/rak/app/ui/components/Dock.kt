@@ -34,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,6 +46,7 @@ import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakType
+import id.rak.app.ui.theme.hasLargeText
 
 enum class DockTab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int, @param:DrawableRes val activeIcon: Int) {
     Home(R.string.tab_home, R.drawable.ic_home, R.drawable.ic_home_fill),
@@ -130,7 +130,7 @@ private fun Tab(entry: DockTab, active: Boolean, onClick: () -> Unit) {
             Text(stringResource(entry.label), color = content, style = RakType.segment, maxLines = 1, softWrap = false)
         }
         // Large text needs the full width of the tab, so the icon moves on top.
-        if (LocalDensity.current.fontScale > 1.3f) {
+        if (hasLargeText()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) { icon(); label() }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { icon(); label() }

@@ -100,9 +100,12 @@ object RakMotion {
     val tab    = spring<Float>(dampingRatio = 0.7f,  stiffness = 400f) // tab aktif melebar
     val player = spring<Float>(dampingRatio = 0.85f, stiffness = 380f) // dok -> layar pemutar
     val fade   = tween<Float>(durationMillis = 200)                    // warna dan pudar
+    val leave  = tween<Float>(durationMillis = 90)                     // yang pergi, memberi tempat
+    val tint   = tween<Float>(durationMillis = 400)                    // warna yang ikut sampul, baris yang disorot
 }
+const val BACK_SHRINKS = 0.12f // pemutar dan foto Immich mengecil sejauh ini selama gestur kembali ditarik
 ```
-Jika skala animasi sistem 0, semua perpindahan diganti pudar 100 ms. Tidak ada animasi yang berulang sendiri kecuali posisi gelombang saat lagu berjalan.
+Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke keadaan akhir (ADR-037). Tidak ada animasi yang berulang sendiri kecuali posisi gelombang saat lagu berjalan.
 
 ## 3. Komponen
 | Komponen | File | Aturan |
@@ -161,6 +164,8 @@ Setiap layar punya keadaan: memuat (kerangka, muncul setelah 200 ms), kosong, ga
 ## 6. Aksesibilitas
 - Area sentuh ≥ 48 dp. Pengecualian: punggung rak minimal 30 dp lebar dengan tinggi ≥ 138 dp; jenis yang sama selalu bisa dicapai lewat pencarian dengan saringan.
 - Tile file mengumumkan "Pilih, nama file". Gelombang memakai semantik slider. Rak diumumkan per punggung: "Foto, 31,4 GB".
+- Di atas ukuran huruf 130%, yang biasanya berdampingan pindah ke bawah (`hasLargeText()`), dan grid file memakai kolom minimal 140 dp.
+- Nama dari pengguna (file, lagu, album) boleh disingkat dengan "…"; teks dari Rak tidak boleh. `assertAccessible` memeriksa nama tombol, ukuran sentuh, dan potongan teks di setiap uji gambar.
 - Pada ukuran huruf ≥ 150%, segmen dan tab dok boleh digulir menyamping; tidak ada teks penting yang terpotong.
 
 ## 7. Teks UI

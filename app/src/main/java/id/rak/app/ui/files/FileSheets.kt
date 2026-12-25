@@ -139,7 +139,7 @@ internal fun InfoSheet(entries: List<FileEntry>, measure: suspend (List<FileEntr
             // Drive does not say how much is in a folder, and its own documents have no size.
             if (!inDrive || entries.none { it.isDirectory || it.size == 0L }) InfoLine(R.string.info_size, total?.let { Formatters.size(it.bytes) } ?: stringResource(R.string.info_counting))
             if (!inDrive && entries.any { it.isDirectory }) {
-                InfoLine(R.string.info_contents, total?.let { stringResource(R.string.count_files, it.files) } ?: stringResource(R.string.info_counting))
+                InfoLine(R.string.info_contents, total?.let { stringResource(R.string.count_files, Formatters.count(it.files)) } ?: stringResource(R.string.info_counting))
             }
             if (single != null) {
                 InfoLine(R.string.info_modified, Formatters.dateTime(single.modifiedAt))

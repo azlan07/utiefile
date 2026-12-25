@@ -15,6 +15,7 @@ import androidx.core.app.ServiceCompat
 import id.rak.app.MainActivity
 import id.rak.app.R
 import id.rak.app.RakApp
+import id.rak.app.core.Formatters
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -98,7 +99,7 @@ class OperationService : Service() {
         return builder.build()
     }
 
-    private fun title(spec: OperationSpec) = getString(spec.titleId, spec.count, spec.targetName)
+    private fun title(spec: OperationSpec) = getString(spec.titleId, Formatters.count(spec.count), spec.targetName)
 
     companion object {
         private const val ACTION_CANCEL = "id.rak.app.CANCEL_OPERATION"

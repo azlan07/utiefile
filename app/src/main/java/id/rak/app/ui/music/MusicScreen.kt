@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +52,7 @@ import id.rak.app.data.db.SongEntity
 import id.rak.app.data.music.Cover
 import id.rak.app.data.music.PlayerColors
 import id.rak.app.ui.components.AlbumShelf
+import id.rak.app.ui.components.AlbumWidth
 import id.rak.app.ui.components.CoverArt
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FolderShape
@@ -66,6 +66,7 @@ import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
+import id.rak.app.ui.theme.hasLargeText
 
 /** The music tab before access was given. */
 @Composable
@@ -158,7 +159,7 @@ private fun Shelf(state: MusicUiState, actions: MusicActions) {
             AlbumShelf(sleeves, actions.colorsOf, onPlay = { sleeve -> state.shelf.firstOrNull { it.key == sleeve.key }?.let { actions.play(it.songs, 0) } })
         }
         // With large text there is no room for both in one line.
-        if (LocalDensity.current.fontScale > 1.3f) {
+        if (hasLargeText()) {
             Column(Modifier.padding(top = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ShelfCaption(state, first)
                 ShuffleAll({ actions.shuffle(state.songs) }, Modifier.fillMaxWidth())
@@ -174,7 +175,7 @@ private fun Shelf(state: MusicUiState, actions: MusicActions) {
 
 @Composable
 private fun ShelfCaption(state: MusicUiState, first: SongGroup?) {
-    if (first == null) return Text(stringResource(R.string.count_songs, state.songs.size), style = RakType.rowTitle)
+    if (first == null) return Text(stringResource(R.string.count_songs, Formatters.count(state.songs.size)), style = RakType.rowTitle)
     val played = first.lastPlayedAt > 0
     Column {
         Text(first.name, style = RakType.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -204,14 +205,14 @@ private fun ShuffleAll(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun Albums(albums: List<SongGroup>, actions: MusicActions) {
     if (albums.isEmpty()) return EmptyState(stringResource(R.string.music_no_albums_title), stringResource(R.string.music_no_albums_body))
     LazyVerticalGrid(
-        GridCells.Adaptive(150.dp), Modifier.fillMaxSize().testTag("albums"), rememberLazyGridState(),
+        GridCells.Adaptive(AlbumWidth), Modifier.fillMaxSize().testTag("albums"), rememberLazyGridState(),
         contentPadding = PaddingValues(start = RakSpace.edge, end = RakSpace.edge, top = 12.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         items(albums, key = { it.key }) { album ->
             Column(Modifier.clip(RakShape.tile).clickable(role = Role.Button) { actions.openGroup(MusicTab.Albums, album) }) {
                 CoverArt(album.first.cover, album.first.artwork, Modifier.fillMaxWidth().aspectRatio(1f).clip(RakShape.tile))
-                Text(album.name, Modifier.padding(top = 8.dp), style = RakType.crumbHere.copy(fontSize = RakType.segment.fontSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(album.name, Modifier.padding(top = 8.dp), style = RakType.crumbHere.copy(fontSize = RakType.segment.fontSize), maxLines = if (hasLargeText()) 2 else 1, overflow = TextOverflow.Ellipsis)
                 Text(album.detail ?: stringResource(R.string.music_various_artists), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -231,7 +232,7 @@ private fun Groups(groups: List<SongGroup>, tab: MusicTab, actions: MusicActions
                 else CoverArt(group.first.cover, group.first.artwork, Modifier.size(48.dp).clip(RakShape.full))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 8.dp)) {
                     Text(group.name, style = RakType.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.count_songs, group.songs.size), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted)
+                    Text(stringResource(R.string.count_songs, Formatters.count(group.songs.size)), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted)
                 }
                 Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = LocalRakColors.current.inkMuted)
             }
@@ -274,7 +275,7 @@ fun SongGroupScreen(group: SongGroup?, tab: MusicTab, current: String?, onBack: 
 internal fun songsAndTime(count: Int, millis: Long): String {
     val minutes = ((millis + 30_000) / 60_000).toInt()
     val time = if (minutes < 60) stringResource(R.string.time_minutes, minutes.coerceAtLeast(1)) else stringResource(R.string.time_hours, minutes / 60, minutes % 60)
-    return stringResource(R.string.songs_and_time, count, time)
+    return stringResource(R.string.songs_and_time, Formatters.count(count), time)
 }
 
 private val MusicTab.label

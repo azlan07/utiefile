@@ -5,7 +5,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -90,7 +89,9 @@ import id.rak.app.data.db.SongEntity
 import id.rak.app.playback.Repeat
 import id.rak.app.ui.components.PlayButton
 import id.rak.app.ui.components.Waveform
+import id.rak.app.ui.theme.BACK_SHRINKS
 import id.rak.app.ui.theme.LocalRakColors
+import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
@@ -147,7 +148,7 @@ fun PlayerOverlay(state: PlayerUiState, sheet: PlayerSheet, position: PlayerPosi
     if (!sheet.visible) return
     PredictiveBackHandler(sheet.open) { gesture ->
         try {
-            gesture.collect { sheet.peek(1f - it.progress * 0.12f) }
+            gesture.collect { sheet.peek(1f - it.progress * BACK_SHRINKS) }
             sheet.close()
         } catch (e: CancellationException) {
             sheet.open()
@@ -157,9 +158,9 @@ fun PlayerOverlay(state: PlayerUiState, sheet: PlayerSheet, position: PlayerPosi
     val covers by remember { derivedStateOf { sheet.progress > 0.5f } }
     LightSystemBarIcons(covers)
     val dock = LocalRakColors.current.surface
-    val background by animateColorAsState(Color(state.colors.background), tween(400), label = "playerBackground")
-    val accent by animateColorAsState(Color(state.colors.accent), tween(400), label = "playerAccent")
-    val onAccent by animateColorAsState(Color(state.colors.onAccent), tween(400), label = "playerOnAccent")
+    val background by animateColorAsState(Color(state.colors.background), RakMotion.tint(), label = "playerBackground")
+    val accent by animateColorAsState(Color(state.colors.accent), RakMotion.tint(), label = "playerAccent")
+    val onAccent by animateColorAsState(Color(state.colors.onAccent), RakMotion.tint(), label = "playerOnAccent")
     CompositionLocalProvider(LocalContentColor provides Color.White) {
         Box(
             Modifier
@@ -253,7 +254,7 @@ private fun TopBar(state: PlayerUiState, sheet: PlayerSheet, actions: PlayerActi
 /** Starts as the little cover in the dock and ends at its place here. Only its layer moves, nothing is laid out again. */
 @Composable
 private fun Covers(state: PlayerUiState, sheet: PlayerSheet, fit: Fit, room: Dp, actions: PlayerActions, position: PlayerPosition, lyrics: LyricsState?) {
-    val reading by animateFloatAsState(if (lyrics == null) 0f else 1f, tween(240), label = "lyrics")
+    val reading by animateFloatAsState(if (lyrics == null) 0f else 1f, RakMotion.fade(), label = "lyrics")
     // On its way back into the dock the cover is needed again.
     val opened = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) }
     var place by remember { mutableStateOf(Offset.Zero) }

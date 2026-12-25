@@ -165,8 +165,8 @@ class ScreenScreenshotTest(private val look: String) {
     @Test fun filesPaste() = capture("files_paste", DockTab.Files, { PasteBar("3 file", "Buka folder tujuannya", "Salin ke sini", {}, {}) }) {
         Column {
             Box(Modifier.weight(1f)) { FolderScreen(folder(FolderContent.Ready(entries)), emptyMap(), true, folderActions) }
-            MessageBar("Memindahkan 12 file ke Kartu SD", onClick = {}, onClose = {})
-            MessageBar("Mengunggah 2 item ke Immich", detail = "Menunggu Wi-Fi", onClick = {}, onClose = {})
+            MessageBar("Memindahkan 12 file ke Kartu SD", onClick = {}, onClose = {}, closeLabel = "Batalkan")
+            MessageBar("Mengunggah 2 item ke Immich", detail = "Menunggu Wi-Fi", onClick = {}, onClose = {}, closeLabel = "Batalkan")
             MessageBar("3 file dipindah ke Sampah", action = "Urungkan")
         }
     }
@@ -256,6 +256,9 @@ class ScreenScreenshotTest(private val look: String) {
     @Test fun musicSongs() = music("music_songs", MusicTab.Songs)
 
     @Test fun musicAlbums() = music("music_albums", MusicTab.Albums)
+
+    /** Two in a row on a narrow phone as well. */
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun musicAlbumsNarrow() = music("music_albums_narrow", MusicTab.Albums)
 
     @Test fun musicArtists() = music("music_artists", MusicTab.Artists)
 

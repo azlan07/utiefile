@@ -1,6 +1,14 @@
 package id.rak.app.ui.immich
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import id.rak.app.ui.theme.BACK_SHRINKS
+import id.rak.app.ui.theme.RakMotion
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -75,11 +83,26 @@ fun ShotViewer(state: ImmichUiState, onPlace: (Int) -> Unit, onNeed: (Set<String
     var bars by rememberSaveable { mutableStateOf(true) }
     val here = state.at(pager.settledPage)
     val current = here?.second
-    BackHandler(onBack = onClose)
+    val leaving = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    PredictiveBackHandler { gesture ->
+        try {
+            gesture.collect { leaving.snapTo(it.progress) }
+            onClose()
+        } catch (e: CancellationException) {
+            scope.launch { leaving.animateTo(0f, RakMotion.player()) }
+            throw e
+        }
+    }
     LightSystemBarIcons(true)
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect(onPlace) }
     LaunchedEffect(here?.first?.key, current == null) { here?.first?.let { onNeed(setOfNotNull(it.key, state.at(pager.settledPage + 1)?.first?.key)) } }
-    Box(Modifier.fillMaxSize().background(Color.Black).testTag("viewer")) {
+    val smaller = Modifier.graphicsLayer {
+        val left = leaving.value.coerceAtLeast(0f) // on its way back the spring swings past the end
+        scaleX = 1f - left * BACK_SHRINKS; scaleY = scaleX
+        shape = RoundedCornerShape(28.dp * left); clip = left > 0f
+    }
+    Box(Modifier.fillMaxSize().then(smaller).background(Color.Black).testTag("viewer")) {
         HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, pageSpacing = 16.dp) { place ->
             val shot = state.at(place)?.second
             when {

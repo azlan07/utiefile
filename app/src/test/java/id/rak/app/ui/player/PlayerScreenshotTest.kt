@@ -14,6 +14,7 @@ import id.rak.app.data.music.parseLrc
 import id.rak.app.playback.Repeat
 import id.rak.app.playback.SleepAfter
 import id.rak.app.ui.components.Artwork
+import id.rak.app.ui.screens.assertAccessible
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakTheme
 import id.rak.app.ui.theme.ThemeMode
@@ -45,6 +46,7 @@ class PlayerScreenshotTest {
                 PlayerOverlay(state, sheet, PlayerPosition().apply { played = 0.38f }, PlayerActions(), lyrics)
             }
         }
+        compose.assertAccessible(name)
         compose.onNode(isRoot()).captureRoboImage("src/test/screenshots/$name.png")
     }
 
@@ -75,6 +77,7 @@ class PlayerScreenshotTest {
     private fun sleep(name: String, active: SleepAfter?) {
         compose.setContent { RakTheme(ThemeMode.Light) { SleepSheet(active, { 11 * 60_000L + 4_000 }, {}, {}, {}) } }
         compose.mainClock.advanceTimeBy(1_000)
+        compose.assertAccessible(name)
         captureScreenRoboImage("src/test/screenshots/$name.png")
     }
 
@@ -85,6 +88,7 @@ class PlayerScreenshotTest {
     @Test fun queue() {
         compose.setContent { RakTheme(ThemeMode.Light) { QueueSheet(playerState(), {}, { _, _ -> }, {}, {}) } }
         compose.waitForIdle()
+        compose.assertAccessible("queue")
         captureScreenRoboImage("src/test/screenshots/queue.png")
     }
 }
