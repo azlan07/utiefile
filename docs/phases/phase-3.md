@@ -12,8 +12,8 @@
 1. Sinkron MediaStore ke Room, pantau perubahan, invarian DATABASE 1 sampai 3.
 
 **Acceptance**
-- [ ] AC-10-1 terpenuhi di Robolectric.
-- [ ] 2.000 lagu palsu tersinkron ≤ 5 detik.
+- [x] AC-10-1 terpenuhi di Robolectric.
+- [x] 2.000 lagu palsu tersinkron ≤ 5 detik.
 
 **Tests:** Room di memori dan uji skema.
 
@@ -24,8 +24,8 @@
 1. `MediaSessionService` dengan ExoPlayer, simpan dan pulihkan antrean.
 
 **Acceptance**
-- [ ] AC-11-5 lolos di uji.
-- [ ] Dari `MediaController`: putar, jeda, geser, dan berikutnya mengubah status pemutar.
+- [x] AC-11-5 lolos di uji.
+- [x] Dari `MediaController`: putar, jeda, geser, dan berikutnya mengubah status pemutar.
 
 **Tests:** Robolectric; AC-11-1 sampai AC-11-4 lewat daftar cek HP.
 
@@ -36,8 +36,8 @@
 1. Lima tab, urutan, acak semua, pencarian kosong, rak album.
 
 **Acceptance**
-- [ ] Gambar layar sama dengan artboard Pustaka musik dan Album dalam hal susunan dan ukuran.
-- [ ] Tab Playlist menampilkan keadaan kosong.
+- [x] Gambar layar sama dengan artboard Pustaka musik dan Album dalam hal susunan dan ukuran.
+- [x] Tab Playlist menampilkan keadaan kosong.
 
 **Tests:** ViewModel dan gambar layar.
 
@@ -49,8 +49,8 @@
 2. Geser sampul untuk pindah lagu, tombol kembali menutup pemutar.
 
 **Acceptance**
-- [ ] AC-12-1 terpenuhi.
-- [ ] Dilepas di progres < 0,4 kembali ke dok, selain itu terbuka penuh.
+- [x] AC-12-1 terpenuhi.
+- [x] Dilepas di progres < 0,4 kembali ke dok, selain itu terbuka penuh.
 
 **Tests:** Uji gerakan Compose dan gambar layar.
 
@@ -61,8 +61,8 @@
 1. TECH-SPEC §5 Gelombang, PRD §7.4 warna.
 
 **Acceptance**
-- [ ] AC-12-3 terpenuhi.
-- [ ] Uji TESTING §2 nomor 12 lolos.
+- [x] AC-12-3 terpenuhi.
+- [x] Uji TESTING §2 nomor 12 lolos.
 
 **Tests:** Unit; ekstraksi nyata dicek di HP.
 
@@ -73,8 +73,8 @@
 1. Seret urutan, geser untuk mengeluarkan, FR-13 seluruhnya.
 
 **Acceptance**
-- [ ] AC-12-2 dan AC-13-1 sampai AC-13-6 terpenuhi.
-- [ ] Uji TESTING §2 nomor 10 lolos.
+- [x] AC-12-2 dan AC-13-1 sampai AC-13-6 terpenuhi.
+- [x] Uji TESTING §2 nomor 10 lolos.
 
 **Tests:** Robolectric dengan pemutar palsu.
 

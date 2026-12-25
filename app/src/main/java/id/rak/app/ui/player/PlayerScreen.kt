@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -92,6 +91,9 @@ import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
 import kotlinx.coroutines.CancellationException
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 
 /** How far the song is, between 0 and 1. While a finger is on the waveform, that place is shown instead. */
@@ -106,11 +108,14 @@ class PlayerPosition {
 fun rememberPlayerPosition(progress: () -> Float): PlayerPosition {
     val position = remember { PlayerPosition() }
     val read by rememberUpdatedState(progress)
-    LaunchedEffect(position) {
-        while (true) {
-            position.played = read()
-            delay(250)
+    LifecycleStartEffect(position) {
+        val reading = lifecycleScope.launch {
+            while (true) {
+                position.played = read()
+                delay(250)
+            }
         }
+        onStopOrDispose { reading.cancel() } // nobody looks while the screen is off
     }
     return position
 }

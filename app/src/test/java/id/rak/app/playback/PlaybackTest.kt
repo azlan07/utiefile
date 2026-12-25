@@ -127,6 +127,21 @@ class PlaybackTest {
     }
 
     @Test
+    fun `a queue that was heard to the end does not come back at its last second`() {
+        playback.play(songs(2), start = 1)
+        until("playing") { state.playing && state.durationMs > 0 }
+        playback.seekTo(0.98f)
+        until("the end") { !state.playing && playback.positionMs() > 59_000 }
+        until("saved") { runBlocking { container.queueStore.load() }?.entries?.size == 2 }
+        playback.stop()
+        service.destroy()
+        startService()
+        until("restored") { state.queue.size == 2 }
+        assertEquals("lagu 1", state.current!!.title)
+        assertTrue("${playback.positionMs()}", playback.positionMs() < 1_000)
+    }
+
+    @Test
     fun `shuffle reorders what is to come and can be undone`() {
         playback.play(songs(12), start = 3)
         until("playing") { state.playing }

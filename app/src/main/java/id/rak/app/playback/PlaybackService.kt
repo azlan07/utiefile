@@ -124,7 +124,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun savePlace(scope: CoroutineScope) {
-        val place = QueueStore.Place(player.currentMediaItemIndex, player.currentPosition.coerceAtLeast(0), player.shuffleModeEnabled, player.repeatMode)
+        // A song that was heard to its end starts again; at its last second there is nothing left to play.
+        val position = if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
+        val place = QueueStore.Place(player.currentMediaItemIndex, position, player.shuffleModeEnabled, player.repeatMode)
         scope.launch { container.queueStore.savePlace(place) }
     }
 

@@ -20,7 +20,7 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 7. ZIP `../../x` dan `/etc/x`: ditolak, file lain tetap terekstrak.
 8. Urutan alami: `file2`, `file10`; "Édith" ditemukan dengan kata "edith".
 9. Rak: contoh PRD §7.1 menghasilkan aplikasi 12,7 GB; lebar contoh DESIGN §4 ±1 dp.
-10. Ganti nama lagu di playlist: lagu tetap di playlist dan pemutaran lanjut.
+10. Ganti nama lagu di playlist: lagu tetap di playlist dan pemutaran lanjut. (Pemutaran: fase 3; playlist: fase 4.)
 11. LRC: `[01:02.50]teks` menjadi 62.500 ms; beberapa stempel dalam satu baris didukung.
 12. Warna: 200 sampul acak, kontras teks putih ≥ 7:1 dan aksen ≥ 4,5:1.
 13. `UrlPolicy`: `http://100.101.102.103:2283`, `http://nas:2283`, `http://nas.x.ts.net` diterima; `http://100.128.0.1`, `http://8.8.8.8`, `http://contoh.com` ditolak; `https://contoh.com` diterima.
