@@ -4,6 +4,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -67,6 +68,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -80,6 +82,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.lifecycleScope
 import id.rak.app.R
 import id.rak.app.core.Formatters
 import id.rak.app.data.db.SongEntity
@@ -91,10 +95,8 @@ import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
 import kotlinx.coroutines.CancellationException
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How far the song is, between 0 and 1. While a finger is on the waveform, that place is shown instead. */
 @Stable
@@ -132,6 +134,8 @@ class PlayerActions(
     val like: (SongEntity) -> Unit = {},
     val openFolder: (PlayerSong) -> Unit = {},
     val openQueue: () -> Unit = {},
+    val toggleLyrics: () -> Unit = {},
+    val openSleep: () -> Unit = {},
     val openMenu: (PlayerSong) -> Unit = {},
 )
 
@@ -139,7 +143,7 @@ private val MINI_COVER = 44.dp
 
 /** The full player, growing out of the dock. Drawn over everything else, in the colours of the cover. */
 @Composable
-fun PlayerOverlay(state: PlayerUiState, sheet: PlayerSheet, position: PlayerPosition, actions: PlayerActions) {
+fun PlayerOverlay(state: PlayerUiState, sheet: PlayerSheet, position: PlayerPosition, actions: PlayerActions, lyrics: LyricsState? = null) {
     if (!sheet.visible) return
     PredictiveBackHandler(sheet.open) { gesture ->
         try {
@@ -170,7 +174,7 @@ fun PlayerOverlay(state: PlayerUiState, sheet: PlayerSheet, position: PlayerPosi
                 .drawBehind { drawRect(lerp(dock, background, (sheet.progress * 1.6f).coerceAtMost(1f))) }
                 .nestedScroll(sheet.nestedScroll),
         ) {
-            PlayerContent(state, sheet, position, actions, accent, onAccent)
+            PlayerContent(state, sheet, position, actions, lyrics, accent, onAccent)
         }
     }
 }
@@ -179,7 +183,7 @@ fun PlayerOverlay(state: PlayerUiState, sheet: PlayerSheet, position: PlayerPosi
 private class Fit(val cover: Dp, val top: Dp, val gap: Dp, val button: Dp)
 
 @Composable
-private fun PlayerContent(state: PlayerUiState, sheet: PlayerSheet, position: PlayerPosition, actions: PlayerActions, accent: Color, onAccent: Color) {
+private fun PlayerContent(state: PlayerUiState, sheet: PlayerSheet, position: PlayerPosition, actions: PlayerActions, lyrics: LyricsState?, accent: Color, onAccent: Color) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         val wide = maxWidth > maxHeight
         val low = maxHeight < 740.dp
@@ -200,11 +204,11 @@ private fun PlayerContent(state: PlayerUiState, sheet: PlayerSheet, position: Pl
             Row(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f)) {
                     TopBar(state, sheet, actions, fades)
-                    Covers(state, sheet, fit, room = width / 2 - RakSpace.edge, actions)
+                    Covers(state, sheet, fit, room = width / 2 - RakSpace.edge, actions, position, lyrics)
                 }
                 Column(Modifier.weight(1f).verticalScroll(scroll, overscrollEffect = null).heightIn(min = height), verticalArrangement = Arrangement.Center) {
                     Controls(state, position, actions, fit, accent, onAccent, fades)
-                    Extras(state, actions, accent, fades)
+                    Extras(state, actions, lyrics != null, accent, fades)
                 }
             }
         } else {
@@ -212,10 +216,10 @@ private fun PlayerContent(state: PlayerUiState, sheet: PlayerSheet, position: Pl
                 Column {
                     TopBar(state, sheet, actions, fades)
                     Spacer(Modifier.height(fit.top))
-                    Covers(state, sheet, fit, room = width - RakSpace.edge, actions)
+                    Covers(state, sheet, fit, room = width - RakSpace.edge, actions, position, lyrics)
                     Controls(state, position, actions, fit, accent, onAccent, fades)
                 }
-                Extras(state, actions, accent, fades)
+                Extras(state, actions, lyrics != null, accent, fades)
             }
         }
     }
@@ -248,14 +252,18 @@ private fun TopBar(state: PlayerUiState, sheet: PlayerSheet, actions: PlayerActi
 
 /** Starts as the little cover in the dock and ends at its place here. Only its layer moves, nothing is laid out again. */
 @Composable
-private fun Covers(state: PlayerUiState, sheet: PlayerSheet, fit: Fit, room: Dp, actions: PlayerActions) {
+private fun Covers(state: PlayerUiState, sheet: PlayerSheet, fit: Fit, room: Dp, actions: PlayerActions, position: PlayerPosition, lyrics: LyricsState?) {
+    val reading by animateFloatAsState(if (lyrics == null) 0f else 1f, tween(240), label = "lyrics")
+    // On its way back into the dock the cover is needed again.
+    val opened = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) }
     var place by remember { mutableStateOf(Offset.Zero) }
     Box(Modifier.padding(start = RakSpace.edge).onPlaced { place = it.positionInRoot() }) {
         CoverStack(
-            state, fit.cover, room, spines = { ((sheet.progress - 0.6f) / 0.4f).coerceIn(0f, 1f) },
+            state, fit.cover, room, spines = opened,
             onNext = actions.next, onPrevious = actions.previousSong, onQueue = actions.openQueue,
-            Modifier.graphicsLayer {
+            (if (lyrics == null) Modifier else Modifier.clearAndSetSemantics { }).graphicsLayer {
                 val progress = sheet.progress
+                alpha = 1f - reading * opened()
                 transformOrigin = TransformOrigin(0f, 0f)
                 val scale = lerp(MINI_COVER / fit.cover, 1f, progress)
                 scaleX = scale
@@ -264,6 +272,12 @@ private fun Covers(state: PlayerUiState, sheet: PlayerSheet, fit: Fit, room: Dp,
                 translationY = (sheet.miniCover.y - place.y) * (1f - progress)
             },
         )
+        if (lyrics != null) {
+            LyricsPane(
+                lyrics, position = { (position.shown * state.durationMs).toLong() }, onSeek = { at -> if (state.durationMs > 0) actions.seekTo(at.toFloat() / state.durationMs) },
+                Modifier.size(room - RakSpace.edge, fit.cover).graphicsLayer { alpha = reading * opened() },
+            )
+        }
     }
 }
 
@@ -318,7 +332,7 @@ private fun SideButton(icon: Int, label: Int, height: Dp, modifier: Modifier, on
 }
 
 @Composable
-private fun Extras(state: PlayerUiState, actions: PlayerActions, accent: Color, modifier: Modifier) {
+private fun Extras(state: PlayerUiState, actions: PlayerActions, lyrics: Boolean, accent: Color, modifier: Modifier) {
     Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         ExtraButton(R.drawable.ic_shuffle, stringResource(R.string.action_shuffle), stringResource(if (state.shuffled) R.string.state_on else R.string.state_off), state.shuffled, accent, actions.toggleShuffle)
         ExtraButton(
@@ -326,6 +340,8 @@ private fun Extras(state: PlayerUiState, actions: PlayerActions, accent: Color, 
             stringResource(when (state.repeat) { Repeat.Off -> R.string.state_off; Repeat.All -> R.string.state_repeat_all; Repeat.One -> R.string.state_repeat_one }),
             state.repeat != Repeat.Off, accent, actions.cycleRepeat,
         )
+        ExtraButton(R.drawable.ic_lyrics, stringResource(R.string.lyrics_title), stringResource(if (lyrics) R.string.state_on else R.string.state_off), lyrics, accent, actions.toggleLyrics)
+        ExtraButton(R.drawable.ic_bedtime, stringResource(R.string.sleep_title), stringResource(if (state.sleeping) R.string.state_on else R.string.state_off), state.sleeping, accent, actions.openSleep)
         ExtraButton(R.drawable.ic_queue_music, stringResource(R.string.queue_title), null, on = false, accent, actions.openQueue)
     }
 }

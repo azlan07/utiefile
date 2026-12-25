@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,6 +28,7 @@ import id.rak.app.MusicSamples
 import id.rak.app.RakApp
 import id.rak.app.TestAccess
 import id.rak.app.playback.PlaybackService
+import id.rak.app.playback.SleepAfter
 import id.rak.app.playback.wav
 import java.io.File
 import java.io.RandomAccessFile
@@ -55,6 +57,7 @@ class MusicFlowTest {
     private lateinit var root: File
     private lateinit var service: ServiceController<PlaybackService>
     private val app get() = RuntimeEnvironment.getApplication() as RakApp
+    private val container get() = app.container
     private val playback get() = app.container.playback.state.value
 
     @get:Rule val rules: RuleChain = RuleChain.outerRule(object : ExternalResource() {
@@ -84,6 +87,8 @@ class MusicFlowTest {
     @Before fun ready() = waitFor(hasTestTag("tab-Files"))
 
     private fun waitFor(matcher: SemanticsMatcher) = until("$matcher") { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun waitForNo(matcher: SemanticsMatcher) = until("no $matcher") { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
 
     /** The player's messages run on the main looper, which stands still in a test unless it is told to go on. */
     private fun until(what: String = "", condition: () -> Boolean) {
@@ -287,5 +292,39 @@ class MusicFlowTest {
         waitFor(hasText("unduhan"))
         press("Kembali"); tap("Paling sering diputar")
         waitFor(hasText("02 kedua") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+    }
+
+    @Test // AC-15-1, AC-15-2
+    fun `lyrics beside the song follow it, without them the player says where they go`() {
+        root.resolve("Lagu/01 pertama.lrc").writeText("[00:00.00]baris satu\n[59:00.00]baris jauh")
+        openFolder("Lagu")
+        tap("01 pertama.wav")
+        until { playback.playing }
+        press("Lirik")
+        waitFor(hasText("baris satu") and isSelected())
+        tap("baris jauh")
+        until { container.playback.positionMs() >= 59 * 60_000 }
+        waitFor(hasText("baris jauh") and isSelected())
+        press("Lagu berikutnya")
+        waitFor(hasText("Taruh file 02 kedua.lrc di folder yang sama", substring = true))
+        press("Lirik")
+        waitForNo(hasText("Belum ada lirik"))
+    }
+
+    @Test // AC-16-1
+    fun `the sleep timer is chosen in the player and can be switched off`() {
+        tapMusic("unduhan")
+        until { playback.playing }
+        openPlayer()
+        press("Pengatur waktu tidur")
+        for (choice in listOf("15 menit", "30 menit", "45 menit", "60 menit", "Akhir lagu ini")) waitFor(hasText(choice))
+        tap("30 menit")
+        waitFor(hasText("Musik dijeda dalam 30 menit"))
+        assertEquals(SleepAfter.Minutes30, container.sleepTimer.state.value?.after)
+        waitFor(hasContentDescription("Pengatur waktu tidur") and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Aktif"))
+        press("Pengatur waktu tidur")
+        waitFor(hasText("Musik dijeda 30 menit lagi"))
+        tap("Matikan pengatur waktu")
+        until { container.sleepTimer.state.value == null }
     }
 }

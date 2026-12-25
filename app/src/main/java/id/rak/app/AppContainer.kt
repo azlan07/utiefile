@@ -38,6 +38,7 @@ import id.rak.app.data.storage.Volumes
 import id.rak.app.playback.PlaybackController
 import id.rak.app.playback.QueueFiles
 import id.rak.app.playback.QueueStore
+import id.rak.app.playback.SleepTimer
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +82,7 @@ class AppContainer(private val context: Context) {
     val waveforms by lazy { Waveforms(database.waveforms()) }
     val coverColors = CoverColors(context) { SingletonImageLoader.get(context) }
     val queueFiles = QueueFiles()
+    val sleepTimer = SleepTimer(scope, SystemClock::elapsedRealtime)
     val queueStore by lazy {
         val place = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) { context.preferencesDataStoreFile("playback") }
         QueueStore(database.queue(), place, fileExists)

@@ -56,7 +56,7 @@ import java.io.FileNotFoundException
 class PlaybackService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var container: AppContainer
-    private lateinit var player: Player
+    private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
 
     override fun onCreate() {
@@ -72,6 +72,7 @@ class PlaybackService : MediaSessionService() {
             .setSessionActivity(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .build()
         player.addListener(Keeper())
+        container.sleepTimer.sleeper = FadingPlayer(player)
         scope.launch { container.queueFiles.changes.collect(::onFilesChanged) }
         scope.launch { restore() }
     }
@@ -81,6 +82,7 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         if (player.mediaItemCount > 0) savePlace(container.scope) // this service's own scope ends here
         scope.cancel()
+        container.sleepTimer.sleeper = null
         session?.release()
         session = null
         player.release()
@@ -173,6 +175,14 @@ class PlaybackService : MediaSessionService() {
             }
         }
 
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) container.sleepTimer.onStoppedAtEnd()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) container.sleepTimer.onStoppedAtEnd() // it was the last song
+        }
+
         override fun onRepeatModeChanged(repeatMode: Int) = savePlace(scope)
 
         /** Whoever asked for it, the queue itself is put in the new order, so that everyone sees what comes next. */
@@ -197,6 +207,13 @@ class PlaybackService : MediaSessionService() {
             val path = container.queueFiles.pathOf(id) ?: return
             scope.launch { container.music.markPlayed(path) }
         }
+    }
+
+    private class FadingPlayer(private val player: ExoPlayer) : Sleeper {
+        override var volume by player::volume
+        override var stopAtEnd by player::pauseAtEndOfMediaItems
+        override val untilEnd get() = player.duration.takeIf { it > 0 }?.let { it - player.currentPosition }
+        override fun pause() = player.pause()
     }
 
     private fun matchOrder() {

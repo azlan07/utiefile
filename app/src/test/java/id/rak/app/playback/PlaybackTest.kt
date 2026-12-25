@@ -7,6 +7,8 @@ import androidx.media3.session.MediaSession
 import id.rak.app.RakApp
 import id.rak.app.TestAccess
 import id.rak.app.data.files.PathChange
+import java.io.File
+import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,8 +29,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import java.io.File
-import java.time.Duration
 
 /** The real service with a real player and real sound files, driven through a real MediaController. */
 @RunWith(RobolectricTestRunner::class)
@@ -227,10 +227,31 @@ class PlaybackTest {
         until("gives up") { names.size == 2 && !state.playing }
         listening.cancel()
     }
+
+    @Test // AC-16-1
+    fun `sleeping at the end of the song stops exactly there and goes on with the next one later`() {
+        playback.play(songs(3))
+        until("playing") { state.playing && state.durationMs > 0 }
+        container.sleepTimer.start(SleepAfter.Song)
+        playback.seekTo(0.97f)
+        until("asleep") { !state.playing && container.sleepTimer.state.value == null }
+        assertEquals("not a second of the next song", 0, state.index)
+        playback.toggle()
+        until("the next song") { state.playing && state.index == 1 }
+    }
+
+    @Test // AC-16-1
+    fun `the timer pauses the music after its time`() {
+        playback.play(listOf(song("panjang.wav", 60)))
+        until("playing") { state.playing }
+        playback.cycleRepeat()
+        container.sleepTimer.start(SleepAfter.Minutes15)
+        idle(Duration.ofMinutes(15).toMillis() + 6_000)
+        until("asleep") { !state.playing && container.sleepTimer.state.value == null }
+    }
 }
 
-/** Mono, 8 kHz, 8 bit: a minute of silence in 480 KB. */
-/** Silence. [claimed] is the length that the header promises. */
+/** Silence, mono, 8 kHz, 8 bit: a minute takes 480 KB. [claimed] is the length that the header promises. */
 internal fun wav(seconds: Int, claimed: Int = seconds): ByteArray {
     val size = 8_000 * claimed
     val header = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)

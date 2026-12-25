@@ -24,10 +24,11 @@ import id.rak.app.MainActivity
 import id.rak.app.R
 import id.rak.app.core.Access
 import id.rak.app.data.db.SongEntity
+import id.rak.app.data.music.lyricsBeside
 import id.rak.app.playback.externalAudio
 import id.rak.app.ui.components.CoverArt
-import id.rak.app.ui.components.DockTab
 import id.rak.app.ui.components.DockPlayer
+import id.rak.app.ui.components.DockTab
 import id.rak.app.ui.components.UiText
 import id.rak.app.ui.files.FileActionsViewModel
 import id.rak.app.ui.player.PlayerActions
@@ -38,6 +39,7 @@ import id.rak.app.ui.player.PlayerSong
 import id.rak.app.ui.player.PlayerUiState
 import id.rak.app.ui.player.PlayerViewModel
 import id.rak.app.ui.player.QueueSheet
+import id.rak.app.ui.player.SleepSheet
 import id.rak.app.ui.player.SongActions
 import id.rak.app.ui.player.SongSheet
 import id.rak.app.ui.player.pullsUp
@@ -64,6 +66,7 @@ class PlayerHost internal constructor(
     private data class SongMenu(val song: SongEntity, val remove: ((SongEntity) -> Unit)?)
 
     private var queueOpen by mutableStateOf(false)
+    private var sleepOpen by mutableStateOf(false)
     private var menu by mutableStateOf<SongMenu?>(null)
 
     val currentPath: String? get() = now.value?.current?.path
@@ -101,7 +104,7 @@ class PlayerHost internal constructor(
     private val actions = PlayerActions(
         toggle = ::toggle, next = { container.playback.next() }, previous = { container.playback.previous() }, previousSong = { container.playback.previousSong() },
         seekTo = { container.playback.seekTo(it) }, toggleShuffle = { container.playback.toggleShuffle() }, cycleRepeat = { container.playback.cycleRepeat() },
-        like = viewModel::like, openFolder = { show(it.path) }, openQueue = { queueOpen = true }, openMenu = { it.song?.let { song -> showMenu(song) } ?: show(it.path) },
+        like = viewModel::like, openFolder = { show(it.path) }, openQueue = { queueOpen = true }, toggleLyrics = viewModel::toggleLyrics, openSleep = { sleepOpen = true }, openMenu = { it.song?.let { song -> showMenu(song) } ?: show(it.path) },
     )
 
     @Composable
@@ -124,7 +127,20 @@ class PlayerHost internal constructor(
     @Composable
     fun Overlay() {
         val state = now.value
-        if (state != null) PlayerOverlay(state, sheet, position, actions)
+        val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
+        if (state != null) PlayerOverlay(state, sheet, position, actions, lyrics)
+        if (sleepOpen) {
+            val sleep by container.sleepTimer.state.collectAsStateWithLifecycle()
+            SleepSheet(
+                sleep?.after, container.sleepTimer::remainingMs,
+                onPick = { after ->
+                    sleepOpen = false
+                    container.sleepTimer.start(after)
+                    notify(after.minutes?.let { UiText(R.string.sleep_set, it) } ?: UiText(R.string.sleep_set_song))
+                },
+                onOff = { sleepOpen = false; container.sleepTimer.cancel() }, onDismiss = { sleepOpen = false },
+            )
+        }
         if (state != null && queueOpen) {
             QueueSheet(
                 state, onPlay = { container.playback.playAt(it) }, onMove = { from, to -> container.playback.move(from, to) }, onRemove = { container.playback.remove(it) },
@@ -152,7 +168,7 @@ class PlayerHost internal constructor(
 internal fun rememberPlayerHost(container: AppContainer, access: Access, messages: FileActionsViewModel, addToPlaylist: (List<SongEntity>) -> Unit, openFile: (path: String) -> Unit): PlayerHost {
     val scope = rememberCoroutineScope()
     val playback = container.playback
-    val viewModel = viewModel { PlayerViewModel(playback, container.music, container.coverColors::of, container.waveforms::of) }
+    val viewModel = viewModel { PlayerViewModel(playback, container.music, container.coverColors::of, container.waveforms::of, container.sleepTimer.state, ::lyricsBeside) }
     val sheet = rememberPlayerSheet()
     val position = rememberPlayerPosition(playback::progress)
     val now = viewModel.state.collectAsStateWithLifecycle()

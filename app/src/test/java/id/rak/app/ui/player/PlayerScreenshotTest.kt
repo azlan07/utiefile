@@ -10,7 +10,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import id.rak.app.MusicSamples
+import id.rak.app.data.music.parseLrc
 import id.rak.app.playback.Repeat
+import id.rak.app.playback.SleepAfter
 import id.rak.app.ui.components.Artwork
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakTheme
@@ -32,7 +34,7 @@ class PlayerScreenshotTest {
 
     @Before fun noPictures() = MusicSamples.withoutPictures()
 
-    private fun capture(name: String, state: PlayerUiState = playerState(), progress: Float = 1f) {
+    private fun capture(name: String, state: PlayerUiState = playerState(), progress: Float = 1f, lyrics: LyricsState? = null) {
         compose.setContent {
             RakTheme(ThemeMode.Light) {
                 val sheet = rememberPlayerSheet()
@@ -40,7 +42,7 @@ class PlayerScreenshotTest {
                 sheet.miniCover = Offset(32f, 1452f)
                 sheet.peek(progress)
                 Column(Modifier.fillMaxSize().background(LocalRakColors.current.ground)) { }
-                PlayerOverlay(state, sheet, PlayerPosition().apply { played = 0.38f }, PlayerActions())
+                PlayerOverlay(state, sheet, PlayerPosition().apply { played = 0.38f }, PlayerActions(), lyrics)
             }
         }
         compose.onNode(isRoot()).captureRoboImage("src/test/screenshots/$name.png")
@@ -57,6 +59,28 @@ class PlayerScreenshotTest {
     @Test @Config(qualifiers = "w800dp-h360dp-land-320dpi") fun landscape() = capture("player_landscape")
 
     @Test fun largeText() { RuntimeEnvironment.setFontScale(2f); capture("player_font200", playerState(6)) }
+
+    private val words = LyricsState.Ready(
+        parseLrc((0..11).joinToString("\n") { "[0:${"%02d".format(it * 12)}]" + listOf("Lampu kota menyala satu-satu", "Kereta terakhir belum juga datang", "Kita duduk berdua di peron tiga, menghitung waktu yang lewat", "")[it % 4] })!!,
+    )
+
+    @Test fun lyrics() = capture("lyrics", lyrics = words)
+
+    @Test fun lyricsLargeText() { RuntimeEnvironment.setFontScale(2f); capture("lyrics_font200", lyrics = words) }
+
+    @Test fun lyricsMissing() = capture("lyrics_missing", playerState(2).copy(sleeping = true), lyrics = LyricsState.Missing("Kaset Biru.lrc"))
+
+    @Test @Config(qualifiers = "w360dp-h640dp-320dpi") fun lyricsSmall() = capture("lyrics_small", lyrics = words)
+
+    private fun sleep(name: String, active: SleepAfter?) {
+        compose.setContent { RakTheme(ThemeMode.Light) { SleepSheet(active, { 11 * 60_000L + 4_000 }, {}, {}, {}) } }
+        compose.mainClock.advanceTimeBy(1_000)
+        captureScreenRoboImage("src/test/screenshots/$name.png")
+    }
+
+    @Test fun sleepOff() = sleep("sleep", null)
+
+    @Test fun sleepOn() = sleep("sleep_on", SleepAfter.Minutes30)
 
     @Test fun queue() {
         compose.setContent { RakTheme(ThemeMode.Light) { QueueSheet(playerState(), {}, { _, _ -> }, {}, {}) } }
