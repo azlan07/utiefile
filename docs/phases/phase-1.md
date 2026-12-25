@@ -58,6 +58,6 @@
 **Tests:** Robolectric untuk API 26, 29, 30, 34.
 
 ## Daftar cek keluar fase 1
-- [ ] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
-- [ ] Daftar cek `docs/SECURITY.md` §4 yang berlaku sudah dicentang.
-- [ ] APK fase ini (`assemblePreview`) dikirim ke pemilik.
+- [x] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
+- [x] Daftar cek `docs/SECURITY.md` §4 yang berlaku sudah dicentang.
+- [x] APK fase ini (`assemblePreview`) dikirim ke pemilik.

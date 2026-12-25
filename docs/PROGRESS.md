@@ -2,13 +2,15 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 1 · **Diperbarui:** 2026-12-25
+**Fase sekarang:** 1 selesai, berikutnya 2 · **Diperbarui:** 2026-12-25
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
 - [x] P1-T02 Token dan tema (2026-12-24)
 - [x] P1-T03 Komponen dasar (2026-12-24)
 - [x] P1-T04 Izin dan kerangka, termasuk layar Pengaturan bagian Tema (2026-12-25)
+
+Bukti fase 1: 131 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): dialog izin musik (tolak, tolak lagi, lalu izinkan), tab, Beranda, tema yang tetap setelah aplikasi dibuka ulang, tombol putar, dan lembar bawah. Belum dicoba di HP; layar "Akses semua file" juga belum, karena emulator itu tidak punya aplikasi Setelan.
 
 ## Fase 2: File inti
 - [ ] P2-T01 FileRepository
