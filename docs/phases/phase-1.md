@@ -14,8 +14,8 @@
 3. Layar tepi ke tepi, ikon aplikasi: tiga punggung di atas garis rak.
 
 **Acceptance**
-- [ ] `./gradlew :app:assembleDebug` selesai dan `app-debug.apk` ada.
-- [ ] `aapt2 dump permissions` tidak memuat `INTERNET`.
+- [x] `./gradlew :app:assembleDebug` selesai dan `app-debug.apk` ada.
+- [x] `aapt2 dump permissions` tidak memuat `INTERNET`.
 
 **Tests:** Uji yang membaca manifest gabungan dan gagal jika ada `INTERNET`.
 
@@ -27,8 +27,8 @@
 2. `RakTheme(mode, pureBlack)` memetakan token ke `MaterialTheme`.
 
 **Acceptance**
-- [ ] Semua pasangan warna DESIGN §2.1 lolos uji kontras ≥ 4,5:1.
-- [ ] Gambar layar huruf menampilkan lebar 70, 78, 100, dan 112 yang terlihat berbeda.
+- [x] Semua pasangan warna DESIGN §2.1 lolos uji kontras ≥ 4,5:1.
+- [x] Gambar layar huruf menampilkan lebar 70, 78, 100, dan 112 yang terlihat berbeda.
 
 **Tests:** Uji kontras dan gambar token terang/gelap.
 
@@ -39,8 +39,8 @@
 1. Bangun dengan data contoh sesuai DESIGN §3 dan §4.
 
 **Acceptance**
-- [ ] Lebar punggung contoh = 77, 67, 49, 44, 35, 33 dp (±1).
-- [ ] `PlayButton` berubah radius 28 dp ke 44 dp saat status berganti.
+- [x] Lebar punggung contoh = 77, 67, 49, 44, 35, 33 dp (±1).
+- [x] `PlayButton` berubah radius 28 dp ke 44 dp saat status berganti.
 
 **Tests:** Uji rumus rak; gambar tiap komponen.
 
@@ -52,12 +52,12 @@
 2. Tiga tab dengan keadaan tersimpan per tab.
 
 **Acceptance**
-- [ ] AC-01-1, AC-01-2, dan AC-01-3 lolos di Robolectric.
-- [ ] Berpindah tab lalu kembali mempertahankan posisi gulir.
+- [x] AC-01-1, AC-01-2, dan AC-01-3 lolos di Robolectric.
+- [x] Berpindah tab lalu kembali mempertahankan posisi gulir.
 
 **Tests:** Robolectric untuk API 26, 29, 30, 34.
 
 ## Daftar cek keluar fase 1
 - [ ] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
 - [ ] Daftar cek `docs/SECURITY.md` §4 yang berlaku sudah dicentang.
-- [ ] APK debug fase ini dikirim ke pemilik.
+- [ ] APK fase ini (`assemblePreview`) dikirim ke pemilik.

@@ -154,7 +154,7 @@ class ComponentsTest {
         var clicks = 0
         var action by mutableStateOf<String?>(null)
         compose.setContent {
-            RakTheme(ThemeMode.Light) { EmptyState("Belum ada lagu", "Salin file musik ke HP ini.", action, onAction = { clicks++ }) }
+            RakTheme(ThemeMode.Light) { EmptyState("Belum ada lagu", "Salin file musik ke HP ini.", action = action, onAction = { clicks++ }) }
         }
         compose.onNodeWithText("Belum ada lagu").assertExists()
         compose.onNodeWithText("Beri izin").assertDoesNotExist()

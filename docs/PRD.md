@@ -82,7 +82,8 @@ Satu peran: pemilik HP. Rak tidak punya akun maupun server sendiri. Data hanya k
 ### FR-01 Izin dan layar pertama
 - **Aturan:**
   - Android 11+ memakai "Akses semua file" (`MANAGE_EXTERNAL_STORAGE`) lewat layar sistem. Android 8 sampai 10 memakai izin baca/tulis penyimpanan.
-  - "Pakai untuk musik saja" hanya meminta izin audio. Tab File lalu menampilkan ajakan memberi izin.
+  - "Pakai untuk musik saja" hanya meminta izin audio. Aplikasi terbuka di tab Musik dan tab File menampilkan ajakan memberi izin.
+  - Jika Android tidak mau menampilkan dialog izin lagi, layar menjelaskannya dan tombol membuka setelan aplikasi.
   - Izin notifikasi diminta saat lagu pertama diputar, bukan di awal.
 - **Penerimaan:**
   - AC-01-1: setelah izin diberikan di layar sistem lalu kembali, aplikasi langsung masuk Beranda.
@@ -242,7 +243,7 @@ Satu peran: pemilik HP. Rak tidak punya akun maupun server sendiri. Data hanya k
 
 ### 7.1 Hitungan jenis file
 ```
-terpakai   = total - bebas                (StatFs volume internal)
+terpakai   = total - bebas                (StorageStatsManager, sama dengan pengaturan Android)
 foto, video, musik = jumlah ukuran MediaStore per jenis
 dokumen    = pdf doc docx xls xlsx ppt pptx txt md csv epub odt ods
 lainnya    = file lain yang terbaca

@@ -21,6 +21,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import id.rak.app.R
 import id.rak.app.ui.components.PlayButton
 import id.rak.app.ui.components.RakButton
@@ -42,10 +45,13 @@ internal fun ComponentPreview() {
     var playing by rememberSaveable { mutableStateOf(false) }
     var progress by rememberSaveable { mutableFloatStateOf(0.38f) }
     var sheet by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(playing) {
-        while (playing) {
-            delay(250)
-            progress = if (progress >= 1f) 0f else progress + 0.004f
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(playing, lifecycle) {
+        if (playing) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(250)
+                progress = if (progress >= 1f) 0f else progress + 0.004f
+            }
         }
     }
     Column(Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp)) {

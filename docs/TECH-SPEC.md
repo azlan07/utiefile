@@ -7,13 +7,13 @@ Prinsip: satu modul `:app`, tanpa framework DI, sesedikit mungkin dependensi.
 |---|---|
 | Bahasa | Kotlin 2.5.0, JDK 21 |
 | Build | Gradle 9.9.4, Android Gradle Plugin 9.5.3, KSP 2.3.16 |
-| SDK | `minSdk 26`, `compileSdk 37`, `targetSdk 37` |
+| SDK | `minSdk 26`, `compileSdk 37.2` (Compose 1.13 butuh 37.1 ke atas), `targetSdk 37` |
 | UI | Compose BOM 2026.12.00 (Compose 1.13.1, Material3 1.5.0) |
 | Pemutar | Media3 1.11.2 |
 | Database | Room 2.8.5 |
 | Preferensi | DataStore 1.3.0 |
 
-Kecocokan Gradle, AGP, Kotlin, dan KSP dibuktikan di P1-T01. Jika tidak cocok, turunkan ke pasangan terdekat dan catat di `docs/DECISIONS.md`.
+Kecocokan Gradle, AGP, dan Kotlin terbukti di P1-T01. KSP dibuktikan saat pertama dipakai (P2-T05). Jika tidak cocok, turunkan ke pasangan terdekat dan catat di `docs/DECISIONS.md`.
 
 ## 2. Allowed dependencies
 - `androidx.compose:compose-bom` dengan `ui`, `foundation`, `animation`, `material3`: UI.
@@ -36,7 +36,7 @@ ZIP memakai `java.util.zip`. Ikon disalin sebagai vector, tanpa paket ikon.
 ## 3. Arsitektur
 ```
  UI (Compose)  ->  ViewModel  ->  Repository            ->  Sumber
- HomeScreen        HomeVM         StorageRepository         StatFs, MediaStore
+ HomeScreen        HomeVM         StorageRepository         StorageStatsManager, MediaStore
  FilesScreen       FilesVM        FileRepository            java.nio.file, FileObserver
  CopySheet         OperationVM    FileOperator + Service    java.nio.file
  MusicScreen       MusicVM        MusicRepository           MediaStore -> Room

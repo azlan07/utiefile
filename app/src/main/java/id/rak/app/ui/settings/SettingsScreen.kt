@@ -25,8 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,7 +47,8 @@ import id.rak.app.ui.theme.ThemeMode
 fun SettingsScreen(repository: SettingsRepository, onBack: () -> Unit) {
     val viewModel = viewModel { SettingsViewModel(repository) }
     val settings by viewModel.state.collectAsStateWithLifecycle()
-    SettingsContent(settings, onBack, viewModel::setTheme, viewModel::setPureBlack)
+    val notSaved by viewModel.notSaved.collectAsStateWithLifecycle()
+    SettingsContent(settings, onBack, viewModel::setTheme, viewModel::setPureBlack, notSaved)
 }
 
 @Composable
@@ -54,6 +57,7 @@ internal fun SettingsContent(
     onBack: () -> Unit,
     onTheme: (ThemeMode) -> Unit,
     onPureBlack: (Boolean) -> Unit,
+    notSaved: Boolean = false,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 12.dp, bottom = 24.dp)) {
         IconButton(onBack, Modifier.padding(start = 12.dp).size(48.dp)) {
@@ -79,6 +83,13 @@ internal fun SettingsContent(
             AnimatedVisibility(settings.theme != ThemeMode.Light) {
                 SwitchRow(stringResource(R.string.theme_black), stringResource(R.string.theme_black_body), settings.pureBlack, onPureBlack)
             }
+        }
+        if (notSaved) {
+            Text(
+                stringResource(R.string.settings_not_saved),
+                Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                style = RakType.body,
+            )
         }
         Text(
             stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),

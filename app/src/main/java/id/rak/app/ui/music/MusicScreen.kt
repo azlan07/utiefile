@@ -16,7 +16,7 @@ fun MusicScreen(hasAccess: Boolean, blocked: Boolean, onGrant: () -> Unit) {
             EmptyState(
                 stringResource(R.string.music_access_title),
                 stringResource(if (blocked) R.string.permission_blocked else R.string.music_access_body),
-                stringResource(R.string.action_grant_music),
+                action = stringResource(R.string.action_grant_music),
                 onAction = onGrant,
             )
         }

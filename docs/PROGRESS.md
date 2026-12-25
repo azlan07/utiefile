@@ -2,13 +2,13 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 1 · **Diperbarui:** 2026-12-24
+**Fase sekarang:** 1 · **Diperbarui:** 2026-12-25
 
 ## Fase 1: Fondasi
-- [ ] P1-T01 Proyek dan toolchain
-- [ ] P1-T02 Token dan tema
-- [ ] P1-T03 Komponen dasar
-- [ ] P1-T04 Izin dan kerangka
+- [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
+- [x] P1-T02 Token dan tema (2026-12-24)
+- [x] P1-T03 Komponen dasar (2026-12-24)
+- [x] P1-T04 Izin dan kerangka, termasuk layar Pengaturan bagian Tema (2026-12-25)
 
 ## Fase 2: File inti
 - [ ] P2-T01 FileRepository

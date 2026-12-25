@@ -30,7 +30,7 @@ fun PermissionScreen(blocked: Boolean, onGrantFiles: () -> Unit, onMusicOnly: ()
     val colors = LocalRakColors.current
     Column(Modifier.fillMaxSize().background(colors.ground).safeDrawingPadding().padding(horizontal = RakSpace.edge)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 40.dp, bottom = 24.dp)) {
-            StorageShelf(sampleShelf())
+            StorageShelf(sampleShelf(), labels = false)
             Text(
                 stringResource(R.string.permission_title),
                 Modifier.padding(top = 40.dp).semantics { heading() },

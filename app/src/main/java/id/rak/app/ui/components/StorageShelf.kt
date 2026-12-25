@@ -77,12 +77,16 @@ private val FileKind.spineHeight
         FileKind.Document -> 158.dp
     }
 
-/** Storage as books on a shelf: widest first, the last one leans. Pass [onOpen] = null for decoration. */
+/**
+ * Storage as books on a shelf: widest first, the last one leans. Without [onOpen] it is a picture that TalkBack skips.
+ * [labels] = false also leaves out the names and sizes, for places where the numbers would mean nothing.
+ */
 @Composable
 fun StorageShelf(
     items: List<ShelfItem>,
     modifier: Modifier = Modifier,
     onOpen: ((FileKind) -> Unit)? = null,
+    labels: Boolean = true,
 ) {
     val colors = LocalRakColors.current
     BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -96,7 +100,7 @@ fun StorageShelf(
             ) {
                 sorted.forEachIndexed { index, item ->
                     val leaning = index == sorted.lastIndex && sorted.size > 1
-                    Spine(item, Modifier.width(widths[index].dp), leaning, onOpen)
+                    Spine(item, Modifier.width(widths[index].dp), leaning, labels, onOpen)
                 }
             }
             Box(Modifier.fillMaxWidth().height(6.dp).background(colors.ink))
@@ -105,7 +109,7 @@ fun StorageShelf(
 }
 
 @Composable
-private fun Spine(item: ShelfItem, modifier: Modifier, leaning: Boolean, onOpen: ((FileKind) -> Unit)?) {
+private fun Spine(item: ShelfItem, modifier: Modifier, leaning: Boolean, labels: Boolean, onOpen: ((FileKind) -> Unit)?) {
     val spine = LocalRakColors.current.spines.getValue(item.kind)
     val interaction = if (onOpen == null) {
         Modifier.clearAndSetSemantics { }
@@ -136,6 +140,7 @@ private fun Spine(item: ShelfItem, modifier: Modifier, leaning: Boolean, onOpen:
                 .padding(top = 10.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (!labels) return@Column
             Box(Modifier.weight(1f)) {
                 Text(
                     item.name,

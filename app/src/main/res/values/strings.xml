@@ -32,7 +32,7 @@
     <string name="home_used">%1$s dari %2$s terpakai</string>
     <string name="home_unreadable">Penyimpanan tidak terbaca</string>
     <string name="home_unreadable_body">Android tidak memberi tahu ukurannya. Buka lagi Beranda untuk mencoba ulang.</string>
-    <string name="home_shelf_sample">Isi rak ini masih contoh. Pembagian aslinya dihitung mulai fase 4.</string>
+    <string name="home_shelf_sample">Isi rak ini masih contoh. Pembagian aslinya dihitung mulai fase&#160;4.</string>
 
     <string name="preview_title">Coba komponen pemutar</string>
     <string name="preview_body">Contoh gerak saja, belum ada lagu yang diputar.</string>
@@ -44,14 +44,15 @@
     <string name="files_access_title">File belum bisa dibuka</string>
     <string name="files_access_body">Beri izin mengelola file supaya Rak bisa menampilkan isi HP ini.</string>
     <string name="files_soon_title">Izin file sudah aktif</string>
-    <string name="files_soon_body">Daftar folder dan file dibuat di fase 2.</string>
+    <string name="files_soon_body">Daftar folder dan file dibuat di fase&#160;2.</string>
     <string name="music_access_title">Musik belum bisa dibaca</string>
     <string name="music_access_body">Beri izin musik supaya Rak bisa menemukan lagu di HP ini.</string>
     <string name="music_soon_title">Izin musik sudah aktif</string>
-    <string name="music_soon_body">Pustaka dan pemutar musik dibuat di fase 3.</string>
+    <string name="music_soon_body">Pustaka dan pemutar musik dibuat di fase&#160;3.</string>
 
     <string name="settings_title">Pengaturan</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_not_saved">Pilihan ini belum tersimpan. Penyimpanan HP mungkin penuh, kosongkan sedikit lalu coba lagi.</string>
     <string name="settings_version">Rak %1$s</string>
     <string name="theme_system">Ikut sistem</string>
     <string name="theme_light">Terang</string>

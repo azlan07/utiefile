@@ -82,4 +82,4 @@
 ## Daftar cek keluar fase 2
 - [ ] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
 - [ ] Daftar cek `docs/SECURITY.md` §4 yang berlaku sudah dicentang.
-- [ ] APK debug fase ini dikirim ke pemilik.
+- [ ] APK fase ini (`assemblePreview`) dikirim ke pemilik.

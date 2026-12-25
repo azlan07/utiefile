@@ -90,6 +90,12 @@ class AppFlowTest {
         waitFor("Beranda")
     }
 
+    @Test
+    fun `the first screen shows no example numbers`() {
+        compose.onNodeWithText("31,4", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Foto", useUnmergedTree = true).assertDoesNotExist()
+    }
+
     @Test // AC-01-1
     fun `granting file access opens Beranda`() {
         grantFilesThroughSystem()

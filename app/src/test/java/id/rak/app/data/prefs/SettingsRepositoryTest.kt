@@ -1,14 +1,20 @@
 package id.rak.app.data.prefs
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import id.rak.app.ui.theme.ThemeMode
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -43,5 +49,18 @@ class SettingsRepositoryTest {
     fun `a damaged settings file falls back to the defaults`() = runBlocking {
         folder.root.resolve("settings.preferences_pb").writeBytes(ByteArray(64) { 0xFF.toByte() })
         assertEquals(ThemeMode.System, withRepository { it.settings.first() }.theme)
+    }
+
+    @Test
+    fun `a full disk reports failure instead of crashing`() = runBlocking {
+        val full = object : DataStore<Preferences> {
+            override val data = flowOf(emptyPreferences())
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("No space left on device")
+        }
+        val repository = SettingsRepository(full)
+        assertFalse(repository.setTheme(ThemeMode.Dark))
+        assertFalse(repository.setPureBlack(true))
+        assertFalse(repository.setOnboarded())
     }
 }

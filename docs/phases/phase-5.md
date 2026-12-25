@@ -70,4 +70,4 @@
 ## Daftar cek keluar fase 5
 - [ ] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
 - [ ] Daftar cek `docs/SECURITY.md` §4 dan aturan §5 sudah dicek.
-- [ ] APK debug fase ini dikirim ke pemilik.
+- [ ] APK fase ini (`assemblePreview`) dikirim ke pemilik.

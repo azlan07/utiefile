@@ -22,6 +22,9 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-008 | Tailscale lewat aplikasi resminya, bukan mesin tertanam | Accepted | Android hanya mengizinkan satu VPN; aplikasi Tailscale menyediakan intent untuk menyambung; APK tetap kecil |
 | ADR-009 | Drive memakai cakupan penuh lewat proyek Google Cloud pemilik, tipe Personal | Accepted | `drive.file` tidak bisa menampilkan file yang sudah ada |
 | ADR-010 | APK uji memakai `id.rak.app.debug` dengan kunci debug tetap | Accepted | APK uji bisa saling menimpa dan terpasang berdampingan dengan versi rilis |
+| ADR-011 | APK yang dikirim ke pemilik memakai jenis build `preview`: R8 seperti rilis, `applicationId` dan kunci sama dengan debug | Accepted | Compose di APK debug jauh lebih lambat, jadi kehalusan gerak tidak bisa dinilai dari sana |
+| ADR-012 | Di teks lebih dari 130%, ikon dok pindah ke atas labelnya; teks di punggung rak berhenti membesar di 115% | Accepted | Semua label tetap terlihat tanpa digulir; TalkBack membaca teks penuh |
+| ADR-013 | Pengaturan yang gagal disimpan tidak menghentikan aplikasi | Accepted | Penyimpanan penuh adalah keadaan biasa untuk file manager. Layar menjelaskan sebabnya |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |
@@ -38,5 +41,5 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 (kosong)
 
 ## Open technical notes
-- Kecocokan versi Gradle, AGP, Kotlin, dan KSP belum dicoba (P1-T01).
+- Kecocokan KSP dengan Kotlin 2.5.0 belum dicoba (pertama dipakai bersama Room di fase 2).
 - Pemulihan antrean setelah `PlaybackService` dimatikan sistem perlu dicek di HP beberapa merek.

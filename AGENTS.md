@@ -25,7 +25,8 @@ API berubah. Sebelum memakai API library pertama kali, cek sumber versi terpasan
 
 ## 4. Commands
 ```bash
-./gradlew :app:assembleDebug          # APK debug
+./gradlew :app:assembleDebug          # APK debug, untuk pengembangan
+./gradlew :app:assemblePreview        # APK yang dikirim ke pemilik: secepat rilis, tanda tangan debug
 ./gradlew :app:testDebugUnitTest      # uji unit + Robolectric
 ./gradlew :app:lintDebug              # lint
 ./gradlew :app:recordRoborazziDebug   # rekam gambar acuan layar

@@ -72,6 +72,10 @@ class ScreenScreenshotTest(private val look: String) {
         SettingsContent(Settings(if (look == "dark") ThemeMode.Dark else ThemeMode.Light, pureBlack = false, onboarded = true), {}, {}, {})
     }
 
+    @Test fun settingsNotSaved() = capture("settings_not_saved") {
+        SettingsContent(Settings(), {}, {}, {}, notSaved = true)
+    }
+
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

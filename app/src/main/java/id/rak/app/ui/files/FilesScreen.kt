@@ -16,7 +16,7 @@ fun FilesScreen(hasAccess: Boolean, blocked: Boolean, onGrant: () -> Unit) {
             EmptyState(
                 stringResource(R.string.files_access_title),
                 stringResource(if (blocked) R.string.permission_blocked else R.string.files_access_body),
-                stringResource(R.string.action_grant_files),
+                action = stringResource(R.string.action_grant_files),
                 onAction = onGrant,
             )
         }

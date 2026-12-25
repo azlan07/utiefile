@@ -1,6 +1,7 @@
 package id.rak.app.data.prefs
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -31,11 +32,19 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             )
         }
 
-    suspend fun setTheme(mode: ThemeMode) { store.edit { it[THEME] = mode.name } }
+    suspend fun setTheme(mode: ThemeMode) = save { it[THEME] = mode.name }
 
-    suspend fun setPureBlack(on: Boolean) { store.edit { it[PURE_BLACK] = on } }
+    suspend fun setPureBlack(on: Boolean) = save { it[PURE_BLACK] = on }
 
-    suspend fun setOnboarded() { store.edit { it[ONBOARDED] = true } }
+    suspend fun setOnboarded() = save { it[ONBOARDED] = true }
+
+    /** False when it could not be written. A full disk is a normal day for a file manager, so it must not crash. */
+    private suspend fun save(change: (MutablePreferences) -> Unit): Boolean = try {
+        store.edit { change(it) }
+        true
+    } catch (_: IOException) {
+        false
+    }
 
     private companion object {
         val THEME = stringPreferencesKey("theme")

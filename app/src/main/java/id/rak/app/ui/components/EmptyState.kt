@@ -19,8 +19,8 @@ import id.rak.app.ui.theme.RakType
 fun EmptyState(
     title: String,
     body: String,
-    action: String? = null,
     modifier: Modifier = Modifier,
+    action: String? = null,
     onAction: () -> Unit = {},
 ) {
     Column(
