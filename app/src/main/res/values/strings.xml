@@ -41,6 +41,10 @@
     <string name="operation_moving">Memindahkan %1$d file ke %2$s</string>
     <string name="operation_copied">%1$d file disalin ke %2$s</string>
     <string name="operation_moved">%1$d file dipindah ke %2$s</string>
+    <string name="operation_extracting">Mengekstrak %1$d file ke %2$s</string>
+    <string name="operation_compressing">Membuat ZIP dari %1$d file di %2$s</string>
+    <string name="operation_extracted">%1$d file diekstrak ke %2$s</string>
+    <string name="operation_compressed">ZIP berisi %1$d file dibuat di %2$s</string>
     <string name="operation_all_skipped">Semua file dilewati, tidak ada yang berubah</string>
     <string name="operation_cancelled">Dibatalkan. File yang sudah selesai tetap ada.</string>
     <string name="operation_waiting">Menunggu giliran</string>
@@ -69,6 +73,10 @@
     <string name="error_protected">%1$s adalah folder sistem dan tidak bisa dipindah atau diisi dari sini.</string>
     <string name="error_read_only">Sampai Android 10, aplikasi hanya boleh membaca kartu SD, tidak boleh mengubah isinya.</string>
     <string name="error_target_gone">Folder tujuannya sudah tidak ada.</string>
+    <string name="error_encrypted">ZIP ini memakai kata sandi dan belum bisa dibuka.</string>
+    <string name="error_broken_archive">ZIP ini rusak atau belum selesai diunduh, jadi isinya tidak bisa dibaca.</string>
+    <string name="error_too_many_files">ZIP ini berisi lebih dari 100.000 file. Itu terlalu banyak untuk diekstrak di HP.</string>
+    <string name="error_write_failed">Hasilnya gagal ditulis ke penyimpanan. File aslinya tidak berubah.</string>
     <string name="error_unknown">Ada yang tidak beres dan Rak berhenti sebelum selesai. File yang belum dipindah tetap di tempat asalnya.</string>
     <string name="operation_question">%1$s sudah ada. Buka Rak untuk memilih.</string>
     <string name="operation_percent">%1$d%%</string>

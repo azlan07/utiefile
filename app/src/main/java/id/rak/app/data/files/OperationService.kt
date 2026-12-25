@@ -98,8 +98,7 @@ class OperationService : Service() {
         return builder.build()
     }
 
-    private fun title(spec: OperationSpec) =
-        getString(if (spec.kind == OperationKind.Copy) R.string.operation_copying else R.string.operation_moving, spec.count, spec.targetName)
+    private fun title(spec: OperationSpec) = getString(spec.titleId, spec.count, spec.targetName)
 
     companion object {
         private const val ACTION_CANCEL = "id.rak.app.CANCEL_OPERATION"
@@ -124,4 +123,12 @@ class OperationService : Service() {
             }
         }
     }
+}
+
+/** What the notification and the sheet call this work. */
+val OperationSpec.titleId get() = when (kind) {
+    OperationKind.Copy -> R.string.operation_copying
+    OperationKind.Move -> R.string.operation_moving
+    OperationKind.Extract -> R.string.operation_extracting
+    OperationKind.Compress -> R.string.operation_compressing
 }

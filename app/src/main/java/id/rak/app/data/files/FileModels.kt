@@ -74,6 +74,10 @@ sealed interface TransferError {
     data class Protected(val name: String) : TransferError
     data object TargetGone : TransferError
     data object ReadOnly : TransferError
+    data object Encrypted : TransferError
+    data object BrokenArchive : TransferError
+    data object TooManyFiles : TransferError
+    data object WriteFailed : TransferError
 }
 
 sealed interface TransferOutcome {

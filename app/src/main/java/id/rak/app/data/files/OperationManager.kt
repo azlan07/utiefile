@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-enum class OperationKind { Copy, Move }
+enum class OperationKind { Copy, Move, Extract, Compress }
 
 /** What the user asked for, in the words of the progress sheet. */
 data class OperationSpec(val kind: OperationKind, val count: Int, val targetPath: String, val targetName: String)
