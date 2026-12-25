@@ -104,6 +104,7 @@ import id.rak.app.ui.theme.RakMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** Decides between the first screen and the app itself. */
@@ -141,7 +142,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
     val tab = tabFor(route)?.also { lastTab = it }
 
     val folderName = rememberFolderNames(container)
-    val actions = viewModel { FileActionsViewModel(container.operator, container.trash, container.operations, container.zips, folderName) }
+    val actions = viewModel { FileActionsViewModel(container.operator, container.trash, container.operations, container.zips, folderName, usesTrash = { container.settings.settings.first().useTrash }) }
     val files by actions.state.collectAsStateWithLifecycle()
     val intents = FileIntents(LocalActivity.current ?: LocalContext.current)
     LaunchedEffect(access.files) { if (access.files) container.tidyUp() }

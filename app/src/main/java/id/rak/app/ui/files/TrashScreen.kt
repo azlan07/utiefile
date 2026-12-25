@@ -42,8 +42,6 @@ import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.DockSurface
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
-import id.rak.app.ui.components.RakButton
-import id.rak.app.ui.components.RakSheet
 import id.rak.app.ui.components.RakTextButton
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
@@ -113,13 +111,7 @@ fun TrashScreen(
         }
     }
     val doomed = deleting.mapNotNull(files::get)
-    if (doomed.isNotEmpty()) {
-        RakSheet(stringResource(R.string.trash_confirm_title, countOf(doomed).text()), onDismiss = { deleting = emptyList() }) {
-            Text(stringResource(R.string.trash_confirm_body), Modifier.padding(top = 8.dp, bottom = 24.dp), style = RakType.body, color = LocalRakColors.current.inkMuted)
-            RakButton(stringResource(R.string.trash_delete_forever), { onDeleteForever(deleting); deleting = emptyList(); clear() }, Modifier.fillMaxWidth())
-            RakTextButton(stringResource(R.string.action_cancel), { deleting = emptyList() }, Modifier.fillMaxWidth().padding(top = 4.dp))
-        }
-    }
+    if (doomed.isNotEmpty()) DeleteForeverSheet(doomed, onDelete = { onDeleteForever(deleting); deleting = emptyList(); clear() }, onDismiss = { deleting = emptyList() })
 }
 
 private fun TrashEntity.asFile() = FileEntry(location().toString(), name, isDirectory, sizeBytes, deletedAt)

@@ -47,6 +47,7 @@ import id.rak.app.ui.player.rememberPlayerPosition
 import id.rak.app.ui.player.rememberPlayerSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** The player as every screen sees it: something that can be told to play, with a dock, a full screen and its sheets. */
@@ -168,7 +169,7 @@ class PlayerHost internal constructor(
 internal fun rememberPlayerHost(container: AppContainer, access: Access, messages: FileActionsViewModel, addToPlaylist: (List<SongEntity>) -> Unit, openFile: (path: String) -> Unit): PlayerHost {
     val scope = rememberCoroutineScope()
     val playback = container.playback
-    val viewModel = viewModel { PlayerViewModel(playback, container.music, container.coverColors::of, container.waveforms::of, container.sleepTimer.state, ::lyricsBeside) }
+    val viewModel = viewModel { PlayerViewModel(playback, container.music, container.coverColors::of, container.waveforms::of, container.sleepTimer.state, ::lyricsBeside, container.settings.settings.map { it.coverColors }) }
     val sheet = rememberPlayerSheet()
     val position = rememberPlayerPosition(playback::progress)
     val now = viewModel.state.collectAsStateWithLifecycle()

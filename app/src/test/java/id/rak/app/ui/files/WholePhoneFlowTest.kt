@@ -216,4 +216,28 @@ class WholePhoneFlowTest {
         waitFor(hasText("Ekstrak semua"))
         assertNull(nextIntent())
     }
+
+    @Test // AC-17-2
+    fun `without the Trash a file is gone for good, but only after a question`() {
+        tapIcon("Pengaturan")
+        waitFor(hasText("Pakai Sampah"))
+        compose.onNodeWithText("Pakai Sampah").performScrollTo().performClick()
+        waitFor(hasText("File langsung hilang permanen setelah kamu setuju"))
+        back()
+        tap("Internal"); tap("Download")
+        waitFor(hasText("Undangan rapat.pdf"))
+        select("Undangan rapat.pdf")
+        tap("Hapus")
+        waitFor(hasText("Hapus 1 file selamanya?"))
+        assertTrue(root.resolve("Download/Undangan rapat.pdf").exists())
+        tap("Batal")
+        waitForNo(hasText("Hapus 1 file selamanya?"))
+        assertTrue(root.resolve("Download/Undangan rapat.pdf").exists())
+        tap("Hapus"); tap("Hapus permanen")
+        waitFor(hasText("1 item dihapus permanen"))
+        assertFalse(root.resolve("Download/Undangan rapat.pdf").exists())
+        compose.onNodeWithText("Urungkan").assertDoesNotExist()
+        val left = root.walkTopDown().filter { it.name == "Undangan rapat.pdf" }.toList()
+        assertEquals("nothing is left behind in the Trash folder either", emptyList<File>(), left)
+    }
 }

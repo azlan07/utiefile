@@ -49,6 +49,7 @@ import id.rak.app.data.files.SortBy
 import id.rak.app.data.files.suffixOf
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakSheet
+import id.rak.app.ui.components.RakTextButton
 import id.rak.app.ui.components.UiText
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
@@ -111,6 +112,16 @@ internal fun NameSheet(title: String, start: String, isDirectory: Boolean, confi
             keyboardActions = KeyboardActions { onSubmit(value.text) },
         )
         RakButton(confirm, { onSubmit(value.text) }, Modifier.fillMaxWidth().padding(top = 16.dp).imePadding())
+    }
+}
+
+/** The question before anything is gone for good. */
+@Composable
+internal fun DeleteForeverSheet(entries: List<FileEntry>, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    RakSheet(stringResource(R.string.trash_confirm_title, countOf(entries).text()), onDismiss) {
+        Text(stringResource(R.string.trash_confirm_body), Modifier.padding(top = 8.dp, bottom = 24.dp), style = RakType.body, color = LocalRakColors.current.inkMuted)
+        RakButton(stringResource(R.string.trash_delete_forever), onDelete, Modifier.fillMaxWidth())
+        RakTextButton(stringResource(R.string.action_cancel), onDismiss, Modifier.fillMaxWidth().padding(top = 4.dp))
     }
 }
 
@@ -195,6 +206,7 @@ fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNoti
             stringResource(R.string.zip_create), sheet.start, isDirectory = false, stringResource(R.string.action_make), state.nameError?.message(), actions::nameChanged,
             onSubmit = { askToNotify(); actions.submitName(it) }, dismiss,
         )
+        is FileSheet.DeleteForever -> DeleteForeverSheet(sheet.entries, onDelete = { actions.deleteForever(sheet) }, dismiss)
         is FileSheet.Info -> InfoSheet(sheet.entries, measure, dismiss)
         null -> {}
     }

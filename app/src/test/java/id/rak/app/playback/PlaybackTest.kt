@@ -1,5 +1,7 @@
 package id.rak.app.playback
 
+import android.content.Intent
+import android.media.AudioManager
 import android.os.Environment
 import android.os.Looper
 import androidx.media3.session.MediaController
@@ -238,6 +240,22 @@ class PlaybackTest {
         assertEquals("not a second of the next song", 0, state.index)
         playback.toggle()
         until("the next song") { state.playing && state.index == 1 }
+    }
+
+    @Test // AC-17-2
+    fun `unplugging the headset pauses only if the owner wants that`() {
+        fun unplug() { app.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); idle() }
+        playback.play(songs(1))
+        until("playing") { state.playing }
+        unplug()
+        until("pause") { !state.playing }
+        runBlocking { container.settings.setPauseOnUnplug(false) }
+        until("the setting has arrived") { idle(); service.get().pausesOnUnplug == false }
+        playback.toggle()
+        until("playing") { state.playing }
+        unplug()
+        idle(500)
+        assertTrue(state.playing)
     }
 
     @Test // AC-16-1

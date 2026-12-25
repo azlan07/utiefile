@@ -39,6 +39,8 @@ sealed interface FileSheet {
     /** [elsewhere] is true when the list is not the folder these files lie in. */
     data class More(val entries: List<FileEntry>, val elsewhere: Boolean = false) : FileSheet
     data class NewZip(val entries: List<FileEntry>, val start: String) : FileSheet
+    /** Only while the Trash is switched off. */
+    data class DeleteForever(val entries: List<FileEntry>) : FileSheet
     data class Info(val entries: List<FileEntry>) : FileSheet
 }
 
@@ -65,6 +67,7 @@ class FileActionsViewModel(
     private val zips: ZipTool,
     /** "Memori internal" for a storage root, otherwise the name of the folder. */
     private val shownName: (dir: String) -> String = { it.substringAfterLast('/') },
+    private val usesTrash: suspend () -> Boolean = { true },
 ) : ViewModel() {
     private val _state = MutableStateFlow(FileActionsState())
     val state: StateFlow<FileActionsState> = _state.asStateFlow()
@@ -134,20 +137,31 @@ class FileActionsViewModel(
 
     fun delete() {
         val entries = _state.value.selection.values.toList()
-        if (entries.isEmpty()) return
-        clearSelection()
         delete(entries)
     }
 
     fun delete(entries: List<FileEntry>) {
         if (entries.isEmpty()) return
         viewModelScope.launch {
+            if (!usesTrash()) return@launch show(FileSheet.DeleteForever(entries))
+            clearSelection()
             val outcome = trash.moveToTrash(entries.map { it.path })
             if (outcome.failed.isEmpty()) {
                 notify(UiText(R.string.trash_moved, countOf(entries)), outcome.ids)
             } else {
                 notify(UiText(R.string.trash_failed, outcome.failed.first(), outcome.failed.size), outcome.ids)
             }
+        }
+    }
+
+    /** The owner has just said yes. By way of the Trash, so that the same rules protect system folders and a half-done delete stays recoverable. */
+    fun deleteForever(sheet: FileSheet.DeleteForever) {
+        hideSheet()
+        clearSelection()
+        viewModelScope.launch {
+            val moved = trash.moveToTrash(sheet.entries.map { it.path })
+            val failed = moved.failed + trash.deleteForever(moved.ids)
+            notify(if (failed.isEmpty()) UiText(R.string.trash_deleted, moved.ids.size) else UiText(R.string.trash_failed, failed.first(), failed.size))
         }
     }
 

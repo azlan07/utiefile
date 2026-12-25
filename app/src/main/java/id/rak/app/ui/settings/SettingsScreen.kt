@@ -48,15 +48,14 @@ fun SettingsScreen(repository: SettingsRepository, onBack: () -> Unit) {
     val viewModel = viewModel { SettingsViewModel(repository) }
     val settings by viewModel.state.collectAsStateWithLifecycle()
     val notSaved by viewModel.notSaved.collectAsStateWithLifecycle()
-    SettingsContent(settings, onBack, viewModel::setTheme, viewModel::setPureBlack, notSaved)
+    SettingsContent(settings, onBack, viewModel::save, notSaved)
 }
 
 @Composable
 internal fun SettingsContent(
     settings: Settings?,
     onBack: () -> Unit,
-    onTheme: (ThemeMode) -> Unit,
-    onPureBlack: (Boolean) -> Unit,
+    save: (suspend SettingsRepository.() -> Boolean) -> Unit,
     notSaved: Boolean = false,
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 12.dp, bottom = 24.dp)) {
@@ -69,20 +68,25 @@ internal fun SettingsContent(
             style = RakType.displayTitle,
         )
         if (settings != null) {
-            Text(
-                stringResource(R.string.settings_theme),
-                Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp, bottom = 12.dp).semantics { heading() },
-                style = RakType.section,
-            )
+            Section(R.string.settings_theme)
             SegmentRow(
                 listOf(stringResource(R.string.theme_system), stringResource(R.string.theme_light), stringResource(R.string.theme_dark)),
                 settings.theme.ordinal,
-                onSelect = { onTheme(ThemeMode.entries[it]) },
+                onSelect = { save { setTheme(ThemeMode.entries[it]) } },
                 Modifier.padding(horizontal = RakSpace.edge),
             )
             AnimatedVisibility(settings.theme != ThemeMode.Light) {
-                SwitchRow(stringResource(R.string.theme_black), stringResource(R.string.theme_black_body), settings.pureBlack, onPureBlack)
+                SwitchRow(stringResource(R.string.theme_black), stringResource(R.string.theme_black_body), settings.pureBlack) { save { setPureBlack(it) } }
             }
+            Section(R.string.settings_files)
+            SwitchRow(stringResource(R.string.settings_hidden), stringResource(R.string.settings_hidden_body), settings.showHidden) { save { setShowHidden(it) } }
+            SwitchRow(
+                stringResource(R.string.settings_trash), stringResource(if (settings.useTrash) R.string.settings_trash_body else R.string.settings_trash_off_body), settings.useTrash,
+            ) { save { setUseTrash(it) } }
+            Section(R.string.tab_music)
+            SwitchRow(stringResource(R.string.settings_short), stringResource(R.string.settings_short_body), settings.skipShort) { save { setSkipShort(it) } }
+            SwitchRow(stringResource(R.string.settings_cover_colors), stringResource(R.string.settings_cover_colors_body), settings.coverColors) { save { setCoverColors(it) } }
+            SwitchRow(stringResource(R.string.settings_unplug), stringResource(R.string.settings_unplug_body), settings.pauseOnUnplug) { save { setPauseOnUnplug(it) } }
         }
         if (notSaved) {
             Text(
@@ -99,6 +103,11 @@ internal fun SettingsContent(
         )
     }
 }
+
+@Composable
+private fun Section(title: Int) = Text(
+    stringResource(title), Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp, bottom = 12.dp).semantics { heading() }, style = RakType.section,
+)
 
 @Composable
 private fun SwitchRow(title: String, body: String, on: Boolean, onChange: (Boolean) -> Unit) {

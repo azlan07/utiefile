@@ -22,6 +22,12 @@ data class Settings(
     val showHidden: Boolean = false,
     /** Voice notes and ringtones under 30 seconds stay out of the music library. */
     val skipShort: Boolean = true,
+    /** Off: deleting is for good, after a question. */
+    val useTrash: Boolean = true,
+    /** Off: the player always has Rak's own colours. */
+    val coverColors: Boolean = true,
+    /** Also when a Bluetooth speaker or headset goes away. */
+    val pauseOnUnplug: Boolean = true,
 )
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -35,6 +41,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                 onboarded = prefs[ONBOARDED] ?: false,
                 showHidden = prefs[SHOW_HIDDEN] ?: false,
                 skipShort = prefs[SKIP_SHORT] ?: true,
+                useTrash = prefs[USE_TRASH] ?: true,
+                coverColors = prefs[COVER_COLORS] ?: true,
+                pauseOnUnplug = prefs[PAUSE_ON_UNPLUG] ?: true,
             )
         }
 
@@ -45,6 +54,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setShowHidden(on: Boolean) = save { it[SHOW_HIDDEN] = on }
 
     suspend fun setSkipShort(on: Boolean) = save { it[SKIP_SHORT] = on }
+
+    suspend fun setUseTrash(on: Boolean) = save { it[USE_TRASH] = on }
+
+    suspend fun setCoverColors(on: Boolean) = save { it[COVER_COLORS] = on }
+
+    suspend fun setPauseOnUnplug(on: Boolean) = save { it[PAUSE_ON_UNPLUG] = on }
 
     suspend fun setOnboarded() = save { it[ONBOARDED] = true }
 
@@ -61,6 +76,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val PURE_BLACK = booleanPreferencesKey("pure_black")
         val SHOW_HIDDEN = booleanPreferencesKey("show_hidden")
         val SKIP_SHORT = booleanPreferencesKey("skip_short")
+        val USE_TRASH = booleanPreferencesKey("use_trash")
+        val COVER_COLORS = booleanPreferencesKey("cover_colors")
+        val PAUSE_ON_UNPLUG = booleanPreferencesKey("pause_on_unplug")
         val ONBOARDED = booleanPreferencesKey("onboarded")
     }
 }

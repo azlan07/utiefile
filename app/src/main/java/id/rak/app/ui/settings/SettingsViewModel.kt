@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.rak.app.data.prefs.Settings
 import id.rak.app.data.prefs.SettingsRepository
-import id.rak.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,11 +20,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     /** True after a choice could not be written, until the next one succeeds. */
     val notSaved: StateFlow<Boolean> = _notSaved.asStateFlow()
 
-    fun setTheme(mode: ThemeMode) = save { repository.setTheme(mode) }
-
-    fun setPureBlack(on: Boolean) = save { repository.setPureBlack(on) }
-
-    private fun save(write: suspend () -> Boolean) {
-        viewModelScope.launch { _notSaved.value = !write() }
+    fun save(write: suspend SettingsRepository.() -> Boolean) {
+        viewModelScope.launch { _notSaved.value = !repository.write() }
     }
 }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.annotation.VisibleForTesting
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -41,15 +42,17 @@ import id.rak.app.AppContainer
 import id.rak.app.MainActivity
 import id.rak.app.R
 import id.rak.app.RakApp
+import java.io.File
+import java.io.FileNotFoundException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.FileNotFoundException
 
 /** Owns the player. Lives on while music plays, also without a screen. */
 @OptIn(UnstableApi::class)
@@ -58,6 +61,9 @@ class PlaybackService : MediaSessionService() {
     private lateinit var container: AppContainer
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
+
+    @VisibleForTesting internal var pausesOnUnplug: Boolean? = null
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -75,6 +81,12 @@ class PlaybackService : MediaSessionService() {
         container.sleepTimer.sleeper = FadingPlayer(player)
         scope.launch { container.queueFiles.changes.collect(::onFilesChanged) }
         scope.launch { restore() }
+        scope.launch {
+            container.settings.settings.map { it.pauseOnUnplug }.distinctUntilChanged().collect {
+                pausesOnUnplug = it
+                player.setHandleAudioBecomingNoisy(it)
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

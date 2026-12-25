@@ -45,6 +45,15 @@ class SettingsRepositoryTest {
         assertEquals(Settings(ThemeMode.Dark, pureBlack = true, onboarded = true), withRepository { it.settings.first() })
     }
 
+    @Test // AC-17-2
+    fun `every switch survives closing the app`() = runBlocking {
+        withRepository {
+            it.setShowHidden(true); it.setUseTrash(false); it.setSkipShort(false); it.setCoverColors(false); it.setPauseOnUnplug(false)
+        }
+        assertEquals(Settings(showHidden = true, useTrash = false, skipShort = false, coverColors = false, pauseOnUnplug = false), withRepository { it.settings.first() })
+        assertEquals("on by default", Settings(), Settings(showHidden = false, useTrash = true, skipShort = true, coverColors = true, pauseOnUnplug = true))
+    }
+
     @Test
     fun `a damaged settings file falls back to the defaults`() = runBlocking {
         folder.root.resolve("settings.preferences_pb").writeBytes(ByteArray(64) { 0xFF.toByte() })

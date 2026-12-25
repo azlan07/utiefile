@@ -337,6 +337,18 @@
 
     <string name="settings_title">Pengaturan</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_files">File</string>
+    <string name="settings_hidden">Tampilkan file tersembunyi</string>
+    <string name="settings_hidden_body">Nama yang diawali titik</string>
+    <string name="settings_trash">Pakai Sampah</string>
+    <string name="settings_trash_body">Simpan 30 hari sebelum dihapus</string>
+    <string name="settings_trash_off_body">File langsung hilang permanen setelah kamu setuju</string>
+    <string name="settings_short">Lewati rekaman pendek</string>
+    <string name="settings_short_body">Audio di bawah 30 detik tidak masuk Musik</string>
+    <string name="settings_cover_colors">Warna ikut sampul</string>
+    <string name="settings_cover_colors_body">Pemutar memakai warna album</string>
+    <string name="settings_unplug">Jeda saat headset dicabut</string>
+    <string name="settings_unplug_body">Juga saat Bluetooth terputus</string>
     <string name="settings_not_saved">Pilihan ini belum tersimpan. Penyimpanan HP mungkin penuh, kosongkan sedikit lalu coba lagi.</string>
     <string name="settings_version">Rak %1$s</string>
     <string name="theme_system">Ikut sistem</string>

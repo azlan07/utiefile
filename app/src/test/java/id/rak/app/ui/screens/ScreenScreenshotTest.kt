@@ -289,11 +289,11 @@ class ScreenScreenshotTest(private val look: String) {
     @Test fun musicFolder() = capture("music_folder", DockTab.Music) { SongGroupScreen(library.folders.first(), MusicTab.Folders, null, {}, MusicActions()) }
 
     @Test fun settings() = capture("settings") {
-        SettingsContent(Settings(if (look == "dark") ThemeMode.Dark else ThemeMode.Light, pureBlack = false, onboarded = true), {}, {}, {})
+        SettingsContent(Settings(if (look == "dark") ThemeMode.Dark else ThemeMode.Light, pureBlack = false, onboarded = true), {}, {})
     }
 
     @Test fun settingsNotSaved() = capture("settings_not_saved") {
-        SettingsContent(Settings(), {}, {}, {}, notSaved = true)
+        SettingsContent(Settings(), {}, {}, notSaved = true)
     }
 
     companion object {

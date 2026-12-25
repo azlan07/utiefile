@@ -77,6 +77,8 @@ class PlayerViewModel(
     private val loudnessOf: suspend (path: String, modifiedAt: Long) -> FloatArray?,
     private val sleep: Flow<Sleep?> = flowOf(null),
     private val lyricsOf: (path: String) -> Lyrics? = { null },
+    /** False when the player keeps Rak's own colours. */
+    private val tinted: Flow<Boolean> = flowOf(true),
 ) : ViewModel() {
     private val lyricsShown = MutableStateFlow(false)
 
@@ -111,12 +113,12 @@ class PlayerViewModel(
             emit(Look(path, colors, FLAT))
             if ("://" !in path) loudnessOf(path, cover?.modifiedAt ?: 0)?.let { emit(Look(path, colors, it)) }
         }
-        return combine(playback.state, queue, look, sleep.map { it != null }.distinctUntilChanged()) { state, songs, look, sleeping ->
+        return combine(playback.state, queue, look, sleep.map { it != null }.distinctUntilChanged(), tinted.distinctUntilChanged()) { state, songs, look, sleeping, tinted ->
             // The queue arrives a moment after the index, and the other way round: only a pair that belongs together is shown.
             val index = songs.indexOfFirst { it.id == state.current?.id }
             if (index < 0) return@combine null
             val samples = if (look.path == songs[index].path) look.samples else FLAT
-            PlayerUiState(songs, index, state.playing, state.durationMs, state.shuffled, state.repeat, look.colors, samples, sleeping)
+            PlayerUiState(songs, index, state.playing, state.durationMs, state.shuffled, state.repeat, if (tinted) look.colors else PlayerColors.Default, samples, sleeping)
         }.filterNotNull()
     }
 
