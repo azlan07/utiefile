@@ -1,0 +1,44 @@
+# Rak
+
+File manager dan pemutar musik untuk Android dalam satu aplikasi. Ditulis dengan Kotlin dan Jetpack Compose, APK rilisnya sekitar 3,6 MB, dan berjalan di Android 8 ke atas.
+
+| Bagian | Isinya |
+|---|---|
+| File | Jelajah, cari, pilih banyak, salin dan pindah dengan bentrok yang ditanyakan, ZIP, Sampah 30 hari, file besar dan duplikat |
+| Musik | Pustaka, album, artis, playlist, antrean, lirik `.lrc`, pengatur waktu tidur, kontrol di notifikasi dan layar kunci |
+| Keduanya | "Putar folder ini", dan "Buka lokasi file" dari lagu yang sedang diputar |
+| Layanan | Google Drive milikmu, dan server Immich milikmu lewat alamat rumah atau Tailscale |
+
+Rak tidak punya server, akun, iklan, atau pelacak. Internet hanya dipakai untuk Drive dan Immich yang kamu hubungkan sendiri.
+
+## Pasang
+1. Pindahkan `Rak-1.0.0.apk` ke HP, lalu ketuk filenya.
+2. Android meminta izin "Pasang aplikasi tidak dikenal" untuk aplikasi yang membuka file itu. Izinkan, lalu kembali dan pasang.
+3. Play Protect bisa menampilkan peringatan karena Rak tidak berasal dari Play Store. Pilih detail lainnya, lalu tetap pasang.
+4. Buka Rak dan ketuk **Beri izin file**. Android membuka layar "Akses semua file"; nyalakan untuk Rak.
+
+Versi berikutnya dipasang dengan cara yang sama dan menimpa yang lama. Data tetap ada selama tanda tangannya sama.
+
+### Kalau Android menolak karena pengembang belum terverifikasi
+Menurut [tanya jawab Google](https://developer.android.com/developer-verification/guides/faq) (dicek 25 Desember 2026), aturan yang mulai 30 September 2026 di Indonesia baru berlaku untuk toko aplikasi yang ikut serta. APK yang dipasang langsung belum kena. Kalau nanti kena, ada dua jalan:
+
+- **Lewat komputer:** `adb install -r Rak-1.0.0.apk`. Tidak ada masa tunggu.
+- **Lewat HP:** aktifkan mode pengembang, izinkan aplikasi dari pengembang yang belum terverifikasi, mulai ulang HP, tunggu 24 jam, lalu konfirmasi dengan sidik jari atau PIN. Biarkan tetap aktif, karena pembaruan Rak juga membutuhkannya.
+
+## Hubungkan layanan
+- **Immich:** Beranda, kotak Immich. Isi alamat server dan kunci API. Untuk akses dari luar rumah, isi alamat Tailscale-nya; petunjuknya ada di halaman yang sama.
+- **Google Drive:** butuh pendaftaran sekali di Google Cloud, sekitar 10 menit. Ikuti [docs/SETUP-DRIVE.md](docs/SETUP-DRIVE.md).
+
+## Bangun sendiri
+Butuh JDK 21 dan Android SDK 37.2.
+
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug   # wajib lolos sebelum commit
+./gradlew :app:assembleRelease                                       # butuh keystore.properties
+scripts/check-apk.sh app/build/outputs/apk/release/app-release.apk   # ukuran, tanda tangan, izin
+```
+
+`keystore.properties` di akar proyek berisi `storeFile`, `storePassword`, `keyAlias`, dan `keyPassword`. File itu dan `*.jks` tidak pernah masuk git. **Simpan keduanya di dua tempat:** tanpa kunci yang sama, versi baru tidak bisa menimpa yang terpasang.
+
+## Dokumen
+Mulai dari [AGENTS.md](AGENTS.md). Kemajuan ada di [docs/PROGRESS.md](docs/PROGRESS.md), keputusan di [docs/DECISIONS.md](docs/DECISIONS.md), dan perubahan tiap versi di [CHANGELOG.md](CHANGELOG.md).

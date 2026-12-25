@@ -1,6 +1,5 @@
 package id.rak.app.ui.shell
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.size
@@ -14,6 +13,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.ViewModel
+import id.rak.app.data.storage.Cleaner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import id.rak.app.AppContainer
@@ -173,20 +174,24 @@ internal fun Zip(path: String, nav: NavHostController, container: AppContainer, 
     )
 }
 
+/** The search for duplicates starts by itself the first time. Leaving for one of the lists lets it go on, leaving altogether stops it. */
+private class CleanVisit(private val cleaner: Cleaner) : ViewModel() {
+    init { if (cleaner.scan.value == Scan.Idle) cleaner.start() }
+
+    override fun onCleared() = cleaner.stop()
+}
+
 @Composable
 internal fun Clean(nav: NavHostController, container: AppContainer) {
     val report by container.cleaner.report.collectAsStateWithLifecycle(null)
     val scan by container.cleaner.scan.collectAsStateWithLifecycle()
     val trash by container.trash.entries.collectAsStateWithLifecycle(emptyList())
-    // Starts by itself the first time. Leaving for one of the lists lets it go on, leaving altogether stops it.
-    LaunchedEffect(Unit) { if (container.cleaner.scan.value == Scan.Idle) container.cleaner.start() }
-    val leave = { container.cleaner.stop(); nav.popBackStack(); Unit }
-    BackHandler(onBack = leave)
+    viewModel { CleanVisit(container.cleaner) }
     fun to(route: String): () -> Unit = { nav.navigate(route) { launchSingleTop = true } }
     CleanScreen(
         CleanUiState(report, scan, trash.size, trash.sumOf { it.sizeBytes }),
         CleanActions(
-            back = dropUnlessResumed(block = leave), openLarge = to(Routes.list(FileGroup.Large)), openInstallers = to(Routes.list(FileGroup.Installers)),
+            back = dropUnlessResumed { nav.popBackStack() }, openLarge = to(Routes.list(FileGroup.Large)), openInstallers = to(Routes.list(FileGroup.Installers)),
             openDuplicates = to(Routes.DUPLICATES), openTrash = to(Routes.TRASH), startScan = container.cleaner::start, stopScan = container.cleaner::stop,
         ),
     )

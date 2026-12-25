@@ -156,4 +156,9 @@ Status "VPN aktif" dibaca dari `NetworkCapabilities.TRANSPORT_VPN`. Rak tidak bi
 Ukuran memakai basis 1000 dan koma desimal (`Formatters.size`). Tanggal: "hari ini", "kemarin", lalu `21 Des`. Log hanya di build debug dan tidak memuat isi file.
 
 ## 8. Rilis
-R8 dan resource shrinking aktif, satu APK universal tanpa kode native sendiri. Versi `0.x` sampai semua fase selesai. Pengiriman: file `.apk` langsung ke pemilik.
+R8 dan resource shrinking aktif, satu APK universal tanpa kode native sendiri. Versi `0.x` sampai semua fase selesai, lalu `1.0.0`. Pengiriman: file `.apk` langsung ke pemilik.
+
+1. Naikkan `versionCode` dan `versionName`, tulis `CHANGELOG.md`.
+2. `./gradlew :app:assembleRelease` dengan `keystore.properties` di akar proyek (ADR-039).
+3. `scripts/check-apk.sh app/build/outputs/apk/release/app-release.apk`: ukuran, tanda tangan, izin, profil.
+4. Kalau alur buka berubah besar: rekam ulang `app/src/main/baseline-prof.txt` dengan `scripts/baseline-profile.sh`.

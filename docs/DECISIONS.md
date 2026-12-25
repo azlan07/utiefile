@@ -50,11 +50,13 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-036 | `TransferJob` memakai `JobScheduler` untuk melanjutkan transfer saat jaringan kembali | Accepted | Sama dengan ADR-015, tanpa WorkManager |
 | ADR-037 | Animasi sistem dimatikan: semua perpindahan langsung ke keadaan akhir, tanpa pudar 100 ms | Accepted | Itu yang diminta pengaturan Android, dan Compose melakukannya sendiri untuk semua komponen |
 | ADR-038 | Pilihan file dan bilah bawah tidak membangun ulang daftar: baris menerima fungsi tetap (`latest`), layar hanya menerima bagian keadaan yang dipakainya | Accepted | Kemajuan salin datang 10 kali per detik; uji `composedDuring` menjaganya |
+| ADR-039 | Kunci rilis: RSA 4096, berlaku 50 tahun, dibaca dari `keystore.properties` di luar git. Tanpa file itu APK rilis tidak bertanda tangan | Accepted | Siapa pun bisa membangun, hanya pemilik yang bisa merilis |
+| ADR-040 | Profil awal direkam di emulator dari APK tanpa R8 (`-Pprofile`, `scripts/baseline-profile.sh`), bukan modul Macrobenchmark | Accepted | Tidak menambah modul dan dependensi. Direkam ulang saat alur buka berubah besar |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |
 |---|---|---|---|
-| A-1 | Cara memasang APK | Dipasang langsung dari file. Sejak 30 September 2026, HP bersertifikat Google di Indonesia bisa meminta "advanced flow": aktifkan mode developer, restart, tunggu sekali 24 jam. Dokumentasi Google belum konsisten apakah ini sudah berlaku untuk pemasangan langsung. Jalan lain: ADB dari komputer (tanpa tunggu), atau akun distribusi terbatas gratis sampai 50 perangkat | Masuk Play Store butuh akun developer berbayar dan peninjauan izin semua file |
+| A-1 | Cara memasang APK | Dipasang langsung dari file, langkahnya di `README.md`. Verifikasi pengembang berlaku di Indonesia sejak 30 September 2026, tetapi menurut FAQ Google (dicek 2026-12-25) baru untuk toko aplikasi yang ikut serta, belum untuk pemasangan langsung. Kalau nanti berlaku: "advanced flow" (mode pengembang, mulai ulang, tunggu sekali 24 jam), ADB (tanpa tunggu), atau akun distribusi terbatas gratis sampai 50 perangkat. Pembaruan APK ikut aturan yang sama | Masuk Play Store butuh akun developer berbayar dan peninjauan izin semua file |
 | A-6 | Cadangan foto otomatis ke Immich | Tidak ada; unggah manual saja | Butuh layanan latar terjadwal dan pencatatan status per foto |
 | A-7 | Menghapus foto di server Immich dari Rak | Tidak ada di v1 | Butuh izin `asset.delete` di kunci API |
 | A-2 | Nama aplikasi | "Rak" (`id.rak.app`) | `applicationId` sulit diganti setelah dipasang |

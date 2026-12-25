@@ -30,12 +30,19 @@ Dengan External berstatus *Testing*, izinnya habis setiap 7 hari dan Rak akan me
 2. Jenis aplikasi: **Android**.
 3. Isi persis seperti ini, lalu simpan:
 
-| Kolom | Untuk APK yang dikirim selama pengembangan |
+| Kolom | Isi untuk `Rak-1.0.0.apk` |
+|---|---|
+| Package name | `id.rak.app` |
+| SHA-1 | `A0:D1:DD:5B:CD:08:A7:79:F0:65:A4:96:D8:71:46:58:F2:03:A1:6B` |
+
+APK uji dari fase 1 sampai 5 bernama paket lain. Kalau kamu juga mau masuk Drive di sana, buat satu client lagi di proyek yang sama:
+
+| Kolom | Isi untuk APK uji (`Rak-fase-N.apk`) |
 |---|---|
 | Package name | `id.rak.app.debug` |
 | SHA-1 | `9A:80:40:4C:B5:8F:CD:A9:DF:77:BF:41:04:3A:99:8C:30:D8:C2:E8` |
 
-Tidak ada berkas yang perlu diunduh atau dikirim balik. Google mengenali Rak dari nama paket dan tanda tangan APK-nya. APK rilis punya nama paket dan SHA-1 sendiri, jadi butuh satu client Android lagi di proyek yang sama; datanya ditambahkan di sini saat APK rilis dibuat (fase 6).
+Tidak ada berkas yang perlu diunduh atau dikirim balik. Google mengenali Rak dari nama paket dan tanda tangan APK-nya.
 
 ## 5. Masuk dari Rak
 1. Di Beranda ketuk kotak **Google Drive**, lalu **Masuk dengan Google**.

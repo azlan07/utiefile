@@ -27,6 +27,7 @@ import id.rak.app.MusicSamples
 import id.rak.app.ui.components.Dock
 import id.rak.app.ui.components.DockPlayer
 import id.rak.app.ui.components.DockTab
+import id.rak.app.ui.composedDuring
 import id.rak.app.ui.theme.RakTheme
 import id.rak.app.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
@@ -201,5 +202,21 @@ class PlayerGesturesTest {
             val (left, width) = coverPlace(slot, 296f)
             assertTrue("overlap at $slot", left + width <= coverPlace(slot + 1f, 296f).first)
         }
+    }
+
+    /** The wave, the time and the moving sheet are drawn, not built: only that keeps every frame short. */
+    @Test // PRD §2
+    fun `time that passes and a sheet that is pulled do not build the screens again`() {
+        fun tenSeconds() = composedDuring { repeat(10) { compose.runOnUiThread { position.played += 0.01f }; compose.waitForIdle() } }
+        assertEquals("in the dock", emptySet<String>(), tenSeconds().keys)
+        pullDock(0.5f)
+        compose.waitForIdle()
+        assertEquals("in the open player", setOf("player.Elapsed"), tenSeconds().keys)
+        val pulled = composedDuring {
+            compose.onNodeWithTag("player").performTouchInput { down(center); repeat(20) { moveBy(Offset(0f, 8f), 16) } }
+            compose.waitForIdle()
+        }
+        assertTrue("${sheet.progress}", sheet.progress in 0.5f..0.95f)
+        assertEquals("pulled", emptySet<String>(), pulled.keys)
     }
 }

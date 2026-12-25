@@ -18,7 +18,7 @@
 **Tests:** Gambar layar 200%.
 
 ## P6-T02 Kinerja
-**Files:** `app/src/main/baseline-prof.txt`, `ui/**`
+**Files:** `app/src/main/baseline-prof.txt`, `scripts/`, `ui/**`
 
 **Spec**
 1. Profil awal, hilangkan komposisi ulang yang tidak perlu, batasi memori thumbnail.

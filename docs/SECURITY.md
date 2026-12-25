@@ -20,7 +20,7 @@ Operasi hapus, pindah, dan ganti nama ditolak untuk: akar volume, `Android`, `An
 
 ## 3. Kunci tanda tangan
 - `app/debug.keystore` sengaja masuk git: hanya untuk APK `id.rak.app.debug`, supaya tiap APK uji bisa menimpa yang lama. Bukan rahasia.
-- Keystore rilis dibuat sekali, diserahkan ke pemilik, dan tidak masuk git (`*.jks`, `keystore.properties` ada di `.gitignore`).
+- Keystore rilis dibuat sekali (2026-12-25), diserahkan ke pemilik, dan tidak masuk git (`*.jks`, `keystore.properties` ada di `.gitignore`). SHA-1 sertifikatnya `A0:D1:DD:5B:CD:08:A7:79:F0:65:A4:96:D8:71:46:58:F2:03:A1:6B`; `scripts/check-apk.sh` menampilkannya.
 - Jika kunci hilang, aplikasi tidak bisa diperbarui; harus dipasang ulang dan playlist hilang.
 
 ## 4. Daftar cek akhir fase

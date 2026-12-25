@@ -1,10 +1,12 @@
 package id.rak.app.ui.files
 
+import id.rak.app.RakApp
 import android.app.usage.StorageStatsManager
 import android.content.Intent
 import android.os.Environment
 import android.os.storage.StorageManager
 import android.provider.Settings
+import androidx.activity.BackEventCompat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import id.rak.app.MainActivity
 import id.rak.app.TestAccess
+import id.rak.app.data.storage.Scan
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -239,5 +242,20 @@ class WholePhoneFlowTest {
         compose.onNodeWithText("Urungkan").assertDoesNotExist()
         val left = root.walkTopDown().filter { it.name == "Undangan rapat.pdf" }.toList()
         assertEquals("nothing is left behind in the Trash folder either", emptyList<File>(), left)
+    }
+
+    @Test // P6-T01
+    fun `pulling back from cleaning up already shows Beranda, and leaving stops the search`() {
+        compose.onNodeWithTag("tab-Home").performClick()
+        tap("Cari file yang bisa dihapus")
+        waitFor(hasText("File besar"))
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnUiThread { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT)) }
+        compose.runOnUiThread { dispatcher.dispatchOnBackProgressed(BackEventCompat(60f, 400f, 0.5f, BackEventCompat.EDGE_LEFT)) }
+        waitFor(hasText("Cari file yang bisa dihapus"))
+        compose.onNodeWithText("File besar").assertExists()
+        compose.runOnUiThread { dispatcher.onBackPressed() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("File besar")).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(5_000) { (RuntimeEnvironment.getApplication() as RakApp).container.cleaner.scan.value !is Scan.Running }
     }
 }

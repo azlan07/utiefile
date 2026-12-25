@@ -64,6 +64,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -304,16 +305,15 @@ private fun Controls(state: PlayerUiState, position: PlayerPosition, actions: Pl
             }
         }
         val length = Formatters.duration(state.durationMs)
-        val elapsed by remember(state.durationMs) { derivedStateOf { Formatters.duration((position.shown * state.durationMs).toLong()) } }
-        val spoken = stringResource(R.string.player_position_spoken, elapsed, length)
+        val resources = LocalResources.current
         Waveform(
             state.samples, { position.shown }, Modifier.fillMaxWidth().padding(start = RakSpace.edge, end = RakSpace.edge, top = fit.gap),
             onSeek = { position.played = it; actions.seekTo(it) }, onScrub = { position.scrub = it },
-            description = stringResource(R.string.player_position), spokenPosition = { spoken },
+            description = stringResource(R.string.player_position), spokenPosition = { resources.getString(R.string.player_position_spoken, position.elapsed(state.durationMs), length) },
             played = accent, remaining = Color.White.copy(alpha = 0.34f),
         )
         Row(Modifier.fillMaxWidth().padding(start = RakSpace.edge, end = RakSpace.edge, top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(elapsed, style = RakType.rowMeta)
+            Elapsed(position, state.durationMs)
             Text(length, style = RakType.rowMeta)
         }
         Row(Modifier.fillMaxWidth().padding(start = RakSpace.edge, end = RakSpace.edge, top = fit.gap), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -322,6 +322,15 @@ private fun Controls(state: PlayerUiState, position: PlayerPosition, actions: Pl
             SideButton(R.drawable.ic_skip_next_fill, R.string.action_next, fit.button, Modifier.weight(1f), actions.next)
         }
     }
+}
+
+private fun PlayerPosition.elapsed(durationMs: Long) = Formatters.duration((shown * durationMs).toLong())
+
+/** By itself, so that a second that passes builds these few letters again and nothing around them. */
+@Composable
+private fun Elapsed(position: PlayerPosition, durationMs: Long) {
+    val text by remember(durationMs) { derivedStateOf { position.elapsed(durationMs) } }
+    Text(text, style = RakType.rowMeta)
 }
 
 @Composable

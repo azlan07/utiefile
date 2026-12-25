@@ -8,8 +8,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.os.Looper
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
