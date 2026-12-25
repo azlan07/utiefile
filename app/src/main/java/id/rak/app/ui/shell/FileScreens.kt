@@ -155,7 +155,7 @@ internal fun Search(
         text, filter, state, files.selection, player.currentPath,
         SearchActions(
             back = dropUnlessResumed { nav.popBackStack() }, type = viewModel::type, filterBy = viewModel::filterBy,
-            play = { songs, index -> player.play(songs.map { it.path }, index) }, songMenu = player::showMenu, open = { opener.open(it) },
+            play = { songs, index -> player.play(songs.map { it.path }, index) }, songMenu = { player.showMenu(it) }, open = { opener.open(it) },
             toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, folderOf = { folderName(it.path.substringBeforeLast('/')) },
         ),
     )

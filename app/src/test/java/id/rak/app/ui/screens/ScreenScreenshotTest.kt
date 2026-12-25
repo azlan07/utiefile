@@ -34,6 +34,7 @@ import id.rak.app.data.storage.JunkReport
 import id.rak.app.data.storage.Scan
 import id.rak.app.data.storage.Space
 import id.rak.app.data.storage.Volume
+import id.rak.app.data.storage.usageOf
 import id.rak.app.ui.clean.CleanActions
 import id.rak.app.ui.clean.CleanScreen
 import id.rak.app.ui.clean.CleanUiState
@@ -63,13 +64,16 @@ import id.rak.app.ui.home.Card
 import id.rak.app.ui.home.HomeActions
 import id.rak.app.ui.home.HomeContent
 import id.rak.app.ui.home.HomeUiState
+import id.rak.app.ui.music.ListKind
 import id.rak.app.ui.music.MusicAccessScreen
 import id.rak.app.ui.music.MusicActions
 import id.rak.app.ui.music.MusicScreen
 import id.rak.app.ui.music.MusicTab
 import id.rak.app.ui.music.MusicUiState
+import id.rak.app.ui.music.PlaylistActions
+import id.rak.app.ui.music.PlaylistScreen
 import id.rak.app.ui.music.SongGroupScreen
-import id.rak.app.data.storage.usageOf
+import id.rak.app.ui.music.SongList
 import id.rak.app.ui.permission.PermissionScreen
 import id.rak.app.ui.search.SearchActions
 import id.rak.app.ui.search.SearchFilter
@@ -259,7 +263,8 @@ class ScreenScreenshotTest(private val look: String) {
 
     @Test fun musicWithoutAccess() = capture("music_no_access", DockTab.Music) { MusicAccessScreen(blocked = false, {}) }
 
-    private val library = MusicSamples.library
+    private val own = SongList(ListKind.Own, MusicSamples.songs.drop(2), 1, "Perjalanan malam")
+    private val library = MusicSamples.library.copy(playlists = listOf(SongList(ListKind.Liked, MusicSamples.songs.take(4)), SongList(ListKind.Played, MusicSamples.songs.drop(1)), own, SongList(ListKind.Own, emptyList(), 2, "Lari pagi")))
     private fun music(name: String, tab: MusicTab, state: MusicUiState = library) =
         capture(name, DockTab.Music) { MusicScreen(state, tab, current = MusicSamples.songs[0].path, MusicActions()) }
 
@@ -272,6 +277,10 @@ class ScreenScreenshotTest(private val look: String) {
     @Test fun musicFolders() = music("music_folders", MusicTab.Folders)
 
     @Test fun musicPlaylists() = music("music_playlists", MusicTab.Playlists)
+
+    @Test fun playlist() = capture("playlist", DockTab.Music) { PlaylistScreen(own, MusicSamples.songs[2].path, MusicActions(), PlaylistActions()) }
+
+    @Test fun playlistLikedEmpty() = capture("playlist_liked_empty", DockTab.Music) { PlaylistScreen(SongList(ListKind.Liked, emptyList()), null, MusicActions(), PlaylistActions()) }
 
     @Test fun musicEmpty() = music("music_empty", MusicTab.Songs, MusicUiState())
 

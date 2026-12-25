@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.rak.app.data.db.SongEntity
 import id.rak.app.data.music.MusicRepository
+import id.rak.app.data.music.PlaylistRepository
 import id.rak.app.data.prefs.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,10 +27,12 @@ data class MusicUiState(
     val folders: List<SongGroup> = emptyList(),
     val shelf: List<SongGroup> = emptyList(),
     val sort: SongSort = SongSort.Title,
+    /** "Disukai" and "Paling sering diputar" first, then the owner's own. */
+    val playlists: List<SongList> = emptyList(),
 )
 
 /** One library for the music tab and for every album, artist and folder opened from it. */
-class MusicViewModel(music: MusicRepository, settings: SettingsRepository) : ViewModel() {
+class MusicViewModel(music: MusicRepository, playlists: PlaylistRepository, settings: SettingsRepository) : ViewModel() {
     private val sort = MutableStateFlow(SongSort.Title)
     private val tab = MutableStateFlow(MusicTab.Songs)
     val currentTab: StateFlow<MusicTab> = tab
@@ -37,9 +40,9 @@ class MusicViewModel(music: MusicRepository, settings: SettingsRepository) : Vie
     private val library = combine(music.songs, settings.settings.map { it.skipShort }.distinctUntilChanged()) { songs, skip -> songs.withoutShort(skip) }
 
     /** Null while the library is being read. */
-    val state: StateFlow<MusicUiState?> = combine(library, sort) { songs, sort ->
+    val state: StateFlow<MusicUiState?> = combine(library, sort, combine(playlists.playlists, music.songs, ::songListsOf)) { songs, sort, lists ->
         val albums = albumsOf(songs)
-        MusicUiState(songs.sortedFor(sort), albums, artistsOf(songs), foldersOf(songs), shelfOf(albums), sort)
+        MusicUiState(songs.sortedFor(sort), albums, artistsOf(songs), foldersOf(songs), shelfOf(albums), sort, lists)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun open(target: MusicTab) { tab.value = target }

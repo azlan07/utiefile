@@ -1,10 +1,14 @@
 package id.rak.app.ui.music
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import id.rak.app.R
 import id.rak.app.core.NaturalOrder
 import id.rak.app.core.foldForSearch
 import id.rak.app.data.db.SongEntity
+import id.rak.app.data.files.name
 import id.rak.app.data.music.Cover
+import id.rak.app.data.music.Playlist
 import id.rak.app.ui.components.Artwork
 
 val SongEntity.cover get() = Cover(path, modifiedAt)
@@ -21,6 +25,21 @@ data class SongGroup(val key: String, val name: String, val detail: String?, val
     val lastPlayedAt = songs.maxOf { it.lastPlayedAt ?: 0 }
     val addedAt = songs.maxOf { it.addedAt }
 }
+
+enum class ListKind(@StringRes val title: Int?) { Liked(R.string.playlist_liked), Played(R.string.playlist_played), Own(null) }
+
+/** A playlist on screen. The first two make themselves, [id] is only there for the owner's own. */
+@Immutable
+data class SongList(val kind: ListKind, val songs: List<SongEntity>, val id: Long = 0, val name: String = "") {
+    val key get() = if (kind == ListKind.Own) id.toString() else kind.name
+}
+
+private const val MOST_PLAYED = 50
+
+internal fun songListsOf(playlists: List<Playlist>, songs: List<SongEntity>): List<SongList> = listOf(
+    SongList(ListKind.Liked, songs.filter { it.likedAt != null }.sortedByDescending { it.likedAt }),
+    SongList(ListKind.Played, songs.filter { it.playCount > 0 }.sortedWith(compareByDescending<SongEntity> { it.playCount }.thenByDescending { it.lastPlayedAt }).take(MOST_PLAYED)),
+) + playlists.map { SongList(ListKind.Own, it.songs, it.id, it.name) }
 
 private const val SHORT_MILLIS = 30_000L
 

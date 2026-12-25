@@ -45,7 +45,6 @@ import id.rak.app.core.Formatters
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FolderView
 import id.rak.app.data.files.Measure
-import id.rak.app.data.files.NameError
 import id.rak.app.data.files.SortBy
 import id.rak.app.data.files.suffixOf
 import id.rak.app.ui.components.RakButton
@@ -94,7 +93,7 @@ internal fun SortSheet(view: FolderView, onSort: (SortBy) -> Unit, onDismiss: ()
 
 /** For a new folder, a new text file and a rename. The part before the extension is ready to be typed over. */
 @Composable
-internal fun NameSheet(title: String, start: String, isDirectory: Boolean, confirm: String, error: NameError?, onChange: (String) -> Unit, onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun NameSheet(title: String, start: String, isDirectory: Boolean, confirm: String, error: UiText?, onChange: (String) -> Unit, onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
     var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(start, TextRange(0, start.length - suffixOf(start, isDirectory).length)))
     }
@@ -106,7 +105,7 @@ internal fun NameSheet(title: String, start: String, isDirectory: Boolean, confi
             Modifier.fillMaxWidth().padding(top = 16.dp).focusRequester(focus).testTag("name-field"),
             label = { Text(stringResource(R.string.name_label)) },
             isError = error != null,
-            supportingText = error?.let { { Text(it.message().text()) } },
+            supportingText = error?.let { { Text(it.text()) } },
             singleLine = true, shape = RakShape.box, textStyle = RakType.body,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions { onSubmit(value.text) },
@@ -158,11 +157,11 @@ internal val FileKind.label get() = when (this) {
 
 /** Draws whichever sheet the actions ask for. */
 @Composable
-fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNotify: () -> Unit, showInFolder: (path: String) -> Unit, measure: suspend (List<FileEntry>) -> Measure) {
+fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNotify: () -> Unit, showInFolder: (path: String) -> Unit, addToPlaylist: (List<FileEntry>) -> Unit, measure: suspend (List<FileEntry>) -> Measure) {
     val dismiss = actions::hideSheet
     @Composable
     fun NameOf(title: Int, start: String, confirm: Int, isDirectory: Boolean) =
-        NameSheet(stringResource(title), start, isDirectory, stringResource(confirm), state.nameError, actions::nameChanged, actions::submitName, dismiss)
+        NameSheet(stringResource(title), start, isDirectory, stringResource(confirm), state.nameError?.message(), actions::nameChanged, actions::submitName, dismiss)
     when (val sheet = state.sheet) {
         is FileSheet.Create -> RakSheet(stringResource(R.string.action_make), dismiss) {
             Column(Modifier.padding(top = 8.dp)) {
@@ -179,6 +178,9 @@ fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNoti
                 if (sheet.elsewhere && single != null) {
                     SheetAction(stringResource(R.string.action_show_in_folder), R.drawable.ic_folder_open, { dismiss(); actions.clearSelection(); showInFolder(single.path) })
                 }
+                if (sheet.entries.any { it.isSong || it.isDirectory }) {
+                    SheetAction(stringResource(R.string.playlist_add), R.drawable.ic_playlist_add, { dismiss(); actions.clearSelection(); addToPlaylist(sheet.entries) })
+                }
                 SheetAction(stringResource(R.string.action_rename), R.drawable.ic_edit, { single?.let { actions.show(FileSheet.Rename(it)) } }, enabled = single != null)
                 if (single?.extension == "zip") SheetAction(stringResource(R.string.zip_extract_here), R.drawable.ic_folder_zip, { askToNotify(); actions.extract(single.path) })
                 SheetAction(stringResource(R.string.zip_create), R.drawable.ic_folder_zip, {
@@ -190,7 +192,7 @@ fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNoti
             }
         }
         is FileSheet.NewZip -> NameSheet(
-            stringResource(R.string.zip_create), sheet.start, isDirectory = false, stringResource(R.string.action_make), state.nameError, actions::nameChanged,
+            stringResource(R.string.zip_create), sheet.start, isDirectory = false, stringResource(R.string.action_make), state.nameError?.message(), actions::nameChanged,
             onSubmit = { askToNotify(); actions.submitName(it) }, dismiss,
         )
         is FileSheet.Info -> InfoSheet(sheet.entries, measure, dismiss)

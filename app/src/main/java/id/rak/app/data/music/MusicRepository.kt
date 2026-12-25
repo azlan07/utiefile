@@ -1,5 +1,6 @@
 package id.rak.app.data.music
 
+import id.rak.app.core.NaturalOrder
 import id.rak.app.core.foldForSearch
 import id.rak.app.data.db.SongDao
 import id.rak.app.data.db.SongEntity
@@ -90,6 +91,11 @@ class MusicRepository(
     /** Songs for [paths], in that order. Files the index has not seen yet are simply not in the map. */
     suspend fun findAll(paths: Collection<String>): Map<String, SongEntity> =
         paths.chunked(MAX_ARGUMENTS).flatMap { dao.findAll(it) }.associateBy { it.path }
+
+    /** The songs among [paths] and in folders among them, each once, folders in their own order. */
+    suspend fun songsIn(paths: List<String>): List<SongEntity> = withContext(io) {
+        paths.flatMap { path -> dao.under(path, "$path/").filter { !it.missing }.sortedWith { a, b -> NaturalOrder.compare(a.path, b.path) } }.distinctBy { it.id }
+    }
 
     /** Path to length for the songs in [folder] and below. */
     fun durationsIn(folder: String): Flow<Map<String, Long>> =

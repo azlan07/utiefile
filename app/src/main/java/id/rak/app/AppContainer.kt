@@ -26,6 +26,7 @@ import id.rak.app.data.files.ZipTool
 import id.rak.app.data.music.CoverColors
 import id.rak.app.data.music.MediaStoreAudio
 import id.rak.app.data.music.MusicRepository
+import id.rak.app.data.music.PlaylistRepository
 import id.rak.app.data.music.Waveforms
 import id.rak.app.data.prefs.SettingsRepository
 import id.rak.app.data.storage.ApkVersions
@@ -76,6 +77,7 @@ class AppContainer(private val context: Context) {
     val cleaner by lazy { Cleaner(catalog.state, JunkScanner(isOutdated = ApkVersions(context)::isOutdated), scope) }
 
     val music by lazy { MusicRepository(database.songs(), MediaStoreAudio(context), fileExists) }
+    val playlists by lazy { PlaylistRepository(database.playlists(), music.songs) }
     val waveforms by lazy { Waveforms(database.waveforms()) }
     val coverColors = CoverColors(context) { SingletonImageLoader.get(context) }
     val queueFiles = QueueFiles()

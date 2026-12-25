@@ -216,4 +216,76 @@ class MusicFlowTest {
         waitFor(hasText("01 rusak tidak bisa diputar."))
         until { playback.playing && playback.index == 2 }
     }
+
+    private fun hold(text: String) { waitFor(hasText(text)); compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnLongClick); compose.waitForIdle() }
+    private fun typeName(name: String) {
+        waitFor(hasTestTag("name-field"))
+        compose.onNodeWithTag("name-field").performSemanticsAction(SemanticsActions.SetText) { it(androidx.compose.ui.text.AnnotatedString(name)) }
+    }
+    private fun act(row: String, action: String) {
+        val node = compose.onNode(hasText(row) and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).fetchSemanticsNode()
+        compose.runOnUiThread { node.config[SemanticsActions.CustomActions].first { it.label == action }.action() }
+        compose.waitForIdle()
+    }
+
+    @Test // AC-14-1
+    fun `a playlist from a folder, put in order, played, renamed and deleted`() {
+        compose.onNodeWithTag("tab-Files").performClick()
+        hold("Lagu")
+        tap("Lainnya"); tap("Tambah ke playlist")
+        typeName("Lari pagi"); tap("Buat")
+        waitFor(hasText("3 lagu masuk ke Lari pagi"))
+
+        compose.onNodeWithTag("tab-Music").performClick()
+        tap("Playlist"); tap("Lari pagi")
+        waitFor(hasText("3 lagu, 3 menit"))
+        act("10 kesepuluh", "Pindahkan ke atas")
+        act("01 pertama", "Keluarkan dari playlist")
+        waitFor(hasText("2 lagu, 2 menit"))
+        tap("Putar")
+        until { playback.playing }
+        assertEquals(listOf("10 kesepuluh", "02 kedua"), queue)
+
+        press("Menu playlist"); tap("Ganti nama")
+        typeName("Lari sore"); tap("Simpan")
+        waitFor(hasText("Lari sore"))
+        press("Menu playlist"); tap("Hapus playlist")
+        waitFor(hasText("Hapus Lari sore?"))
+        compose.onNodeWithText("Hapus playlist").performClick()
+        waitFor(hasText("Playlist Lari sore dihapus"))
+        waitFor(hasText("Buat playlist"))
+        compose.onNodeWithText("Lari sore").assertDoesNotExist()
+        assertTrue(root.resolve("Lagu/02 kedua.wav").exists())
+    }
+
+    @Test
+    fun `a song goes into a playlist once, names are not used twice`() {
+        compose.onNodeWithTag("tab-Music").performClick()
+        tap("Playlist"); tap("Buat playlist")
+        tap("Buat")
+        waitFor(hasText("Isi namanya dulu."))
+        typeName("Pagi"); tap("Buat")
+        tap("Lagu"); hold("unduhan"); tap("Tambah ke playlist"); tap("Pagi")
+        waitFor(hasText("1 lagu masuk ke Pagi"))
+        hold("unduhan"); tap("Tambah ke playlist"); tap("Pagi")
+        waitFor(hasText("Sudah ada di Pagi"))
+        hold("02 kedua"); tap("Tambah ke playlist"); tap("Buat playlist")
+        typeName("pagi"); tap("Buat")
+        waitFor(hasText("Sudah ada playlist dengan nama ini."))
+    }
+
+    @Test
+    fun `liked and most played songs collect themselves`() {
+        compose.onNodeWithTag("tab-Music").performClick()
+        tap("Playlist"); tap("Disukai")
+        waitFor(hasText("Belum ada lagu yang disukai"))
+        press("Kembali"); tap("Lagu")
+        hold("unduhan"); tap("Tandai suka")
+        tap("02 kedua")
+        until { playback.playing }
+        tap("Playlist"); tap("Disukai")
+        waitFor(hasText("unduhan"))
+        press("Kembali"); tap("Paling sering diputar")
+        waitFor(hasText("02 kedua") and SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+    }
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,8 +54,8 @@ import id.rak.app.AppContainer
 import id.rak.app.R
 import id.rak.app.core.Access
 import id.rak.app.core.FileKind
+import id.rak.app.data.db.SongEntity
 import id.rak.app.data.files.name
-import android.provider.Settings
 import id.rak.app.ui.components.ActionBar
 import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.Dock
@@ -79,12 +80,19 @@ import id.rak.app.ui.files.title
 import id.rak.app.ui.home.HomeActions
 import id.rak.app.ui.home.HomeScreen
 import id.rak.app.ui.home.HomeViewModel
+import id.rak.app.ui.music.ListKind
 import id.rak.app.ui.music.MusicAccessScreen
 import id.rak.app.ui.music.MusicActions
 import id.rak.app.ui.music.MusicScreen
 import id.rak.app.ui.music.MusicTab
 import id.rak.app.ui.music.MusicViewModel
+import id.rak.app.ui.music.PlaylistActions
+import id.rak.app.ui.music.PlaylistEditor
+import id.rak.app.ui.music.PlaylistScreen
+import id.rak.app.ui.music.PlaylistSheet
+import id.rak.app.ui.music.PlaylistSheets
 import id.rak.app.ui.music.SongGroupScreen
+import id.rak.app.ui.music.SongList
 import id.rak.app.ui.music.group
 import id.rak.app.ui.permission.AccessRequester
 import id.rak.app.ui.permission.PermissionScreen
@@ -138,17 +146,21 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
     val intents = FileIntents(LocalActivity.current ?: LocalContext.current)
     LaunchedEffect(access.files) { if (access.files) container.tidyUp() }
 
-    val player = rememberPlayerHost(container, access, actions, openFile = { path -> nav.openPlace(path.substringBeforeLast('/'), show = path) })
+    val editor = viewModel { PlaylistEditor(container.playlists, container.music, actions::notify) }
+    val editing by editor.state.collectAsStateWithLifecycle()
+    val player = rememberPlayerHost(container, access, actions, editor::pickFor, openFile = { path -> nav.openPlace(path.substringBeforeLast('/'), show = path) })
     HandleRequests(requests, player)
     val opener = rememberFileOpener(nav, container, player, actions, intents)
     val askToNotify = rememberNotificationRequest()
-    val music = viewModel { MusicViewModel(container.music, container.settings) }
+    val music = viewModel { MusicViewModel(container.music, container.playlists, container.settings) }
     val musicActions = remember(player) {
         MusicActions(
             play = { songs, start -> player.play(songs.map { it.path }, start) },
             shuffle = { songs -> player.play(songs.map { it.path }, shuffled = true) },
             openGroup = { tab, group -> nav.navigate(Routes.group(tab, group.key)) { launchSingleTop = true } },
-            songMenu = player::showMenu,
+            songMenu = { player.showMenu(it) },
+            openPlaylist = { list -> nav.navigate(Routes.group(MusicTab.Playlists, list.key)) { launchSingleTop = true } },
+            createPlaylist = { editor.show(PlaylistSheet.Create()) }, addToPlaylist = editor::pickFor,
             openTab = music::open, sortBy = music::sortBy, colorsOf = container.coverColors::of,
             search = { nav.navigate(Routes.search(SearchFilter.Music)) { launchSingleTop = true } },
         )
@@ -228,7 +240,8 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                     val library by music.state.collectAsStateWithLifecycle()
                     val kind = MusicTab.valueOf(group.arguments?.getString(Routes.TAB) ?: MusicTab.Albums.name)
                     val key = group.arguments?.getString(Routes.KEY).orEmpty()
-                    library?.let { SongGroupScreen(it.group(kind, key), kind, player.currentPath, onBack = dropUnlessResumed { nav.popBackStack() }, musicActions) }
+                    if (kind == MusicTab.Playlists) library?.let { PlaylistOf(it.playlists.firstOrNull { list -> list.key == key }, nav, player, musicActions, editor) }
+                    else library?.let { SongGroupScreen(it.group(kind, key), kind, player.currentPath, onBack = dropUnlessResumed { nav.popBackStack() }, musicActions) }
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(container.settings, onBack = dropUnlessResumed { nav.popBackStack() })
@@ -248,9 +261,27 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
     }
     player.Overlay()
     if (player.sheet.open) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Messages(files, actions, dockHidden = true) }
-    FileSheets(files, actions, askToNotify, showInFolder = { path -> nav.openPlace(path.substringBeforeLast('/'), show = path) }) { entries -> withContext(Dispatchers.IO) { container.disk.measure(entries.map { it.path }) } }
+    FileSheets(files, actions, askToNotify, showInFolder = { path -> nav.openPlace(path.substringBeforeLast('/'), show = path) }, addToPlaylist = { files -> editor.pickForPaths(files.map { it.path }) }) { entries -> withContext(Dispatchers.IO) { container.disk.measure(entries.map { it.path }) } }
+    PlaylistSheets(editing, editor)
     val operation = files.operation
     if (operation != null && !files.operationHidden) OperationSheet(operation, actions::answer, actions::cancelOperation, actions::hideOperation)
+}
+
+/** [list] is null after it was deleted. */
+@Composable
+private fun PlaylistOf(list: SongList?, nav: NavHostController, player: PlayerHost, music: MusicActions, editor: PlaylistEditor) {
+    if (list == null) {
+        LaunchedEffect(Unit) { nav.popBackStack() }
+        return
+    }
+    val remove = { song: SongEntity -> editor.remove(list.id, song) }
+    PlaylistScreen(
+        list, player.currentPath, if (list.kind == ListKind.Own) music.copy(songMenu = { player.showMenu(it, remove) }) else music,
+        PlaylistActions(
+            back = dropUnlessResumed { nav.popBackStack() }, rename = { editor.show(PlaylistSheet.Rename(list.id, list.name)) },
+            delete = { editor.show(PlaylistSheet.Delete(list.id, list.name)) }, reorder = { editor.reorder(list.id, it) }, remove = remove,
+        ),
+    )
 }
 
 /**

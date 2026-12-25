@@ -59,9 +59,12 @@ class PlayerHost internal constructor(
     private val askToNotify: () -> Unit,
     private val notify: (UiText) -> Unit,
     private val openFile: (path: String) -> Unit,
+    private val addToPlaylist: (List<SongEntity>) -> Unit,
 ) {
+    private data class SongMenu(val song: SongEntity, val remove: ((SongEntity) -> Unit)?)
+
     private var queueOpen by mutableStateOf(false)
-    private var menu by mutableStateOf<SongEntity?>(null)
+    private var menu by mutableStateOf<SongMenu?>(null)
 
     val currentPath: String? get() = now.value?.current?.path
 
@@ -81,7 +84,8 @@ class PlayerHost internal constructor(
         }
     }
 
-    fun showMenu(song: SongEntity) { menu = song }
+    /** [remove] takes the song out of the playlist it is shown in. */
+    fun showMenu(song: SongEntity, remove: ((SongEntity) -> Unit)? = null) { menu = SongMenu(song, remove) }
 
     private fun toggle() {
         if (now.value?.playing == false) askToNotify()
@@ -97,7 +101,7 @@ class PlayerHost internal constructor(
     private val actions = PlayerActions(
         toggle = ::toggle, next = { container.playback.next() }, previous = { container.playback.previous() }, previousSong = { container.playback.previousSong() },
         seekTo = { container.playback.seekTo(it) }, toggleShuffle = { container.playback.toggleShuffle() }, cycleRepeat = { container.playback.cycleRepeat() },
-        like = viewModel::like, openFolder = { show(it.path) }, openQueue = { queueOpen = true }, openMenu = { it.song?.let(::showMenu) ?: show(it.path) },
+        like = viewModel::like, openFolder = { show(it.path) }, openQueue = { queueOpen = true }, openMenu = { it.song?.let { song -> showMenu(song) } ?: show(it.path) },
     )
 
     @Composable
@@ -127,7 +131,7 @@ class PlayerHost internal constructor(
                 onDismiss = { queueOpen = false },
             )
         }
-        menu?.let { song ->
+        menu?.let { (song, remove) ->
             SongSheet(
                 song, queueable = song.path != currentPath,
                 SongActions(
@@ -136,7 +140,7 @@ class PlayerHost internal constructor(
                         container.playback.add(listOf(added.path), next)
                         notify(UiText(if (next) R.string.queue_added_next else R.string.queue_added))
                     },
-                    showInFolder = ::show,
+                    addToPlaylist = { addToPlaylist(listOf(it)) }, removeFromPlaylist = remove, showInFolder = ::show,
                 ),
                 onDismiss = { menu = null },
             )
@@ -145,7 +149,7 @@ class PlayerHost internal constructor(
 }
 
 @Composable
-internal fun rememberPlayerHost(container: AppContainer, access: Access, messages: FileActionsViewModel, openFile: (path: String) -> Unit): PlayerHost {
+internal fun rememberPlayerHost(container: AppContainer, access: Access, messages: FileActionsViewModel, addToPlaylist: (List<SongEntity>) -> Unit, openFile: (path: String) -> Unit): PlayerHost {
     val scope = rememberCoroutineScope()
     val playback = container.playback
     val viewModel = viewModel { PlayerViewModel(playback, container.music, container.coverColors::of, container.waveforms::of) }
@@ -162,7 +166,7 @@ internal fun rememberPlayerHost(container: AppContainer, access: Access, message
     LaunchedEffect(playback) { playback.failures.collect { messages.notify(UiText(R.string.player_failed, it)) } }
     // Nothing left to show: the last song was taken out of the queue.
     LaunchedEffect(now.value == null) { if (now.value == null && playback.state.value.queue.isEmpty()) sheet.close() }
-    return remember(viewModel, sheet) { PlayerHost(container, scope, viewModel, sheet, position, now, { ask() }, messages::notify, { open(it) }) }
+    return remember(viewModel, sheet) { PlayerHost(container, scope, viewModel, sheet, position, now, { ask() }, messages::notify, { open(it) }, addToPlaylist) }
 }
 
 /** Opened from the playback notification, or by another app to play a file. */

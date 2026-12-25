@@ -141,3 +141,71 @@ interface WaveformDao {
 }
 
 data class SongLength(val path: String, val durationMs: Long)
+
+data class PlaylistPlace(val playlistId: Long, val songId: Long)
+
+@Dao
+abstract class PlaylistDao {
+    @Query("SELECT * FROM playlist")
+    abstract fun observe(): Flow<List<PlaylistEntity>>
+
+    @Query("SELECT playlistId, songId FROM playlist_song ORDER BY playlistId, position")
+    abstract fun observeSongs(): Flow<List<PlaylistPlace>>
+
+    @Insert
+    protected abstract suspend fun insert(playlist: PlaylistEntity): Long
+
+    @Query("UPDATE playlist SET name = :name WHERE id = :id")
+    abstract suspend fun rename(id: Long, name: String)
+
+    /** The rows of its songs go along (foreign key). */
+    @Query("DELETE FROM playlist WHERE id = :id")
+    abstract suspend fun delete(id: Long)
+
+    @Query("DELETE FROM playlist_song WHERE playlistId = :id AND songId = :songId")
+    abstract suspend fun remove(id: Long, songId: Long)
+
+    @Query("SELECT COUNT(*) FROM playlist WHERE id = :id")
+    protected abstract suspend fun count(id: Long): Int
+
+    @Query("SELECT songId FROM playlist_song WHERE playlistId = :id ORDER BY position")
+    protected abstract suspend fun songsOf(id: Long): List<Long>
+
+    @Query("SELECT MAX(position) FROM playlist_song WHERE playlistId = :id")
+    protected abstract suspend fun lastPosition(id: Long): Int?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM song WHERE id = :id)")
+    protected abstract suspend fun hasSong(id: Long): Boolean
+
+    @Query("DELETE FROM playlist_song WHERE playlistId = :id")
+    protected abstract suspend fun empty(id: Long)
+
+    @Insert
+    protected abstract suspend fun insert(songs: List<PlaylistSongEntity>)
+
+    @Transaction
+    open suspend fun create(playlist: PlaylistEntity, songs: List<Long>): Long = insert(playlist).also { append(it, songs) }
+
+    /** At the end, without those that are in it already. Returns how many are new. */
+    @Transaction
+    open suspend fun append(id: Long, songs: List<Long>): Int {
+        if (count(id) == 0) return 0
+        val there = songsOf(id).toSet()
+        val fresh = songs.distinct().filter { it !in there && hasSong(it) }
+        val start = (lastPosition(id) ?: -1) + 1
+        insert(fresh.mapIndexed { index, song -> PlaylistSongEntity(id, song, start + index) })
+        return fresh.size
+    }
+
+    /** [shown] is the new order of the songs on screen. Songs that are away for the moment keep their places between them. */
+    @Transaction
+    open suspend fun reorder(id: Long, shown: List<Long>) {
+        val songs = songsOf(id)
+        val there = songs.toSet()
+        val moving = shown.filterTo(LinkedHashSet()) { it in there }
+        val next = moving.iterator()
+        val order = songs.map { if (it in moving) next.next() else it }
+        empty(id)
+        insert(order.mapIndexed { index, song -> PlaylistSongEntity(id, song, index) })
+    }
+}

@@ -19,6 +19,7 @@ abstract class RakDatabase : RoomDatabase() {
     abstract fun queue(): QueueDao
     abstract fun waveforms(): WaveformDao
     abstract fun recents(): RecentDao
+    abstract fun playlists(): PlaylistDao
 
     companion object {
         fun open(context: Context) = Room.databaseBuilder(context, RakDatabase::class.java, "rak.db").build()

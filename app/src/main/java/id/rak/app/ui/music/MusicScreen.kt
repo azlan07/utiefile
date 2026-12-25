@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,10 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
@@ -80,7 +81,7 @@ fun MusicAccessScreen(blocked: Boolean, onGrant: () -> Unit) {
 }
 
 @Immutable
-class MusicActions(
+data class MusicActions(
     /** All of [songs] become the queue, starting with the one at [start]. */
     val play: (songs: List<SongEntity>, start: Int) -> Unit = { _, _ -> },
     val shuffle: (songs: List<SongEntity>) -> Unit = {},
@@ -90,6 +91,9 @@ class MusicActions(
     val sortBy: (SongSort) -> Unit = {},
     val colorsOf: suspend (Cover) -> PlayerColors? = { null },
     val search: () -> Unit = {},
+    val openPlaylist: (SongList) -> Unit = {},
+    val createPlaylist: () -> Unit = {},
+    val addToPlaylist: (List<SongEntity>) -> Unit = {},
 )
 
 /** [current] is the path of the song that is playing. */
@@ -114,7 +118,7 @@ fun MusicScreen(state: MusicUiState?, tab: MusicTab, current: String?, actions: 
                 MusicTab.Albums -> Albums(state.albums, actions)
                 MusicTab.Artists -> Groups(state.artists, tab, actions, R.string.music_no_artists_title, R.string.music_no_artists_body)
                 MusicTab.Folders -> Groups(state.folders, tab, actions, R.string.music_empty_title, R.string.music_empty_body)
-                MusicTab.Playlists -> EmptyState(stringResource(R.string.music_no_playlists_title), stringResource(R.string.music_no_playlists_body))
+                MusicTab.Playlists -> Playlists(state.playlists, actions)
             }
         }
     }
@@ -132,9 +136,11 @@ private fun SongList(state: MusicUiState, current: String?, actions: MusicAction
 }
 
 @Composable
-internal fun SongLine(song: SongEntity, current: Boolean, onMenu: (SongEntity) -> Unit, onPlay: () -> Unit, modifier: Modifier = Modifier) = SongRow(
+internal fun SongLine(
+    song: SongEntity, current: Boolean, onMenu: (SongEntity) -> Unit, onPlay: () -> Unit, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null,
+) = SongRow(
     song.title, detailOf(song), Formatters.duration(song.durationMs), song.cover, song.artwork, current, onPlay, modifier,
-    onLongClick = { onMenu(song) }, longClickLabel = stringResource(R.string.action_song_menu),
+    onLongClick = { onMenu(song) }, longClickLabel = stringResource(R.string.action_song_menu), trailing = trailing,
 )
 
 @Composable
@@ -237,7 +243,10 @@ private fun Groups(groups: List<SongGroup>, tab: MusicTab, actions: MusicActions
 @Composable
 fun SongGroupScreen(group: SongGroup?, tab: MusicTab, current: String?, onBack: () -> Unit, actions: MusicActions) {
     Column(Modifier.fillMaxSize()) {
-        IconButton(onBack, Modifier.padding(start = 12.dp, top = 12.dp).size(48.dp)) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            IconButton(onBack, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
+            if (group != null) IconButton({ actions.addToPlaylist(group.songs) }, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_playlist_add), stringResource(R.string.playlist_add)) }
+        }
         if (group == null) return EmptyState(stringResource(R.string.music_group_gone_title), stringResource(R.string.music_group_gone_body))
         LazyColumn(Modifier.fillMaxSize().testTag("songs"), contentPadding = PaddingValues(bottom = 16.dp)) {
             item(key = "header") {
