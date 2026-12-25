@@ -29,13 +29,16 @@ interface CloudSite {
 
     /** May block. [refused] is what the server has just turned down. Null to give up. */
     fun credential(refused: Credential? = null): Credential?
+
+    /** Nobody answered at [origin]. Where to try instead, or null. May block, and throws like [origin]. */
+    fun lost(origin: HttpUrl): HttpUrl? = null
 }
 
 /** A request to a place that nobody has connected. */
 class HostRefused : IOException("This host is not connected")
 
 /** The server has answered, but not with what was asked for. [reason] is its own short word for it, if it has one. */
-class HttpFailure(val code: Int, body: String) : IOException("HTTP $code") {
+class HttpFailure(val code: Int, val body: String) : IOException("HTTP $code") {
     val reason = Regex("\"reason\"\\s*:\\s*\"(\\w+)\"").find(body)?.groupValues?.get(1)
 
     /** Trouble that may be over in a moment. */
@@ -72,7 +75,7 @@ class CloudHttp(private val sites: List<CloudSite>, builder: OkHttpClient.Builde
         val quick = plain.newBuilder().callTimeout(timeoutMillis, TimeUnit.MILLISECONDS).build()
         return quick.newCall(Request.Builder().url(url).build()).await().use { response ->
             if (response.isRedirect) throw HostRefused()
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+            if (!response.isSuccessful) throw HttpFailure(response.code, "")
             response.peekBody(1_000).string()
         }
     }
@@ -80,6 +83,20 @@ class CloudHttp(private val sites: List<CloudSite>, builder: OkHttpClient.Builde
     private fun pass(chain: Interceptor.Chain): Response {
         val site = sites.firstOrNull { it.host == chain.request().url.host } ?: throw HostRefused()
         val origin = site.origin()
+        return try {
+            travel(chain, site, origin)
+        } catch (error: HostRefused) {
+            throw error
+        } catch (error: IOException) {
+            if (chain.call().isCanceled()) throw error
+            val other = site.lost(origin)
+            // What had a body may have arrived. Whoever sent it knows how to find out.
+            if (other == null || other == origin || chain.request().body != null) throw error
+            travel(chain, site, other)
+        }
+    }
+
+    private fun travel(chain: Interceptor.Chain, site: CloudSite, origin: HttpUrl): Response {
         if (!UrlPolicy.isAllowed(origin)) throw HostRefused()
         var request = chain.request().newBuilder().url(chain.request().url.at(origin)).build()
         repeat(MAX_HOPS) {

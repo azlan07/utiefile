@@ -111,6 +111,8 @@ class TransferQueue(
                         Sent.Already -> already++
                         Sent.Skipped -> skipped++
                     }
+                } catch (rejection: Rejection) {
+                    throw rejection
                 } catch (error: HttpFailure) {
                     if (error.reason == "storageQuotaExceeded") throw Rejection(TransferError.CloudFull)
                     failed += item.name

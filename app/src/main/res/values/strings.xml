@@ -366,4 +366,8 @@
     <string name="theme_dark">Gelap</string>
     <string name="theme_black">Hitam pekat</string>
     <string name="theme_black_body">Latar tema gelap menjadi hitam penuh</string>
+
+    <!-- Immich -->
+    <string name="immich_key_refused">Kunci API ditolak. Buat kunci baru di Immich.</string>
+    <string name="immich_missing_permission">Kunci API belum punya izin %1$s.</string>
 </resources>

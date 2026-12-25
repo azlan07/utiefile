@@ -44,7 +44,14 @@ class CloudSettings(private val store: DataStore<Preferences>, private val secre
     /** The address of the Google account, or null when Drive is not connected. */
     val driveAccount: Flow<String?> = data.map { it[DRIVE_ACCOUNT] }.distinctUntilChanged()
 
-    suspend fun immichKey(): String? = data.first()[KEY]?.let(secrets::unlock)
+    @Volatile private var unlocked: Pair<String, String?>? = null
+
+    /** Every picture asks for it, and the key store is slow. */
+    suspend fun immichKey(): String? {
+        val locked = data.first()[KEY] ?: return null
+        unlocked?.let { (from, key) -> if (from == locked) return key }
+        return secrets.unlock(locked).also { unlocked = locked to it }
+    }
 
     suspend fun setAddresses(tailscale: String?, home: String?) = save { it.put(TAILSCALE, tailscale); it.put(HOME, home) }
 

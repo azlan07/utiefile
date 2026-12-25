@@ -94,6 +94,8 @@ sealed interface TransferError {
     data object WriteFailed : TransferError
     /** The account has no room left. */
     data object CloudFull : TransferError
+    data object KeyRefused : TransferError
+    data class MissingPermission(val name: String) : TransferError
 }
 
 sealed interface TransferOutcome {

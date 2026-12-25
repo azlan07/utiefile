@@ -44,6 +44,8 @@ fun TransferError?.message(): UiText = when (this) {
     TransferError.TooManyFiles -> UiText(R.string.error_too_many_files)
     TransferError.WriteFailed -> UiText(R.string.error_write_failed)
     TransferError.CloudFull -> UiText(R.string.error_cloud_full)
+    TransferError.KeyRefused -> UiText(R.string.immich_key_refused)
+    is TransferError.MissingPermission -> UiText(R.string.immich_missing_permission, name)
     null -> UiText(R.string.error_unknown)
 }
 
