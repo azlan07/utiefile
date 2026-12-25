@@ -62,11 +62,11 @@ class Cleaner(private val catalog: Flow<Catalog?>, private val scanner: JunkScan
 
     fun stop() { job?.cancel() }
 
-    /** The last look before duplicates go to the Trash: only files whose group keeps a copy that is on the disk right now. */
+    /** The last look before duplicates go to the Trash: only files that did not change since the scan, and only while their group keeps a copy. */
     suspend fun confirmed(selected: Set<String>): List<FileEntry> = withContext(Dispatchers.IO) {
         found.value.orEmpty().flatMap { group ->
             val (going, staying) = group.partition { it.path in selected }
-            if (staying.any(::untouched)) going.filter { File(it.path).exists() } else emptyList()
+            if (staying.any(::untouched)) going.filter(::untouched) else emptyList()
         }
     }
 

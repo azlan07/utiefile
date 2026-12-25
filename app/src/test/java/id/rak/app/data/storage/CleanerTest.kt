@@ -68,6 +68,8 @@ class CleanerTest {
         assertEquals("never all of them", emptyList<String>(), going(a, b, c))
         File(b).delete()
         assertEquals("what is gone already is left out", listOf(a), going(a, b))
+        File(a).appendText("catatan baru")
+        assertEquals("what has new content is no copy any more", emptyList<String>(), going(a))
         File(c).writeBytes(ByteArray(4_000))
         assertEquals("the copy that stays was changed", emptyList<String>(), going(a, b))
         File(c).writeBytes(ByteArray(5_000) { 1 })

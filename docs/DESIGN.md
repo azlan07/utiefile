@@ -119,6 +119,7 @@ Jika skala animasi sistem 0, semua perpindahan diganti pudar 100 ms. Tidak ada a
 | `CoverArt` | `ui/components/CoverArt.kt` | Gambar di dalam file, lalu `cover.jpg` di foldernya, lalu sampul gambar (5 pola x 5 palet, ADR-021) |
 | `CoverStack` | `ui/player/CoverStack.kt` | Sampul 296 dp + punggung 14 dp lagu berikutnya. Digeser seperti membalik piringan hitam |
 | `PlayAllButton` | `ui/components/PlayAllButton.kt` | Tinggi 56 dp, dua bagian: putar dan acak (72 dp), jarak 4 dp |
+| `LyricsPane` | `ui/player/LyricsPane.kt` | Menggantikan sampul. Baris sekarang putih penuh di tengah, lainnya 62%. Digulir jari: berhenti mengikuti 3 detik. Ketuk baris untuk lompat |
 | `Reorder` | `ui/components/Reorder.kt` | Seret pegangan untuk mengubah urutan, daftar ikut bergulir di tepi |
 | `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
 
@@ -140,8 +141,10 @@ Tinggi tetap per jenis supaya ritmenya seperti rak asli dan **bukan data**: 180,
 | Jelajah, pilih | Jelajah folder, Pilih banyak file | `files?path=` |
 | Lembar operasi | Salin dan file bentrok | lembar |
 | Cari | Cari file dan lagu | `search` |
-| Bersihkan | Bersihkan penyimpanan | `clean` |
-| Musik | Pustaka musik, Album | `music?tab=` |
+| Bersihkan, duplikat | Bersihkan penyimpanan | `clean`, `duplicates` |
+| Daftar per jenis | (memakai layar Jelajah) | `list/{jenis}` |
+| Isi ZIP | (memakai baris Jelajah) | `zip?path=` |
+| Musik | Pustaka musik, Album | `music`, `songs/{tab}?key=` |
 | Pemutar, antrean | Sedang diputar, Antrean | lapisan di atas dok |
 | Pengaturan | Pengaturan | `settings` |
 | Google Drive | Google Drive | `files?source=drive&id=` |

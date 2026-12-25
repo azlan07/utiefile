@@ -34,6 +34,13 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-020 | Warna sampul dipilih kode sendiri, tanpa `palette-ktx` | Accepted | Bisa diuji tanpa Android, satu dependensi kurang, dan kontras dijamin sejak awal |
 | ADR-021 | Lagu tanpa sampul mendapat sampul gambar (25 macam, tetap per album), dan warna pemutar mengikutinya | Accepted | Pustaka tanpa gambar tetap punya wajah, sama seperti di mockup. Dengan "Warna ikut sampul" mati dipakai warna bawaan PRD §7.4 |
 | ADR-022 | `ACCESS_NETWORK_STATE` yang dibawa Media3 dibuang dari manifest sampai fase 5 | Accepted | Rak belum memakai jaringan; daftar izin tetap jujur |
+| ADR-023 | Semua layar yang melihat seluruh HP memakai satu katalog: indeks Android dulu, lalu penelusuran folder yang mengoreksinya | Accepted | Hasil langsung tampil, tetapi tetap benar untuk file yang belum diindeks. Katalog dibuang dari memori 30 detik setelah tidak dipakai |
+| ADR-024 | Angka di punggung rak selalu GB, file APK dihitung sebagai "Aplikasi", isi Sampah sebagai "Lainnya" | Accepted | Angka yang berdampingan harus sebanding, dan jumlahnya harus sama dengan ruang terpakai |
+| ADR-025 | ZIP diekstrak ke folder baru di sebelahnya, ZIP baru dibuat di sebelah file pertama, tidak pernah menimpa | Accepted | Aturan yang sama dengan operasi lain: file pengguna tidak pernah hilang. File di dalam ZIP dibuka setelah diekstrak |
+| ADR-026 | Duplikat baru boleh dihapus setelah satu salinannya dicek ulang masih utuh di penyimpanan | Accepted | Daftar bisa sudah basi beberapa menit |
+| ADR-027 | Dengan "Pakai Sampah" mati, hapus selalu bertanya dulu, dan tetap lewat Sampah sebelum dihapus permanen | Accepted | Aturan folder sistem tetap berlaku, dan hapus yang terputus masih bisa dipulihkan |
+| ADR-028 | Satu lagu hanya sekali di tiap playlist, dan nama playlist tidak boleh kembar | Accepted | Menambah folder dua kali tidak menggandakan isinya |
+| ADR-029 | Lirik tampil di tempat sampul, bukan layar sendiri | Accepted | Tombol putar dan gelombang tetap terjangkau |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |

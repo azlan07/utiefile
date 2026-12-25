@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 3 selesai, berikutnya 4 · **Diperbarui:** 2026-12-25
+**Fase sekarang:** 4 selesai, berikutnya 5 · **Diperbarui:** 2026-12-25
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -33,13 +33,15 @@ Bukti fase 2: 231 uji lolos, lint tanpa error. APK `preview` dicoba di emulator 
 Bukti fase 3: 318 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): pustaka terisi sendiri, sampul di dalam file tampil, MP3, M4A, AAC, FLAC, OGG, OPUS, dan WAV berbunyi, musik lanjut dengan Rak di latar, notifikasi berisi sebelumnya, jeda, dan berikutnya, tombol media (jalur yang sama dengan headset) berfungsi, dan antrean kembali setelah Rak dimatikan. Di emulator lagu tersendat karena dekode berjalan tanpa akselerasi. Belum diuji di HP asli: AC-11-3 (headset dicabut), AC-11-4 (telepon masuk), layar kunci, dan kelancaran gerak.
 
 ## Fase 4: Kelengkapan
-- [ ] P4-T01 Beranda
-- [ ] P4-T02 Pencarian
-- [ ] P4-T03 Bersihkan
-- [ ] P4-T04 ZIP
-- [ ] P4-T05 Playlist dan Disukai
-- [ ] P4-T06 Lirik dan pengatur waktu
-- [ ] P4-T07 Pengaturan
+- [x] P4-T01 Beranda; kotak Google Drive dan Immich (AC-02-4) menyusul di fase 5 (2026-12-25)
+- [x] P4-T02 Pencarian (2026-12-25)
+- [x] P4-T03 Bersihkan (2026-12-25)
+- [x] P4-T04 ZIP (2026-12-25)
+- [x] P4-T05 Playlist dan Disukai (2026-12-25)
+- [x] P4-T06 Lirik dan pengatur waktu (2026-12-25)
+- [x] P4-T07 Pengaturan (2026-12-25)
+
+Bukti fase 4: 452 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): rak berisi ukuran asli, Bersihkan menemukan duplikat, pencarian, isi ZIP dan "Ekstrak semua", "Terakhir dibuka", lirik `.lrc` yang mengikuti waktu, dan pengatur waktu tidur. Playlist dan sakelar Pengaturan lolos di uji otomatis dan belum dicoba di emulator. Belum diuji di HP asli: "Installer lama" dengan aplikasi sungguhan, HP dengan puluhan ribu file, dan musik yang mengecil dengan layar mati.
 
 ## Fase 5: Drive dan Immich
 - [ ] P5-T01 Lapisan jaringan

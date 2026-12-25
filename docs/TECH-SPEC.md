@@ -56,8 +56,9 @@ app/src/main/
     data/db/    RakDatabase.kt  Entities.kt  Daos.kt
     data/files/ FileRepository.kt  FileOperator.kt  Disk.kt  Names.kt  TrashRepository.kt
                 OperationManager.kt  OperationService.kt  MediaIndex.kt  ZipTool.kt  FileSearch.kt
-    data/storage/ StorageRepository.kt  Volumes.kt  JunkScanner.kt
-    data/music/ MediaStoreAudio.kt  MusicRepository.kt  WaveformExtractor.kt  Covers.kt  CoverColors.kt  LrcParser.kt
+                FileCatalog.kt  MediaStoreFiles.kt  RecentFiles.kt
+    data/storage/ StorageRepository.kt  Volumes.kt  Usage.kt  UsageRepository.kt  JunkScanner.kt  Cleaner.kt  ApkVersions.kt
+    data/music/ MediaStoreAudio.kt  MusicRepository.kt  WaveformExtractor.kt  Covers.kt  CoverColors.kt  LrcParser.kt  PlaylistRepository.kt
     data/prefs/ SettingsRepository.kt  SecretStore.kt
     data/cloud/ CloudHttp.kt  UrlPolicy.kt  TransferQueue.kt
     data/cloud/drive/   DriveAuth.kt  DriveApi.kt  DriveRepository.kt
@@ -65,7 +66,7 @@ app/src/main/
     playback/   PlaybackService.kt  PlaybackController.kt  QueueStore.kt  QueueFiles.kt  QueueItems.kt  ExternalAudio.kt  SleepTimer.kt
     ui/theme/   Color.kt  Type.kt  Shape.kt  Motion.kt  RakTheme.kt
     ui/components/ (daftar di DESIGN §3)
-    ui/shell/   RakShell.kt  PlayerHost.kt  Routes.kt
+    ui/shell/   RakShell.kt  FileScreens.kt  PlayerHost.kt  Routes.kt
     ui/{permission,home,files,search,clean,music,player,settings,immich}/
 app/src/test/java/id/rak/app/   uji unit, Robolectric, Roborazzi
 app/src/test/screenshots/       gambar acuan
@@ -95,6 +96,14 @@ Pindah dalam satu volume memakai `Files.move(ATOMIC_MOVE)`. Jika gagal karena be
 **Gelombang**
 1. `WaveformExtractor` membaca lewat `MediaExtractor` dan `MediaCodec`, menghitung puncak RMS ke 57 wadah. Lagu panjang dicuplik: pembaca melompat ke tiap wadah dan hanya membaca sebagian kecil.
 2. Hasil dinormalkan 0,1 sampai 1 dan disimpan di tabel `waveform`. Hanya satu ekstraksi sekaligus, dibatalkan saat lagu berganti.
+
+**Seluruh HP sekaligus**
+1. `FileCatalog` membaca `MediaStore.Files`, lalu menelusuri folder dan mengoreksi hasilnya. Perubahan oleh Rak sendiri langsung masuk lewat `filesChanged`.
+2. `UsageRepository` (rak), `Cleaner` (Bersihkan), daftar per jenis, dan pencarian semuanya membaca katalog itu.
+3. Duplikat: kelompokkan per ukuran, bandingkan 64 KB pertama, lalu seluruh isi. Berjalan hanya saat layar Bersihkan terbuka.
+
+**Tidur**
+`SleepTimer` hidup di proses, `PlaybackService` memberinya pemutar. Untuk menit: volume turun 5 detik setelah waktunya habis, lalu jeda. Untuk "akhir lagu ini": volume turun di 5 detik terakhir dan `pauseAtEndOfMediaItems` menghentikan tepat di akhir lagu.
 
 ## 6. Izin manifest
 `MANAGE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE` (maks. API 32), `WRITE_EXTERNAL_STORAGE` (maks. API 29), `READ_MEDIA_AUDIO`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `FOREGROUND_SERVICE_DATA_SYNC`, `WAKE_LOCK`, `QUERY_ALL_PACKAGES` (cek installer lama), `REQUEST_INSTALL_PACKAGES` (buka APK). `requestLegacyExternalStorage="true"` untuk API 29.

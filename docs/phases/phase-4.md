@@ -12,8 +12,8 @@
 1. Hitungan PRD §7.1 disimpan sementara supaya tampil seketika, lalu diperbarui.
 
 **Acceptance**
-- [ ] AC-02-1 sampai AC-02-3 terpenuhi.
-- [ ] Uji TESTING §2 nomor 9 lolos.
+- [x] AC-02-1 sampai AC-02-3 terpenuhi.
+- [x] Uji TESTING §2 nomor 9 lolos.
 
 **Tests:** Unit dan gambar layar.
 
@@ -24,7 +24,7 @@
 1. Lagu dari `searchKey`, file dari `MediaStore.Files` ditambah penelusuran folder, jeda ketik 150 ms.
 
 **Acceptance**
-- [ ] AC-06-1 dan AC-06-2 terpenuhi.
+- [x] AC-06-1 dan AC-06-2 terpenuhi.
 
 **Tests:** Unit dengan 50.000 entri palsu.
 
@@ -35,8 +35,8 @@
 1. Duplikat: kelompok ukuran, lalu 64 KB pertama, lalu SHA-256 penuh.
 
 **Acceptance**
-- [ ] AC-09-1 dan AC-09-2 terpenuhi.
-- [ ] Pemindaian bisa dibatalkan.
+- [x] AC-09-1 dan AC-09-2 terpenuhi.
+- [x] Pemindaian bisa dibatalkan.
 
 **Tests:** Unit dengan file kembar dan file berukuran sama tetapi isi beda.
 
@@ -47,8 +47,8 @@
 1. Lewat `OperationService`, aturan SECURITY §1.
 
 **Acceptance**
-- [ ] AC-08-1 dan AC-08-2 terpenuhi.
-- [ ] Uji TESTING §2 nomor 7 lolos.
+- [x] AC-08-1 dan AC-08-2 terpenuhi.
+- [x] Uji TESTING §2 nomor 7 lolos.
 
 **Tests:** Unit dengan ZIP jahat buatan uji.
 
@@ -59,7 +59,7 @@
 1. Buat, ganti nama, hapus, urutkan, tambah dari pilihan lagu atau folder.
 
 **Acceptance**
-- [ ] AC-14-1 dan AC-14-2 terpenuhi.
+- [x] AC-14-1 dan AC-14-2 terpenuhi.
 
 **Tests:** Room di memori.
 
@@ -70,8 +70,8 @@
 1. FR-15 dan FR-16.
 
 **Acceptance**
-- [ ] AC-15-1, AC-15-2, dan AC-16-1 terpenuhi.
-- [ ] Uji TESTING §2 nomor 11 lolos.
+- [x] AC-15-1, AC-15-2, dan AC-16-1 terpenuhi.
+- [x] Uji TESTING §2 nomor 11 lolos.
 
 **Tests:** Unit dengan jam palsu.
 
@@ -82,11 +82,11 @@
 1. Semua sakelar mockup, Ikut sistem, Hitam pekat.
 
 **Acceptance**
-- [ ] AC-17-1 dan AC-17-2 terpenuhi.
+- [x] AC-17-1 dan AC-17-2 terpenuhi.
 
 **Tests:** DataStore dan gambar layar.
 
 ## Daftar cek keluar fase 4
-- [ ] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
-- [ ] Daftar cek `docs/SECURITY.md` §4 yang berlaku sudah dicentang.
-- [ ] APK fase ini (`assemblePreview`) dikirim ke pemilik.
+- [x] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
+- [x] Daftar cek `docs/SECURITY.md` §4 yang berlaku sudah dicentang.
+- [x] APK fase ini (`assemblePreview`) dikirim ke pemilik.
