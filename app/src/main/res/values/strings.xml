@@ -144,6 +144,7 @@
     <string name="error_broken_archive">ZIP ini rusak atau belum selesai diunduh, jadi isinya tidak bisa dibaca.</string>
     <string name="error_too_many_files">ZIP ini berisi lebih dari 100.000 file. Itu terlalu banyak untuk diekstrak di HP.</string>
     <string name="error_write_failed">Hasilnya gagal ditulis ke penyimpanan. File aslinya tidak berubah.</string>
+    <string name="error_cloud_full">Ruang di akun Google penuh. Kosongkan dulu di Drive, lalu coba lagi.</string>
     <string name="error_unknown">Ada yang tidak beres dan Rak berhenti sebelum selesai. File yang belum dipindah tetap di tempat asalnya.</string>
     <string name="operation_question">%1$s sudah ada. Buka Rak untuk memilih.</string>
     <string name="operation_percent">%1$d%%</string>

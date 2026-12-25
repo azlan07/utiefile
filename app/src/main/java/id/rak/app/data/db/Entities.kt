@@ -87,6 +87,8 @@ data class CloudEntryEntity(
     val parentId: String,
     val name: String,
     val mimeType: String,
+    /** Where a shortcut leads. */
+    val targetId: String? = null,
     /** Google's own documents have none. */
     val sizeBytes: Long?,
     val modifiedAt: Long,

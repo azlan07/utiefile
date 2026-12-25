@@ -66,7 +66,7 @@ class CloudHttpTest {
     }.use { server ->
         val http = CloudHttp(listOf(Site("immich.invalid") { server.url }))
         assertEquals(200 to "sampai", call(http, "https://immich.invalid/lama"))
-        assertThrows(HostRefused::class.java) { call(http, "https://immich.invalid/lama", post = true) }
+        assertEquals(302, call(http, "https://immich.invalid/lama", post = true).first)
         Unit
     }
 

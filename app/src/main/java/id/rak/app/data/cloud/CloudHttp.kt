@@ -4,6 +4,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
@@ -31,6 +33,28 @@ interface CloudSite {
 
 /** A request to a place that nobody has connected. */
 class HostRefused : IOException("This host is not connected")
+
+/** The server has answered, but not with what was asked for. [reason] is its own short word for it, if it has one. */
+class HttpFailure(val code: Int, body: String) : IOException("HTTP $code") {
+    val reason = Regex("\"reason\"\\s*:\\s*\"(\\w+)\"").find(body)?.groupValues?.get(1)
+
+    /** Trouble that may be over in a moment. */
+    val isPassing get() = code == 408 || code == 429 || code >= 500 || code == 403 && reason?.endsWith("ateLimitExceeded") == true
+}
+
+/** The server has said something that Rak does not understand. */
+class BadAnswer(cause: Exception) : IOException("Not understood", cause)
+
+val cloudJson = Json { ignoreUnknownKeys = true }
+
+/** Never throws anything but an [IOException]. */
+inline fun <reified T> parse(text: String): T = try {
+    cloudJson.decodeFromString<T>(text)
+} catch (error: SerializationException) {
+    throw BadAnswer(error)
+} catch (error: IllegalArgumentException) {
+    throw BadAnswer(error)
+}
 
 /** The only way out of the phone (SECURITY §5): no other hosts, no key for strangers. */
 class CloudHttp(private val sites: List<CloudSite>, builder: OkHttpClient.Builder = OkHttpClient.Builder()) {
@@ -62,9 +86,10 @@ class CloudHttp(private val sites: List<CloudSite>, builder: OkHttpClient.Builde
             val response = chain.withKey(request, site)
             val location = response.header("Location")
             if (response.code !in 300..399 || location == null) return response
-            response.close()
             val next = request.url.resolve(location)
-            if (next == null || !next.isAt(origin) || request.body != null) throw HostRefused()
+            if (next != null && next.isAt(origin) && request.body != null) return response // nothing is sent twice unasked
+            response.close()
+            if (next == null || !next.isAt(origin)) throw HostRefused()
             request = request.newBuilder().url(next).build()
         }
         throw IOException("Too many redirects")
@@ -79,6 +104,12 @@ class CloudHttp(private val sites: List<CloudSite>, builder: OkHttpClient.Builde
         if (fresh == null || fresh.value == key.value) return response
         response.close()
         return send(fresh)
+    }
+
+    /** Reads the answer, or explains a refusal. */
+    suspend fun text(request: Request): String = call(request).use { response ->
+        val body = response.body.string()
+        if (response.isSuccessful) body else throw HttpFailure(response.code, body)
     }
 
     private companion object {

@@ -10,12 +10,19 @@ data class FileEntry(
     val isDirectory: Boolean,
     val size: Long,
     val modifiedAt: Long,
+    /** Only for files that are not on the phone. */
+    val mimeType: String? = null,
 ) {
     val isHidden get() = name.startsWith('.')
-    val extension: String get() = if (isDirectory) "" else extensionOf(name)
-    val kind: FileKind by lazy(LazyThreadSafetyMode.PUBLICATION) { FileKind.of(name) }
+    val extension: String get() = if (isDirectory) "" else googleTypes[mimeType] ?: extensionOf(name)
+    val kind: FileKind by lazy(LazyThreadSafetyMode.PUBLICATION) { googleTypes[mimeType]?.let { FileKind.Document } ?: FileKind.of(name) }
     val sortKey: String by lazy(LazyThreadSafetyMode.PUBLICATION) { foldForSearch(name) }
 }
+
+/** Google's documents have no ending. These say what they are most like. */
+private val googleTypes = mapOf(
+    "application/vnd.google-apps.document" to "doc", "application/vnd.google-apps.spreadsheet" to "xls", "application/vnd.google-apps.presentation" to "ppt",
+)
 
 /** Lower case, without the dot. Empty for "README" and ".nomedia". */
 fun extensionOf(name: String): String = name.lastIndexOf('.').let { if (it <= 0) "" else name.substring(it + 1).lowercase() }
@@ -85,6 +92,8 @@ sealed interface TransferError {
     data object BrokenArchive : TransferError
     data object TooManyFiles : TransferError
     data object WriteFailed : TransferError
+    /** The account has no room left. */
+    data object CloudFull : TransferError
 }
 
 sealed interface TransferOutcome {

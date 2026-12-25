@@ -43,6 +43,7 @@ fun TransferError?.message(): UiText = when (this) {
     TransferError.BrokenArchive -> UiText(R.string.error_broken_archive)
     TransferError.TooManyFiles -> UiText(R.string.error_too_many_files)
     TransferError.WriteFailed -> UiText(R.string.error_write_failed)
+    TransferError.CloudFull -> UiText(R.string.error_cloud_full)
     null -> UiText(R.string.error_unknown)
 }
 

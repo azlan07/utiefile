@@ -38,16 +38,17 @@ fun suffixOf(name: String, isDirectory: Boolean): String {
 }
 
 /** [name] itself, or "name (1).txt" and so on when it is taken. A number that is already in the name is part of the name. */
-fun freeName(dir: Path, name: String, isDirectory: Boolean): Path {
-    val first = dir.resolve(name)
-    if (!exists(first)) return first
+fun freeName(dir: Path, name: String, isDirectory: Boolean): Path = dir.resolve(freeName(name, isDirectory) { exists(dir.resolve(it)) })
+
+fun freeName(name: String, isDirectory: Boolean, isTaken: (String) -> Boolean): String {
+    if (!isTaken(name)) return name
     val suffix = suffixOf(name, isDirectory)
     val base = name.removeSuffix(suffix)
     var number = 1
     while (true) {
         val tail = " ($number)$suffix"
-        val candidate = dir.resolve(base.fitIn(MAX_NAME_BYTES - tail.toByteArray().size) + tail)
-        if (!exists(candidate)) return candidate
+        val candidate = base.fitIn(MAX_NAME_BYTES - tail.toByteArray().size) + tail
+        if (!isTaken(candidate)) return candidate
         number++
     }
 }

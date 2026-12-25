@@ -224,6 +224,9 @@ interface CloudDao {
     @Upsert
     suspend fun put(entries: List<CloudEntryEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun putNew(entries: List<CloudEntryEntity>)
+
     @Query("DELETE FROM cloud_entry WHERE parentId = :folder AND fetchedAt < :before")
     suspend fun dropOlder(folder: String, before: Long)
 
@@ -263,6 +266,9 @@ interface TransferDao {
 
     @Query("SELECT * FROM transfer WHERE batch = :batch ORDER BY id")
     suspend fun of(batch: String): List<TransferEntity>
+
+    @Query("SELECT * FROM transfer WHERE id = :id")
+    suspend fun find(id: Long): TransferEntity?
 
     @Query("UPDATE transfer SET uploadUrl = :url WHERE id = :id")
     suspend fun setUploadUrl(id: Long, url: String?)
