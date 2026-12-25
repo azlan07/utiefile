@@ -13,16 +13,15 @@ Prinsip: satu modul `:app`, tanpa framework DI, sesedikit mungkin dependensi.
 | Database | Room 2.8.5 |
 | Preferensi | DataStore 1.3.0 |
 
-Kecocokan Gradle, AGP, dan Kotlin terbukti di P1-T01. KSP dibuktikan saat pertama dipakai (P2-T05). Jika tidak cocok, turunkan ke pasangan terdekat dan catat di `docs/DECISIONS.md`.
+Kecocokan Gradle, AGP, dan Kotlin terbukti di P1-T01, KSP dan Room di fase 2.
 
 ## 2. Allowed dependencies
 - `androidx.compose:compose-bom` dengan `ui`, `foundation`, `animation`, `material3`: UI.
 - `androidx.activity:activity-compose` 1.13.1, `androidx.core:core-ktx` 1.20.0, `androidx.lifecycle:lifecycle-viewmodel-compose` 2.11.1: dasar.
 - `androidx.navigation:navigation-compose` 2.10.2: rute.
 - `androidx.media3:media3-exoplayer`, `media3-session`: pemutaran, notifikasi.
-- `androidx.room:room-runtime`, `room-ktx`, `room-compiler` (KSP): data.
+- `androidx.room:room-runtime`, `room-compiler` (KSP): data.
 - `androidx.datastore:datastore-preferences`: pengaturan.
-- `androidx.work:work-runtime-ktx` 2.12.0: bersihkan Sampah berkala.
 - `androidx.palette:palette-ktx` 1.1.0: warna sampul.
 - `androidx.profileinstaller:profileinstaller` 1.4.1: buka lebih cepat.
 - `io.coil-kt.coil3:coil-compose`, `coil-video` 3.7.0: thumbnail. Modul jaringan baru masuk di fase 5.
@@ -56,9 +55,9 @@ app/src/main/
     RakApp.kt  AppContainer.kt  MainActivity.kt
     core/       FileKind.kt  Formatters.kt  NaturalOrder.kt  Permissions.kt
     data/db/    RakDatabase.kt  Entities.kt  Daos.kt
-    data/files/ FileRepository.kt  FileOperator.kt  ConflictPolicy.kt  TrashRepository.kt
-                ZipTool.kt  OperationService.kt  FileSearch.kt
-    data/storage/ StorageRepository.kt  JunkScanner.kt
+    data/files/ FileRepository.kt  FileOperator.kt  Disk.kt  Names.kt  TrashRepository.kt
+                OperationManager.kt  OperationService.kt  MediaIndex.kt  ZipTool.kt  FileSearch.kt
+    data/storage/ StorageRepository.kt  Volumes.kt  JunkScanner.kt
     data/music/ MusicRepository.kt  WaveformExtractor.kt  CoverColors.kt  LrcParser.kt
     data/prefs/ SettingsRepository.kt  SecretStore.kt
     data/cloud/ CloudHttp.kt  UrlPolicy.kt  TransferQueue.kt
@@ -77,7 +76,7 @@ app/src/test/screenshots/       gambar acuan
 **Salin**
 1. `FilesVM` mengirim `CopyRequest(sources, targetDir, move)` ke `FileOperator`.
 2. `FileOperator` menghitung total, menolak jika ruang kurang atau tujuan di dalam sumber.
-3. `OperationService` (foreground, `dataSync`) berjalan. Tiap file ditulis ke `.nama.rakpart`, dicek ukurannya, lalu diganti nama secara atomik.
+3. `OperationService` (foreground, `dataSync`) berjalan. `OperationManager` mengantrekan operasi, satu sekaligus. Tiap file ditulis ke `.RakTrash/parts` di volume tujuan, dicek ukurannya, lalu diganti nama secara atomik.
 4. Bentrok menghentikan sementara lewat `CompletableDeferred<ConflictChoice>` yang dijawab lembar UI. Jika UI tertutup, notifikasi mengajak membuka aplikasi.
 5. Selesai: `MediaScannerConnection` memindai jalur yang berubah, dan `MusicRepository.onPathsMoved(map)` memperbarui jalur lagu.
 

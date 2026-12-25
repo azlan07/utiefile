@@ -21,24 +21,34 @@ private const val TRASH_MILLIS = TRASH_DAYS * 24L * 60 * 60 * 1000
  * Deleted files wait in `<volume>/.RakTrash/<id>/<name>`. The record is written before the file moves and removed after
  * it left, so a crash in between can lose a record at worst, never a file: [cleanUp] adopts files without a record.
  */
-class TrashRepository(private val dao: TrashDao, private val disk: Disk, private val now: () -> Long = System::currentTimeMillis) {
+class TrashRepository(
+    private val dao: TrashDao,
+    private val disk: Disk,
+    private val publish: suspend (List<PathChange>) -> Unit = {},
+    private val now: () -> Long = System::currentTimeMillis,
+) {
     private val lock = Mutex()
 
     val entries: Flow<List<TrashEntity>> = dao.observe()
 
-    suspend fun moveToTrash(paths: List<String>): DeleteOutcome = guarded {
+    suspend fun moveToTrash(paths: List<String>): DeleteOutcome = guarded { gone ->
         val ids = mutableListOf<String>()
         val failed = mutableListOf<String>()
         for (path in paths) {
             val file = Paths.get(path)
             val id = if (disk.isProtected(file)) null else put(file)
-            if (id != null) ids += id else failed += file.fileName.toString()
+            if (id == null) {
+                failed += file.fileName.toString()
+            } else {
+                ids += id
+                gone += PathChange(path, null)
+            }
         }
         DeleteOutcome(ids, failed)
     }
 
     /** Back to where it was, next to anything that took its name in the meantime. */
-    suspend fun restore(ids: List<String>): RestoreOutcome = guarded {
+    suspend fun restore(ids: List<String>): RestoreOutcome = guarded { back ->
         val restored = mutableListOf<String>()
         val failed = mutableListOf<String>()
         for (id in ids) {
@@ -52,6 +62,7 @@ class TrashRepository(private val dao: TrashDao, private val disk: Disk, private
                 Files.deleteIfExists(entry.folder())
                 dao.remove(id)
                 restored += target.toString()
+                back += PathChange(null, target.toString())
             } catch (_: IOException) {
                 failed += name
             }
@@ -110,8 +121,12 @@ class TrashRepository(private val dao: TrashDao, private val disk: Disk, private
     }
 
     /** One change at a time, and never half of one because the screen was closed. */
-    private suspend fun <T> guarded(block: suspend () -> T): T =
-        withContext(Dispatchers.IO) { lock.withLock { withContext(NonCancellable) { block() } } }
+    private suspend fun <T> guarded(block: suspend (changes: MutableList<PathChange>) -> T): T = withContext(Dispatchers.IO) {
+        val changes = mutableListOf<PathChange>()
+        lock.withLock { withContext(NonCancellable) { block(changes) } }.also {
+            if (changes.isNotEmpty()) withContext(NonCancellable) { publish(changes) }
+        }
+    }
 }
 
 val TrashEntity.name: String get() = originalPath.substringAfterLast('/')

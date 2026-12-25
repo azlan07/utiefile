@@ -20,7 +20,11 @@ private const val CHUNK = 256 * 1024
  * Copies, moves, renames and creates. The rules that keep files safe (SECURITY §2): a target name only ever holds a
  * complete file, a source is removed only after its copy was checked, and whatever gets replaced goes to the Trash.
  */
-class FileOperator(private val disk: Disk, private val trash: TrashRepository) {
+class FileOperator(
+    private val disk: Disk,
+    private val trash: TrashRepository,
+    private val publish: suspend (List<PathChange>) -> Unit = {},
+) {
 
     suspend fun transfer(
         request: TransferRequest,
@@ -53,7 +57,7 @@ class FileOperator(private val disk: Disk, private val trash: TrashRepository) {
     suspend fun rename(path: String, newName: String): NameOutcome = withContext(Dispatchers.IO) {
         val source = Paths.get(path)
         if (disk.isProtected(source)) return@withContext NameOutcome.Failed(NameError.Protected)
-        naming(source.parent, newName) { target -> disk.rename(source, target) }
+        naming(source.parent, newName, from = path) { target -> disk.rename(source, target) }
     }
 
     suspend fun createFolder(parent: String, name: String): NameOutcome =
@@ -62,12 +66,15 @@ class FileOperator(private val disk: Disk, private val trash: TrashRepository) {
     suspend fun createTextFile(parent: String, name: String): NameOutcome =
         withContext(Dispatchers.IO) { naming(Paths.get(parent), name) { Files.createFile(it) } }
 
-    private suspend fun naming(parent: Path, name: String, act: (Path) -> Unit): NameOutcome {
+    private suspend fun naming(parent: Path, name: String, from: String? = null, act: (Path) -> Unit): NameOutcome {
         checkName(name)?.let { return NameOutcome.Failed(it) }
         val target = parent.resolve(name.trim())
         if (disk.volumeOf(target) == null || disk.isInTrash(target)) return NameOutcome.Failed(NameError.Protected)
         return try {
-            withContext(NonCancellable) { act(target) }
+            withContext(NonCancellable) {
+                act(target)
+                publish(listOf(PathChange(from, target.toString())))
+            }
             NameOutcome.Done(target.toString())
         } catch (_: java.nio.file.FileAlreadyExistsException) {
             NameOutcome.Failed(NameError.Taken)
@@ -82,6 +89,7 @@ class FileOperator(private val disk: Disk, private val trash: TrashRepository) {
             ?.let { return TransferError.Protected(it.fileName.toString()) }
         if (disk.volumeOf(target) == null || disk.isInTrash(target)) return TransferError.Protected(target.fileName.toString())
         if (!Files.isDirectory(target)) return TransferError.TargetGone
+        if (disk.isReadOnly(target) || move && sources.any(disk::isReadOnly)) return TransferError.ReadOnly
         val real = target.toRealPath()
         if (sources.any { Files.isDirectory(it, NOFOLLOW_LINKS) && real.startsWith(it.toRealPath()) }) return TransferError.IntoItself
         if (move && sources.all { it.parent == target }) return TransferError.AlreadyThere

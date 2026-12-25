@@ -8,7 +8,7 @@
 | Gambar layar | Roborazzi | Semua layar DESIGN §5, terang dan gelap, huruf 100% dan 200% |
 | Perangkat | Daftar cek manual oleh pemilik | §3 |
 
-Lingkungan build ini tidak punya akselerasi emulator, jadi perilaku khusus perangkat (notifikasi, Bluetooth, kelancaran) baru terbukti di HP asli.
+Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alur di Android asli, tidak cukup untuk menilai kelancaran. Bluetooth, telepon, dan kelancaran baru terbukti di HP asli.
 
 ## 2. Uji wajib
 1. Nama bentrok: `a.txt` ada, hasil `a (1).txt`; `a (1).txt` juga ada, hasil `a (2).txt`; `arsip.tar.gz` menjadi `arsip (1).tar.gz`.

@@ -9,8 +9,10 @@ object RakShape {
     val tile = RoundedCornerShape(6.dp)
     val segment = RoundedCornerShape(10.dp)
     val box = RoundedCornerShape(12.dp)
+    val barAction = RoundedCornerShape(14.dp)
     val action = RoundedCornerShape(16.dp)
     val fab = RoundedCornerShape(20.dp)
+    val selectionHeader = RoundedCornerShape(24.dp)
     val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val full = CircleShape
 }

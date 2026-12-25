@@ -118,12 +118,7 @@ private fun Spine(item: ShelfItem, modifier: Modifier, leaning: Boolean, labels:
             .clickable(role = Role.Button) { onOpen(item.kind) }
             .semantics { contentDescription = "${item.spokenName}, ${item.size}" }
     }
-    // Sizes on a spine must not outgrow it, so large font settings are capped here; TalkBack reads the full text.
-    val density = LocalDensity.current
-    val capped = remember(density) {
-        Density(density.density, density.fontScale.coerceAtMost(1.15f))
-    }
-    CompositionLocalProvider(LocalDensity provides capped) {
+    FixedScale {
         Column(
             modifier
                 .then(if (leaning) Modifier.offset(x = LEAN_ROOM.dp) else Modifier)
@@ -165,4 +160,12 @@ private fun Modifier.readUpwards() = layout { measurable, constraints ->
             y = (placeable.width - placeable.height) / 2,
         ) { rotationZ = -90f }
     }
+}
+
+/** Text on a spine or tile of fixed size must not outgrow it, so large font settings are capped. TalkBack still reads all of it. */
+@Composable
+internal fun FixedScale(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val capped = remember(density) { Density(density.density, density.fontScale.coerceAtMost(1.15f)) }
+    CompositionLocalProvider(LocalDensity provides capped, content = content)
 }

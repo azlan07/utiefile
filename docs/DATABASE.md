@@ -12,7 +12,8 @@ CREATE TABLE song (
   addedAt INTEGER NOT NULL, modifiedAt INTEGER NOT NULL,
   searchKey TEXT NOT NULL,                      -- huruf kecil tanpa aksen: judul artis album nama file
   likedAt INTEGER, playCount INTEGER NOT NULL DEFAULT 0, lastPlayedAt INTEGER,
-  missing INTEGER NOT NULL DEFAULT 0            -- 1 bila file tidak ditemukan saat pindai
+  missing INTEGER NOT NULL DEFAULT 0,           -- 1 bila file tidak ditemukan saat pindai
+  missingSince INTEGER
 );
 CREATE INDEX idx_song_album ON song(albumId);
 CREATE TABLE playlist (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, createdAt INTEGER NOT NULL);
@@ -53,5 +54,5 @@ Lagu aktif, posisi, acak, ulangi, dan semua pengaturan disimpan di DataStore.
 2. Lagu yang hilang ditandai `missing = 1` dan disembunyikan, baru dihapus dari database setelah 30 hari.
 3. Lagu `missing` dengan `sizeBytes`, `durationMs`, dan nama file yang sama dengan lagu baru dianggap pindah, dan jalurnya diperbarui.
 4. Urutan hapus: tulis baris `trash`, pindahkan file, dan hapus barisnya jika pemindahan gagal.
-5. File di Sampah: `<volume>/.RakTrash/<id>/<nama asli>`, dengan `.nomedia` di `.RakTrash`.
+5. File di Sampah: `<volume>/.RakTrash/<id>/<nama asli>`, dengan `.nomedia` di `.RakTrash`. File di Sampah tanpa baris (misalnya setelah Rak dipasang ulang) dicatat lagi saat aplikasi dibuka; pulihnya ke akar volume.
 6. Setiap perubahan skema punya migrasi dan uji migrasi. `fallbackToDestructiveMigration` dilarang.

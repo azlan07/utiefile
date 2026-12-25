@@ -25,6 +25,10 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-011 | APK yang dikirim ke pemilik memakai jenis build `preview`: R8 seperti rilis, `applicationId` dan kunci sama dengan debug | Accepted | Compose di APK debug jauh lebih lambat, jadi kehalusan gerak tidak bisa dinilai dari sana |
 | ADR-012 | Di teks lebih dari 130%, ikon dok pindah ke atas labelnya; teks di punggung rak berhenti membesar di 115% | Accepted | Semua label tetap terlihat tanpa digulir; TalkBack membaca teks penuh |
 | ADR-013 | Pengaturan yang gagal disimpan tidak menghentikan aplikasi | Accepted | Penyimpanan penuh adalah keadaan biasa untuk file manager. Layar menjelaskan sebabnya |
+| ADR-014 | File setengah jadi ditulis di `.RakTrash/parts`, bukan di sebelah tujuan | Accepted | Folder pengguna tidak pernah berisi file aneh, nama panjang tetap muat, dan sisa setelah aplikasi mati cukup dibersihkan di satu tempat |
+| ADR-015 | Pembersihan Sampah harian memakai `JobScheduler`, bukan WorkManager | Accepted | Hasilnya sama tanpa dependensi dan izin tambahan. Setelah HP dihidupkan ulang, jadwalnya aktif lagi saat Rak dibuka; pembersihan juga selalu jalan saat dibuka |
+| ADR-016 | Tujuan salin dan pindah dipilih dengan membuka foldernya, lalu "Salin ke sini" di dok | Accepted | Memakai layar yang sudah dikenal, termasuk membuat folder baru di jalan |
+| ADR-017 | File yang bentrok dengan folder (atau sebaliknya) selalu disimpan keduanya | Accepted | "Timpa" akan membuang seluruh isi folder |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |
@@ -35,11 +39,11 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | A-2 | Nama aplikasi | "Rak" (`id.rak.app`) | `applicationId` sulit diganti setelah dipasang |
 | A-3 | Versi Android minimal | Android 8.0 | Versi lebih lama tidak mendukung font variabel |
 | A-4 | Bahasa | Indonesia saja di v1 | Teks sudah di `strings.xml`, bahasa lain tinggal ditambah |
+| A-8 | Menulis ke kartu SD di Android 8 sampai 10 | Tidak didukung, hanya baca; Rak menjelaskannya. Android 11+ bisa penuh | Butuh jalur Storage Access Framework terpisah |
 | A-5 | FTP, SMB, root | Tidak ada di v1 | Menambah satu fase |
 
 ## Conflicts log
 (kosong)
 
 ## Open technical notes
-- Kecocokan KSP dengan Kotlin 2.5.0 belum dicoba (pertama dipakai bersama Room di fase 2).
 - Pemulihan antrean setelah `PlaybackService` dimatikan sistem perlu dicek di HP beberapa merek.

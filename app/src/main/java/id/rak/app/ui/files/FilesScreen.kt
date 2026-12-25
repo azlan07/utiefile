@@ -1,24 +1,364 @@
 package id.rak.app.ui.files
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import id.rak.app.R
+import id.rak.app.core.Formatters
+import id.rak.app.data.files.FileEntry
+import id.rak.app.data.files.FolderView
+import id.rak.app.data.files.SortBy
 import id.rak.app.ui.components.EmptyState
+import id.rak.app.ui.components.FileCell
+import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.ScreenColumn
+import id.rak.app.ui.components.SegmentRow
+import id.rak.app.ui.components.text
+import id.rak.app.ui.theme.LocalRakColors
+import id.rak.app.ui.theme.RakMotion
+import id.rak.app.ui.theme.RakShape
+import id.rak.app.ui.theme.RakSpace
+import id.rak.app.ui.theme.RakType
+import kotlinx.coroutines.delay
 
-/** Phase 1: the access request. The folder browser replaces the granted state in phase 2. */
+/** The File tab before access was given. */
 @Composable
-fun FilesScreen(hasAccess: Boolean, blocked: Boolean, onGrant: () -> Unit) {
+fun FilesAccessScreen(blocked: Boolean, onGrant: () -> Unit) {
     ScreenColumn(stringResource(R.string.tab_files)) {
-        if (hasAccess) {
-            EmptyState(stringResource(R.string.files_soon_title), stringResource(R.string.files_soon_body))
-        } else {
-            EmptyState(
-                stringResource(R.string.files_access_title),
-                stringResource(if (blocked) R.string.permission_blocked else R.string.files_access_body),
-                action = stringResource(R.string.action_grant_files),
-                onAction = onGrant,
+        EmptyState(
+            stringResource(R.string.files_access_title),
+            stringResource(if (blocked) R.string.permission_blocked else R.string.files_access_body),
+            action = stringResource(R.string.action_grant_files),
+            onAction = onGrant,
+        )
+    }
+}
+
+/** Everything a folder screen can ask for. */
+@Immutable
+class FolderActions(
+    val open: (FileEntry) -> Unit = {},
+    val goTo: (path: String) -> Unit = {},
+    val back: (() -> Unit)? = null,
+    val sortBy: (SortBy) -> Unit = {},
+    val toggleGrid: () -> Unit = {},
+    val toggleHidden: () -> Unit = {},
+    val create: () -> Unit = {},
+    val openTrash: () -> Unit = {},
+    val toggle: (FileEntry) -> Unit = {},
+    val select: (Collection<FileEntry>) -> Unit = {},
+    val clearSelection: () -> Unit = {},
+    val childCount: suspend (FileEntry) -> Int? = { null },
+)
+
+@Composable
+fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking: Boolean, actions: FolderActions) {
+    val entries = (state.content as? FolderContent.Ready)?.entries.orEmpty()
+    val selecting = selection.isNotEmpty()
+    var sorting by rememberSaveable { mutableStateOf(false) }
+    BackHandler(selecting, actions.clearSelection)
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            AnimatedContent(selecting, transitionSpec = { fadeIn(RakMotion.fade()) togetherWith fadeOut(tween(90)) }, label = "header") { isSelecting ->
+                if (isSelecting) {
+                    SelectionHeader(selection.values, onClear = actions.clearSelection, onAll = { actions.select(entries) })
+                } else {
+                    FolderHeader(state, entries, actions)
+                }
+            }
+            LocationRow(state, onCrumb = actions.goTo, onSort = { sorting = true })
+            Box(Modifier.weight(1f)) {
+                when (state.content) {
+                    FolderContent.Loading -> LoadingRows()
+                    FolderContent.Missing -> FolderMessage(R.string.folder_missing_title, R.string.folder_missing_body)
+                    FolderContent.Unreadable -> FolderMessage(R.string.folder_unreadable_title, R.string.folder_unreadable_body)
+                    FolderContent.KeptByAndroid -> FolderMessage(R.string.folder_android_title, R.string.folder_android_body)
+                    is FolderContent.Ready -> when {
+                        entries.isEmpty() -> FolderMessage(R.string.folder_empty_title, R.string.folder_empty_body)
+                        state.view.grid -> FileGrid(entries, selection, actions)
+                        else -> FileList(entries, selection, actions)
+                    }
+                }
+            }
+        }
+        if (!selecting && !picking && state.content is FolderContent.Ready) {
+            CreateButton(actions.create, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp))
+        }
+    }
+    if (sorting) SortSheet(state.view, actions.sortBy, onDismiss = { sorting = false })
+}
+
+@Composable
+private fun FolderHeader(state: FilesUiState, entries: List<FileEntry>, actions: FolderActions) {
+    var menu by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (actions.back != null) {
+                IconButton(actions.back, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
+            }
+            Spacer(Modifier.weight(1f).height(48.dp))
+            IconButton(actions.toggleGrid, Modifier.size(48.dp)) {
+                if (state.view.grid) Icon(painterResource(R.drawable.ic_view_list), stringResource(R.string.action_list))
+                else Icon(painterResource(R.drawable.ic_grid_view), stringResource(R.string.action_grid))
+            }
+            Box {
+                IconButton({ menu = true }, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.action_folder_menu)) }
+                DropdownMenu(menu, { menu = false }, shape = RakShape.box, containerColor = LocalRakColors.current.surface) {
+                    if (entries.isNotEmpty()) MenuItem(R.string.action_select_all, R.drawable.ic_select_all) { menu = false; actions.select(entries) }
+                    MenuItem(R.string.menu_show_hidden, if (state.showHidden) R.drawable.ic_check_box else R.drawable.ic_check_box_outline_blank) { menu = false; actions.toggleHidden() }
+                    MenuItem(R.string.trash_title, R.drawable.ic_delete) { menu = false; actions.openTrash() }
+                }
+            }
+        }
+        Text(
+            state.here.label?.text() ?: state.here.name,
+            Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp).semantics { heading() }.testTag("folder-title"),
+            style = RakType.displayTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        val roots = state.volumes
+        if (roots.size > 1 && state.crumbs.size == 1) {
+            SegmentRow(
+                roots.map { it.label(roots).text() }, roots.indexOfFirst { it.path == state.here.path },
+                onSelect = { actions.goTo(roots[it].path) }, Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp),
             )
         }
     }
+}
+
+@Composable
+private fun MenuItem(label: Int, icon: Int, onClick: () -> Unit) =
+    DropdownMenuItem({ Text(stringResource(label), style = RakType.segment) }, onClick, leadingIcon = { Icon(painterResource(icon), contentDescription = null) })
+
+@Composable
+internal fun SelectionHeader(selected: Collection<FileEntry>, onClear: () -> Unit, onAll: () -> Unit) {
+    val colors = LocalRakColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp)
+            .clip(RakShape.selectionHeader)
+            .background(colors.primary)
+            .defaultMinSize(minHeight = 92.dp)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClear, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.action_stop_selecting), tint = colors.onPrimary) }
+        Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 8.dp)) {
+            Text(stringResource(R.string.count_selected, selected.size), color = colors.onPrimary, style = RakType.sheetTitle)
+            // The size of a folder is not known without walking through it, so it would be a wrong number here.
+            val size = if (selected.any { it.isDirectory }) countOf(selected).text() else Formatters.size(selected.sumOf { it.size })
+            Text(size, color = colors.onPrimary, style = RakType.rowMeta)
+        }
+        Box(
+            Modifier.clip(RakShape.full).clickable(role = Role.Button, onClick = onAll).defaultMinSize(minHeight = 48.dp).padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(stringResource(R.string.action_select_all), color = colors.onPrimary, style = RakType.button) }
+    }
+}
+
+@Composable
+private fun LocationRow(state: FilesUiState, onCrumb: (String) -> Unit, onSort: () -> Unit) {
+    val colors = LocalRakColors.current
+    val location = stringResource(R.string.location)
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp).defaultMinSize(minHeight = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        val scroll = rememberScrollState()
+        LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) } // the end of the path matters most
+        Row(Modifier.weight(1f).horizontalScroll(scroll).semantics { contentDescription = location }, verticalAlignment = Alignment.CenterVertically) {
+            state.crumbs.forEachIndexed { index, crumb ->
+                val last = index == state.crumbs.lastIndex
+                if (index > 0) Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, Modifier.size(20.dp), tint = colors.inkMuted)
+                Box(
+                    Modifier
+                        .clip(RakShape.segment)
+                        .then(if (last) Modifier else Modifier.clickable(role = Role.Button) { onCrumb(crumb.path) })
+                        .defaultMinSize(minHeight = 48.dp).padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        crumb.label?.text() ?: crumb.name, maxLines = 1,
+                        color = if (last) colors.ink else colors.inkMuted, style = if (last) RakType.crumbHere else RakType.crumb,
+                    )
+                }
+            }
+        }
+        val order = stringResource(state.view.sort.label)
+        val spoken = stringResource(R.string.sort_button, order, stringResource(state.view.directionLabel))
+        Row(
+            Modifier
+                .clip(RakShape.segment)
+                .clickable(role = Role.Button, onClick = onSort)
+                .semantics { contentDescription = spoken }
+                .defaultMinSize(minHeight = 48.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(order, Modifier.clearAndSetSemantics { }, color = colors.inkMuted, style = RakType.crumb, maxLines = 1)
+            Icon(painterResource(R.drawable.ic_sort), contentDescription = null, Modifier.size(20.dp), tint = colors.inkMuted)
+        }
+    }
+}
+
+private val listPadding = PaddingValues(bottom = 88.dp) // the last row stays reachable next to the create button
+
+@Composable
+private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions) {
+    val list = rememberLazyListState()
+    val gesture = Modifier.selectGesture(entries, selection, actions, list) { at ->
+        list.layoutInfo.visibleItemsInfo.firstOrNull { at.y >= it.offset && at.y < it.offset + it.size }?.index
+    }
+    LazyColumn(Modifier.fillMaxSize().testTag("files").then(gesture), list, contentPadding = listPadding) {
+        itemsIndexed(entries, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { _, entry ->
+            FileRow(
+                entry, metaOf(entry, actions.childCount), entry.path in selection, selection.isNotEmpty(),
+                onOpen = { actions.open(entry) }, onSelect = { actions.toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions) {
+    val grid = rememberLazyGridState()
+    val gesture = Modifier.selectGesture(entries, selection, actions, grid) { at ->
+        grid.layoutInfo.visibleItemsInfo.firstOrNull {
+            at.y >= it.offset.y && at.y < it.offset.y + it.size.height && at.x >= it.offset.x && at.x < it.offset.x + it.size.width
+        }?.index
+    }
+    LazyVerticalGrid(
+        GridCells.Adaptive(100.dp), Modifier.fillMaxSize().testTag("files").then(gesture), grid,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 88.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        itemsIndexed(entries, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { _, entry ->
+            FileCell(
+                entry, entry.path in selection, selection.isNotEmpty(),
+                onOpen = { actions.open(entry) }, onSelect = { actions.toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
+            )
+        }
+    }
+}
+
+/** What was selected before the finger went down stays selected; the range follows the finger both ways. */
+@Composable
+private fun Modifier.selectGesture(
+    entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, scroll: ScrollableState, itemAt: (Offset) -> Int?,
+): Modifier {
+    var before by remember { mutableStateOf(emptyList<FileEntry>()) }
+    return dragSelect(
+        scroll, itemAt,
+        onStart = { index ->
+            before = selection.values.toList()
+            entries.getOrNull(index)?.let { actions.select(before + it) }
+        },
+        onReach = { from, to -> actions.select(before + entries.subList(minOf(from, to).coerceAtMost(entries.size), (maxOf(from, to) + 1).coerceAtMost(entries.size))) },
+    )
+}
+
+/** "31,2 MB, 21 Des" or "12 item". Counting happens per visible row, a folder with thousands of folders stays fast. */
+@Composable
+private fun metaOf(entry: FileEntry, childCount: suspend (FileEntry) -> Int?): String {
+    if (!entry.isDirectory) return "${Formatters.size(entry.size)}, ${Formatters.date(entry.modifiedAt)}"
+    val count by produceState<Int?>(null, entry.path, entry.modifiedAt) { value = childCount(entry) }
+    return count?.let { stringResource(R.string.count_items, it) } ?: Formatters.date(entry.modifiedAt)
+}
+
+@Composable
+private fun CreateButton(onClick: () -> Unit, modifier: Modifier) {
+    val colors = LocalRakColors.current
+    Box(
+        modifier.size(60.dp).clip(RakShape.fab).background(colors.ink).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.action_create), tint = colors.ground) }
+}
+
+@Composable
+private fun FolderMessage(title: Int, body: Int) = EmptyState(stringResource(title), stringResource(body))
+
+/** Most folders are there within a blink. Only slow ones get placeholders, everything else would flicker. */
+@Composable
+private fun LoadingRows() {
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(200); slow = true }
+    if (!slow) return
+    val fill = LocalRakColors.current.surfaceHigh
+    Column(Modifier.clearAndSetSemantics { }) {
+        repeat(8) { row ->
+            Row(Modifier.height(68.dp).padding(horizontal = RakSpace.edge), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp, 48.dp).clip(RakShape.tile).background(fill))
+                Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size((120 + row * 37 % 90).dp, 14.dp).clip(RakShape.tile).background(fill))
+                    Box(Modifier.size(84.dp, 12.dp).clip(RakShape.tile).background(fill))
+                }
+            }
+        }
+    }
+}
+
+internal val SortBy.label get() = when (this) {
+    SortBy.Name -> R.string.sort_name
+    SortBy.Date -> R.string.sort_date
+    SortBy.Size -> R.string.sort_size
+    SortBy.Type -> R.string.sort_type
+}
+
+internal val FolderView.directionLabel get() = when (sort) {
+    SortBy.Name, SortBy.Type -> if (descending) R.string.sort_z_a else R.string.sort_a_z
+    SortBy.Date -> if (descending) R.string.sort_new else R.string.sort_old
+    SortBy.Size -> if (descending) R.string.sort_big else R.string.sort_small
 }

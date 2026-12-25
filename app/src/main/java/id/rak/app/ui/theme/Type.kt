@@ -54,6 +54,10 @@ object RakType {
     val spine = style(700, 78f, 17, 20)
     val spineMeta = style(600, 75f, 14, 18, features = "tnum")
     val fileTile = style(750, 70f, 13, 16)
+    val crumb = style(500, 100f, 14, 20)
+    val crumbHere = style(650, 100f, 14, 20)
+    val barLabel = style(600, 92f, 13, 16)
+    val gridName = style(600, 90f, 13, 18)
 }
 
 /** So that stock Material components also render in Archivo. */

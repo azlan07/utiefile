@@ -185,6 +185,18 @@ class FileOperatorTest {
         assertEquals(emptyMap<String, String>(), fx.tree(fx.card))
     }
 
+    @Test
+    fun `a card that only reads is a source for copies and nothing else`() = runBlocking {
+        val disk = Disk({ listOf(fx.phone.toString(), fx.card.toString()) }, { listOf(fx.card.toString()) })
+        val operator = FileOperator(disk, TrashRepository(fx.rows, disk))
+        suspend fun run(from: Path, to: Path, move: Boolean) = operator.transfer(TransferRequest(listOf(from.toString()), to.toString(), move), { ConflictChoice.Skip }, {}, {})
+        val onCard = fx.file(fx.card.resolve("a.txt"), "a")
+        val onPhone = fx.file(fx.phone.resolve("b.txt"), "b")
+        assertEquals(TransferOutcome.Rejected(TransferError.ReadOnly), run(onPhone, fx.card, move = false))
+        assertEquals(TransferOutcome.Rejected(TransferError.ReadOnly), run(onCard, fx.phone, move = true))
+        assertEquals(TransferOutcome.Finished(Summary(done = 1)), run(onCard, fx.phone, move = false))
+    }
+
     @Test // TESTING 4, AC-04-3
     fun `a folder cannot go into itself`() = runBlocking {
         fx.file(fx.phone.resolve("Album/bonus/1.mp3"), "satu")

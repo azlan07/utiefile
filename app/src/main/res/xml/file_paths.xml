@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every file is still granted one by one, read only, to the app the user picks. -->
+<paths>
+    <external-path
+        name="internal"
+        path="." />
+    <!-- SD cards and USB drives live in /storage/<id>. -->
+    <root-path
+        name="storage"
+        path="storage/" />
+</paths>

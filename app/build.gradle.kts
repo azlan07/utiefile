@@ -67,7 +67,8 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
-                it.maxHeapSize = "3g"
+                it.maxHeapSize = "2g"
+                it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
                 it.environment("LC_ALL", "C.UTF-8") // file names in the tests are not only ASCII
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
@@ -79,6 +80,7 @@ android {
         warningsAsErrors = false
         abortOnError = true
         checkDependencies = false
+        disable += "PluralsCandidate" // Indonesian has no plural forms
     }
 }
 

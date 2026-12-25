@@ -13,12 +13,12 @@
 Bukti fase 1: 131 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): dialog izin musik (tolak, tolak lagi, lalu izinkan), tab, Beranda, tema yang tetap setelah aplikasi dibuka ulang, tombol putar, dan lembar bawah. Belum dicoba di HP; layar "Akses semua file" juga belum, karena emulator itu tidak punya aplikasi Setelan.
 
 ## Fase 2: File inti
-- [ ] P2-T01 FileRepository
-- [ ] P2-T02 Layar jelajah
-- [ ] P2-T03 FileOperator
-- [ ] P2-T04 Layanan dan lembar operasi
-- [ ] P2-T05 Sampah
-- [ ] P2-T06 Buka, info, bagikan, buat
+- [x] P2-T01 FileRepository (2026-12-25)
+- [x] P2-T02 Layar jelajah (2026-12-25)
+- [x] P2-T03 FileOperator (2026-12-25)
+- [x] P2-T04 Layanan dan lembar operasi (2026-12-25)
+- [x] P2-T05 Sampah (2026-12-25)
+- [x] P2-T06 Buka, info, bagikan, buat (2026-12-25)
 
 ## Fase 3: Musik inti
 - [ ] P3-T01 Pustaka

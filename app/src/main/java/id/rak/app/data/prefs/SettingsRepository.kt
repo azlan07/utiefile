@@ -18,6 +18,8 @@ data class Settings(
     val pureBlack: Boolean = false,
     /** True once the first screen has been answered; later the File tab asks for access itself. */
     val onboarded: Boolean = false,
+    /** Files and folders whose name starts with a dot. */
+    val showHidden: Boolean = false,
 )
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -29,12 +31,15 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                 theme = ThemeMode.entries.firstOrNull { it.name == prefs[THEME] } ?: ThemeMode.System,
                 pureBlack = prefs[PURE_BLACK] ?: false,
                 onboarded = prefs[ONBOARDED] ?: false,
+                showHidden = prefs[SHOW_HIDDEN] ?: false,
             )
         }
 
     suspend fun setTheme(mode: ThemeMode) = save { it[THEME] = mode.name }
 
     suspend fun setPureBlack(on: Boolean) = save { it[PURE_BLACK] = on }
+
+    suspend fun setShowHidden(on: Boolean) = save { it[SHOW_HIDDEN] = on }
 
     suspend fun setOnboarded() = save { it[ONBOARDED] = true }
 
@@ -49,6 +54,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     private companion object {
         val THEME = stringPreferencesKey("theme")
         val PURE_BLACK = booleanPreferencesKey("pure_black")
+        val SHOW_HIDDEN = booleanPreferencesKey("show_hidden")
         val ONBOARDED = booleanPreferencesKey("onboarded")
     }
 }

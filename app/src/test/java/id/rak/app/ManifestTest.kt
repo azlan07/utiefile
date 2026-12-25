@@ -25,25 +25,30 @@ class ManifestTest {
             .map { it.removePrefix("android.permission.") }
             .toSet()
 
+    private val always = setOf(
+        "MANAGE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO",
+        "POST_NOTIFICATIONS", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "REQUEST_INSTALL_PACKAGES",
+    )
+
     // The system hides permissions whose maxSdkVersion has passed, so each range has its own list.
     @Test
     @Config(sdk = [26, 29])
     fun `requests exactly these permissions on Android 8 to 10`() = assertEquals(
-        setOf("READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "MANAGE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO"),
+        always + setOf("READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"),
         requestedPermissions(),
     )
 
     @Test
     @Config(sdk = [30])
     fun `requests exactly these permissions on Android 11`() = assertEquals(
-        setOf("READ_EXTERNAL_STORAGE", "MANAGE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO"),
+        always + setOf("READ_EXTERNAL_STORAGE"),
         requestedPermissions(),
     )
 
     @Test
     @Config(sdk = [34, 36])
     fun `requests exactly these permissions on Android 14 and later`() = assertEquals(
-        setOf("MANAGE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO"),
+        always,
         requestedPermissions(),
     )
 

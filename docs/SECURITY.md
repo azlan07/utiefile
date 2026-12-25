@@ -6,7 +6,7 @@ Dokumen dengan prioritas tertinggi. Ancaman utama: file pengguna hilang, dan sej
 | Risiko | Aturan |
 |---|---|
 | File hilang saat pindah | Sumber dihapus hanya setelah salinan selesai dan ukurannya cocok |
-| File setengah jadi | Tulis ke `.nama.rakpart`; sisa `.rakpart` milik Rak dibersihkan saat aplikasi dibuka |
+| File setengah jadi | Tulis ke `<volume>/.RakTrash/parts/<uuid>.rakpart`, lalu ganti nama secara atomik; sisanya dibersihkan saat aplikasi dibuka |
 | Salah hapus | Sampah 30 hari, "Urungkan", konfirmasi untuk hapus permanen |
 | Tertimpa | Bawaan "Simpan keduanya"; file yang ditimpa masuk Sampah |
 | ZIP jahat (`../`, jalur absolut) | Jalur dinormalkan dan harus berada di dalam folder tujuan; jika tidak, entri ditolak |

@@ -7,6 +7,7 @@ import android.app.AppOpsManager
 import android.app.Application
 import android.os.Build
 import android.os.Process
+import androidx.core.content.FileProvider
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowEnvironment
@@ -18,6 +19,8 @@ object TestAccess {
     /** Robolectric starts without shared storage and with every app op allowed; a real phone does neither. */
     fun freshInstall() {
         ShadowEnvironment.addExternalDir("sdcard")
+        // Its folders are cached per process, but every test has new ones.
+        FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let { (it.get(null) as MutableMap<*, *>).clear() }
         setFiles(false)
         setAudio(false)
     }

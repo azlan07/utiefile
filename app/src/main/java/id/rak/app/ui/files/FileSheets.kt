@@ -1,0 +1,187 @@
+package id.rak.app.ui.files
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import id.rak.app.R
+import id.rak.app.core.FileKind
+import id.rak.app.core.Formatters
+import id.rak.app.data.files.FileEntry
+import id.rak.app.data.files.FolderView
+import id.rak.app.data.files.Measure
+import id.rak.app.data.files.NameError
+import id.rak.app.data.files.SortBy
+import id.rak.app.data.files.suffixOf
+import id.rak.app.ui.components.RakButton
+import id.rak.app.ui.components.RakSheet
+import id.rak.app.ui.components.UiText
+import id.rak.app.ui.components.text
+import id.rak.app.ui.theme.LocalRakColors
+import id.rak.app.ui.theme.RakShape
+import id.rak.app.ui.theme.RakType
+
+/** One line of a sheet that leads somewhere. */
+@Composable
+fun SheetAction(label: String, @DrawableRes icon: Int, onClick: () -> Unit, enabled: Boolean = true) {
+    if (!enabled) return
+    Row(
+        Modifier.fillMaxWidth().clip(RakShape.box).clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = LocalRakColors.current.inkMuted)
+        Text(label, style = RakType.rowTitle)
+    }
+}
+
+@Composable
+internal fun SortSheet(view: FolderView, onSort: (SortBy) -> Unit, onDismiss: () -> Unit) {
+    val colors = LocalRakColors.current
+    RakSheet(stringResource(R.string.sort_title), onDismiss) {
+        Column(Modifier.padding(top = 12.dp).selectableGroup()) {
+            for (sort in SortBy.entries) {
+                val active = sort == view.sort
+                Row(
+                    Modifier.fillMaxWidth().clip(RakShape.box).selectable(active, role = Role.RadioButton) { onSort(sort) }.defaultMinSize(minHeight = 56.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(sort.label), Modifier.weight(1f), style = RakType.rowTitle, color = if (active) colors.primary else colors.ink)
+                    if (active) {
+                        Text(stringResource(view.directionLabel), Modifier.padding(end = 8.dp), style = RakType.rowMeta, color = colors.inkMuted)
+                        Icon(painterResource(if (view.descending) R.drawable.ic_arrow_downward else R.drawable.ic_arrow_upward), contentDescription = null, tint = colors.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** For a new folder, a new text file and a rename. The part before the extension is ready to be typed over. */
+@Composable
+internal fun NameSheet(title: String, start: String, isDirectory: Boolean, confirm: String, error: NameError?, onChange: (String) -> Unit, onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
+    var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(start, TextRange(0, start.length - suffixOf(start, isDirectory).length)))
+    }
+    val focus = remember { FocusRequester() }
+    RakSheet(title, onDismiss) {
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        OutlinedTextField(
+            value, { value = it; onChange(it.text) },
+            Modifier.fillMaxWidth().padding(top = 16.dp).focusRequester(focus).testTag("name-field"),
+            label = { Text(stringResource(R.string.name_label)) },
+            isError = error != null,
+            supportingText = error?.let { { Text(it.message().text()) } },
+            singleLine = true, shape = RakShape.box, textStyle = RakType.body,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions { onSubmit(value.text) },
+        )
+        RakButton(confirm, { onSubmit(value.text) }, Modifier.fillMaxWidth().padding(top = 16.dp).imePadding())
+    }
+}
+
+@Composable
+internal fun InfoSheet(entries: List<FileEntry>, measure: suspend (List<FileEntry>) -> Measure, onDismiss: () -> Unit) {
+    val single = entries.singleOrNull()
+    val total by produceState<Measure?>(null, entries) { value = measure(entries) }
+    RakSheet(single?.name ?: countOf(entries).text(), onDismiss) {
+        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (single != null) InfoLine(R.string.info_type, single.typeName())
+            InfoLine(R.string.info_size, total?.let { Formatters.size(it.bytes) } ?: stringResource(R.string.info_counting))
+            if (entries.any { it.isDirectory }) {
+                InfoLine(R.string.info_contents, total?.let { stringResource(R.string.count_files, it.files) } ?: stringResource(R.string.info_counting))
+            }
+            if (single != null) {
+                InfoLine(R.string.info_modified, Formatters.dateTime(single.modifiedAt))
+                InfoLine(R.string.info_location, single.path.substringBeforeLast('/'))
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoLine(label: Int, value: String) = Column(Modifier.semantics(mergeDescendants = true) { }) {
+    Text(stringResource(label), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted)
+    Text(value, style = RakType.body)
+}
+
+@Composable
+private fun FileEntry.typeName(): String {
+    if (isDirectory) return stringResource(R.string.info_type_folder)
+    val kindName = stringResource(kind.label)
+    return if (extension.isEmpty()) kindName else UiText(R.string.info_type_file, kindName, extension.uppercase()).text()
+}
+
+internal val FileKind.label get() = when (this) {
+    FileKind.Photo -> R.string.kind_photo
+    FileKind.Video -> R.string.kind_video
+    FileKind.App -> R.string.kind_app
+    FileKind.Audio -> R.string.kind_audio
+    FileKind.Other -> R.string.kind_other
+    FileKind.Document -> R.string.kind_document
+}
+
+/** Draws whichever sheet the actions ask for. */
+@Composable
+fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, measure: suspend (List<FileEntry>) -> Measure) {
+    val dismiss = actions::hideSheet
+    @Composable
+    fun NameOf(title: Int, start: String, confirm: Int, isDirectory: Boolean) =
+        NameSheet(stringResource(title), start, isDirectory, stringResource(confirm), state.nameError, actions::nameChanged, actions::submitName, dismiss)
+    when (val sheet = state.sheet) {
+        is FileSheet.Create -> RakSheet(stringResource(R.string.action_make), dismiss) {
+            Column(Modifier.padding(top = 8.dp)) {
+                SheetAction(stringResource(R.string.create_folder), R.drawable.ic_create_new_folder, { actions.show(FileSheet.NewFolder(sheet.dir)) })
+                SheetAction(stringResource(R.string.create_text), R.drawable.ic_note_add, { actions.show(FileSheet.NewTextFile(sheet.dir)) })
+            }
+        }
+        is FileSheet.NewFolder -> NameOf(R.string.create_folder, "", R.string.action_make, isDirectory = true)
+        is FileSheet.NewTextFile -> NameOf(R.string.create_text, "", R.string.action_make, isDirectory = false)
+        is FileSheet.Rename -> NameOf(R.string.action_rename, sheet.entry.name, R.string.action_save, sheet.entry.isDirectory)
+        is FileSheet.More -> RakSheet(countOf(sheet.entries).text(), dismiss) {
+            Column(Modifier.padding(top = 8.dp)) {
+                val single = sheet.entries.singleOrNull()
+                SheetAction(stringResource(R.string.action_rename), R.drawable.ic_edit, { single?.let { actions.show(FileSheet.Rename(it)) } }, enabled = single != null)
+                SheetAction(stringResource(R.string.action_info), R.drawable.ic_info, { actions.show(FileSheet.Info(sheet.entries)) })
+            }
+        }
+        is FileSheet.Info -> InfoSheet(sheet.entries, measure, dismiss)
+        null -> {}
+    }
+}
+

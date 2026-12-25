@@ -29,6 +29,7 @@ class ContrastTest {
                 put("primary on surface", c.primary to c.surface)
                 put("onPrimary on primary", c.onPrimary to c.primary)
                 put("ground on ink", c.ground to c.ink)
+                put("accentOnInk on ink", c.accentOnInk to c.ink)
                 for ((kind, spine) in c.spines) put("spine $kind", spine.on to spine.fill)
             }
             pairs.filterValues { (a, b) -> ratio(a, b) < 4.5f }.map { "$name: ${it.key} = ${ratio(it.value.first, it.value.second)}" }

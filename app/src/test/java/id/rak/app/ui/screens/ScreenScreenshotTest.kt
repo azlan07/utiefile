@@ -4,16 +4,45 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import id.rak.app.R
+import id.rak.app.data.db.TrashEntity
+import id.rak.app.data.files.Conflict
+import id.rak.app.data.files.FileEntry
+import id.rak.app.data.files.FolderView
+import id.rak.app.data.files.Operation
+import id.rak.app.data.files.OperationKind
+import id.rak.app.data.files.OperationSpec
+import id.rak.app.data.files.Phase
+import id.rak.app.data.files.Progress
+import id.rak.app.data.files.SortBy
+import id.rak.app.data.files.Summary
+import id.rak.app.data.files.TransferError
 import id.rak.app.data.prefs.Settings
 import id.rak.app.data.storage.Space
+import id.rak.app.data.storage.Volume
+import id.rak.app.ui.components.ActionBar
+import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.Dock
 import id.rak.app.ui.components.DockTab
-import id.rak.app.ui.files.FilesScreen
+import id.rak.app.ui.components.MessageBar
+import id.rak.app.ui.components.PasteBar
+import id.rak.app.ui.files.FilesAccessScreen
+import id.rak.app.ui.files.FilesUiState
+import id.rak.app.ui.files.FolderActions
+import id.rak.app.ui.files.FolderContent
+import id.rak.app.ui.files.FolderScreen
+import id.rak.app.ui.files.OperationContent
+import id.rak.app.ui.files.TrashScreen
+import id.rak.app.ui.files.crumbsOf
+import id.rak.app.ui.home.Card
+import id.rak.app.ui.home.HomeActions
 import id.rak.app.ui.home.HomeContent
 import id.rak.app.ui.home.HomeUiState
 import id.rak.app.ui.music.MusicScreen
@@ -39,13 +68,13 @@ class ScreenScreenshotTest(private val look: String) {
 
     private val space = Space(total = 128_000_000_000, free = 43_800_000_000)
 
-    private fun capture(name: String, tab: DockTab? = null, screen: @Composable () -> Unit) {
+    private fun capture(name: String, tab: DockTab? = null, bar: (@Composable () -> Unit)? = null, screen: @Composable () -> Unit) {
         if (look == "font200") RuntimeEnvironment.setFontScale(2f)
         compose.setContent {
             RakTheme(if (look == "dark") ThemeMode.Dark else ThemeMode.Light) {
                 Column(Modifier.fillMaxSize().background(LocalRakColors.current.ground)) {
                     Box(Modifier.weight(1f)) { screen() }
-                    if (tab != null) Dock(tab, {}, player = null)
+                    if (tab != null) Dock(tab, {}, player = null, instead = bar)
                 }
             }
         }
@@ -56,13 +85,88 @@ class ScreenScreenshotTest(private val look: String) {
 
     @Test fun permissionBlocked() = capture("permission_blocked") { PermissionScreen(blocked = true, {}, {}) }
 
-    @Test fun home() = capture("home", DockTab.Home) { HomeContent(HomeUiState.Ready(space), {}) }
+    @Test fun home() = capture("home", DockTab.Home) { HomeContent(HomeUiState(space, listOf(Card(Volume("/storage/1", true, ""), Space(64_000_000_000, 32_600_000_000))), 600_000_000), HomeActions(openFolder = {})) }
 
-    @Test fun homeUnreadable() = capture("home_unreadable", DockTab.Home) { HomeContent(HomeUiState.Unreadable, {}) }
+    @Test fun homeUnreadable() = capture("home_unreadable", DockTab.Home) { HomeContent(HomeUiState(null), HomeActions()) }
 
-    @Test fun filesWithoutAccess() = capture("files_no_access", DockTab.Files) { FilesScreen(hasAccess = false, blocked = false, {}) }
+    @Test fun filesWithoutAccess() = capture("files_no_access", DockTab.Files) { FilesAccessScreen(blocked = false, {}) }
 
-    @Test fun files() = capture("files", DockTab.Files) { FilesScreen(hasAccess = true, blocked = false, {}) }
+    private val now = System.currentTimeMillis()
+    private val day = 24 * 60 * 60 * 1000L
+    private val internal = Volume("/s/0", false, "")
+    private val card = Volume("/s/1", true, "")
+
+    private fun file(name: String, size: Long, daysAgo: Int) = FileEntry("/s/0/Download/$name", name, false, size, now - daysAgo * day)
+    private val entries = listOf(
+        FileEntry("/s/0/Download/Undangan", "Undangan", true, 0, now),
+        file("Brosur_Rumah.pdf", 11_200_000, 0), file("Tiket_Kereta.pdf", 412_000, 0), file("Jadwal_Januari.xlsx", 780_000, 1),
+        file("Foto_Pantai.jpg", 3_400_000, 400), file("Cadangan_Kontak.zip", 18_600_000, 401), file("Video_Ultah.mp4", 246_000_000, 402),
+        file("Rekaman suara rapat tahunan warga komplek bagian kedua (live).mp3", 13_400_000, 403), file("rak.apk", 1_500_000, 404),
+    )
+    private fun folder(content: FolderContent, view: FolderView = FolderView(), path: String = "/s/0/Download") =
+        FilesUiState(crumbsOf(path, listOf(internal, card)), listOf(internal, card), view, content = content)
+    private val picked = entries.subList(1, 4).associateBy { it.path }
+    private val folderActions = FolderActions(back = {}, childCount = { 6 })
+
+    @Test fun files() = capture("files", DockTab.Files) { FolderScreen(folder(FolderContent.Ready(entries)), emptyMap(), false, folderActions) }
+
+    @Test fun filesRoot() = capture("files_root", DockTab.Files) {
+        FolderScreen(folder(FolderContent.Ready(entries.take(1)), path = "/s/0"), emptyMap(), false, FolderActions(childCount = { 6 }))
+    }
+
+    @Test fun filesGrid() = capture("files_grid", DockTab.Files) {
+        FolderScreen(folder(FolderContent.Ready(entries), FolderView(SortBy.Size, true, grid = true)), picked, false, folderActions)
+    }
+
+    @Test fun filesEmpty() = capture("files_empty", DockTab.Files) { FolderScreen(folder(FolderContent.Ready(emptyList())), emptyMap(), false, folderActions) }
+
+    @Test fun filesKeptByAndroid() = capture("files_android", DockTab.Files) {
+        FolderScreen(folder(FolderContent.KeptByAndroid, path = "/s/0/Android/data"), emptyMap(), false, folderActions)
+    }
+
+    @Test fun filesSelected() = capture("files_selected", DockTab.Files, {
+        ActionBar(
+            listOf(
+                BarAction("Salin", R.drawable.ic_content_copy) {}, BarAction("Pindah", R.drawable.ic_keyboard_tab) {}, BarAction("Bagikan", R.drawable.ic_share) {},
+                BarAction("Hapus", R.drawable.ic_delete) {}, BarAction("Lainnya", R.drawable.ic_more_vert) {},
+            ),
+        )
+    }) { FolderScreen(folder(FolderContent.Ready(entries)), picked, false, folderActions) }
+
+    @Test fun filesPaste() = capture("files_paste", DockTab.Files, { PasteBar("3 file", "Buka folder tujuannya", "Salin ke sini", {}, {}) }) {
+        Column {
+            Box(Modifier.weight(1f)) { FolderScreen(folder(FolderContent.Ready(entries)), emptyMap(), true, folderActions) }
+            MessageBar("Memindahkan 12 file ke Kartu SD", onClick = {}, onClose = {})
+            MessageBar("3 file dipindah ke Sampah", action = "Urungkan")
+        }
+    }
+
+    @Test fun trash() = capture("trash") {
+        val rows = listOf("Brosur_Rumah.pdf" to 0, "Video_Ultah.mp4" to 12, "lama.zip" to 30).map { (name, days) ->
+            TrashEntity(name, "/s/0/Download/$name", "/s/0", 200_000_000, false, now - days * day)
+        }
+        TrashScreen(rows, {}, {}, {}, now)
+    }
+
+    @Test fun trashEmpty() = capture("trash_empty") { TrashScreen(emptyList(), {}, {}, {}, now) }
+
+    private val spec = OperationSpec(OperationKind.Copy, 3, "/s/0/Dokumen", "Dokumen")
+    private val progress = Progress(7_700_000, 12_400_000, 1, 3, "Tiket_Kereta.pdf")
+
+    private fun operation(name: String, phase: Phase) = capture(name) {
+        Column(Modifier.background(LocalRakColors.current.surface).padding(24.dp)) { OperationContent(Operation(1, spec, phase), { _, _ -> }, {}, {}) }
+    }
+
+    @Test fun operationRunning() = operation("operation_running", Phase.Running(progress, 2))
+
+    @Test fun operationConflict() = operation(
+        "operation_conflict",
+        Phase.NeedsAnswer(Conflict(entries[2].copy(modifiedAt = 1_000_000_000_000), entries[2].copy(path = "/s/0/Dokumen/Tiket_Kereta.pdf", size = 398_000, modifiedAt = 1_100_000_000_000)), progress),
+    )
+
+    @Test fun operationNoSpace() = operation("operation_no_space", Phase.Failed(TransferError.NoSpace(2_300_000_000)))
+
+    @Test fun operationPartly() = operation("operation_partly", Phase.Done(Summary(9, 0, List(7) { "File ke-$it.jpg" })))
 
     @Test fun musicWithoutAccess() = capture("music_no_access", DockTab.Music) { MusicScreen(hasAccess = false, blocked = false, {}) }
 

@@ -32,7 +32,7 @@
 **Tests:** ViewModel dan gambar layar.
 
 ## P2-T03 FileOperator
-**Files:** `data/files/{FileOperator,ConflictPolicy}.kt`
+**Files:** `data/files/{FileOperator,Disk,Names}.kt`
 
 **Spec**
 1. **Uji dulu.** Alur Salin TECH-SPEC §5, status PRD §7.3, aturan SECURITY §1 dan §2.
@@ -59,7 +59,7 @@
 **Files:** `data/files/TrashRepository.kt`, `ui/files/TrashScreen.kt`
 
 **Spec**
-1. Invarian DATABASE 4 dan 5, urungkan, pulihkan, kosongkan, pembersihan harian lewat WorkManager.
+1. Invarian DATABASE 4 dan 5, urungkan, pulihkan, kosongkan, pembersihan harian lewat `JobScheduler`.
 
 **Acceptance**
 - [ ] AC-05-1 sampai AC-05-3 terpenuhi.

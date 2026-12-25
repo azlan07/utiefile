@@ -20,12 +20,14 @@ private const val PARTS_DIR = "parts"
 private const val PART_SUFFIX = ".rakpart"
 
 /** The few low-level steps that everything in this package is built from. Open so that tests can make them fail. */
-open class Disk(private val roots: () -> List<String>) {
+open class Disk(private val roots: () -> List<String>, private val readOnlyRoots: () -> List<String> = { emptyList() }) {
 
     fun volumes(): List<Path> = roots().map { Paths.get(it) }.filter { Files.isDirectory(it) }
 
     /** The storage root that holds [path], or null for a place Rak has no business in. */
     fun volumeOf(path: Path): Path? = roots().map { Paths.get(it) }.filter { path.startsWith(it) }.maxByOrNull { it.nameCount }
+
+    fun isReadOnly(path: Path): Boolean = readOnlyRoots().any { path.startsWith(it) }
 
     /** SECURITY §2: storage roots, Android's own folders and Rak's Trash. Shared storage ignores case, so does this. */
     fun isProtected(path: Path): Boolean {
@@ -95,6 +97,8 @@ open class Disk(private val roots: () -> List<String>) {
             }
         })
     }
+
+    fun measure(paths: List<String>): Measure = paths.map { measure(Paths.get(it)) }.let { all -> Measure(all.sumOf { it.files }, all.sumOf { it.bytes }) }
 
     /** Files and bytes below [path], skipping what cannot be read. */
     fun measure(path: Path): Measure {

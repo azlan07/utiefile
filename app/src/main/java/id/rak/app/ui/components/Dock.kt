@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -67,7 +68,30 @@ fun Dock(
     onTogglePlay: () -> Unit = {},
     onNext: () -> Unit = {},
     cover: @Composable () -> Unit = {},
+    /** Something more urgent than switching tabs, such as actions for a selection. */
+    instead: (@Composable () -> Unit)? = null,
 ) {
+    DockSurface(modifier) {
+        if (player != null) {
+            MiniPlayer(player, onOpenPlayer, onTogglePlay, onNext, cover)
+            Spacer(Modifier.height(8.dp))
+        }
+        if (instead != null) {
+            instead()
+            return@DockSurface
+        }
+        val shares = DockTab.entries.map { entry ->
+            animateFloatAsState(if (entry == tab) 2f else 1f, RakMotion.tab(), label = "tabShare")
+        }
+        FittedRow(gap = 4.dp, Modifier.selectableGroup(), share = { shares[it].value }) {
+            for (entry in DockTab.entries) Tab(entry, entry == tab) { onTab(entry) }
+        }
+    }
+}
+
+/** The raised bottom edge that carries the player, the tabs and every bar that replaces them. */
+@Composable
+fun DockSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val colors = LocalRakColors.current
     Column(
         modifier
@@ -78,18 +102,8 @@ fun Dock(
             .background(colors.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
-    ) {
-        if (player != null) {
-            MiniPlayer(player, onOpenPlayer, onTogglePlay, onNext, cover)
-            Spacer(Modifier.height(8.dp))
-        }
-        val shares = DockTab.entries.map { entry ->
-            animateFloatAsState(if (entry == tab) 2f else 1f, RakMotion.tab(), label = "tabShare")
-        }
-        FittedRow(gap = 4.dp, Modifier.selectableGroup(), share = { shares[it].value }) {
-            for (entry in DockTab.entries) Tab(entry, entry == tab) { onTab(entry) }
-        }
-    }
+        content = content,
+    )
 }
 
 @Composable

@@ -52,7 +52,15 @@ data class Conflict(val incoming: FileEntry, val existing: FileEntry)
 
 data class TransferRequest(val sources: List<String>, val targetDir: String, val move: Boolean)
 
-data class Progress(val bytes: Long, val totalBytes: Long, val files: Int, val totalFiles: Int, val current: String)
+data class Progress(val bytes: Long, val totalBytes: Long, val files: Int, val totalFiles: Int, val current: String) {
+    /** By size, or by count when nothing has to be written. */
+    val fraction: Float get() = when {
+        totalBytes > 0 -> bytes.toFloat() / totalBytes
+        totalFiles > 0 -> files.toFloat() / totalFiles
+        else -> 0f
+    }
+    val percent: Int get() = (fraction * 100).toInt()
+}
 
 /** Where something went. [from] is null for a new file, [to] is null for one that was deleted. Covers everything below a folder. */
 data class PathChange(val from: String?, val to: String?)
@@ -65,6 +73,7 @@ sealed interface TransferError {
     data object AlreadyThere : TransferError
     data class Protected(val name: String) : TransferError
     data object TargetGone : TransferError
+    data object ReadOnly : TransferError
 }
 
 sealed interface TransferOutcome {
