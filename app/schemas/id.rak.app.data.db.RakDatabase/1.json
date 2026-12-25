@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "418d453c3b42c58ab778b1f10d353b05",
+    "identityHash": "afcdae8fd39328730c1f8f603aeac744",
     "entities": [
       {
         "tableName": "song",
@@ -374,7 +374,7 @@
       },
       {
         "tableName": "queue_item",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`position` INTEGER NOT NULL, `path` TEXT NOT NULL, PRIMARY KEY(`position`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`position` INTEGER NOT NULL, `path` TEXT NOT NULL, `originalPosition` INTEGER NOT NULL, PRIMARY KEY(`position`))",
         "fields": [
           {
             "fieldPath": "position",
@@ -386,6 +386,12 @@
             "fieldPath": "path",
             "columnName": "path",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalPosition",
+            "columnName": "originalPosition",
+            "affinity": "INTEGER",
             "notNull": true
           }
         ],
@@ -399,7 +405,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '418d453c3b42c58ab778b1f10d353b05')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'afcdae8fd39328730c1f8f603aeac744')"
     ]
   }
 }

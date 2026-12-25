@@ -31,7 +31,7 @@ CREATE TABLE trash (
 );
 CREATE TABLE recent_file (path TEXT PRIMARY KEY, openedAt INTEGER NOT NULL);
 CREATE TABLE folder_view (path TEXT PRIMARY KEY, sort TEXT NOT NULL, descending INTEGER NOT NULL, grid INTEGER NOT NULL);
-CREATE TABLE queue_item (position INTEGER PRIMARY KEY, path TEXT NOT NULL);
+CREATE TABLE queue_item (position INTEGER PRIMARY KEY, path TEXT NOT NULL, originalPosition INTEGER NOT NULL); -- urutan sebelum diacak
 ```
 Tabel fase 5:
 ```sql

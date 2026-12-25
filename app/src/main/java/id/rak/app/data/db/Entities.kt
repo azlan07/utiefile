@@ -73,4 +73,9 @@ data class RecentFileEntity(@PrimaryKey val path: String, val openedAt: Long)
 data class FolderViewEntity(@PrimaryKey val path: String, val sort: String, val descending: Boolean, val grid: Boolean)
 
 @Entity(tableName = "queue_item")
-data class QueueItemEntity(@PrimaryKey val position: Int, val path: String)
+data class QueueItemEntity(
+    @PrimaryKey val position: Int,
+    val path: String,
+    /** Where it stood before shuffling. */
+    val originalPosition: Int,
+)
