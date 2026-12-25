@@ -18,6 +18,7 @@ import id.rak.app.data.files.Phase
 import id.rak.app.data.files.TransferError
 import id.rak.app.data.files.TransferRequest
 import id.rak.app.data.files.TrashRepository
+import id.rak.app.data.files.ZipTool
 import id.rak.app.data.files.checkName
 import id.rak.app.ui.components.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +36,9 @@ sealed interface FileSheet {
     data class NewFolder(val dir: String) : FileSheet
     data class NewTextFile(val dir: String) : FileSheet
     data class Rename(val entry: FileEntry) : FileSheet
-    data class More(val entries: List<FileEntry>) : FileSheet
+    /** [elsewhere] is true when the list is not the folder these files lie in. */
+    data class More(val entries: List<FileEntry>, val elsewhere: Boolean = false) : FileSheet
+    data class NewZip(val entries: List<FileEntry>, val start: String) : FileSheet
     data class Info(val entries: List<FileEntry>) : FileSheet
 }
 
@@ -59,6 +62,9 @@ class FileActionsViewModel(
     private val operator: FileOperator,
     private val trash: TrashRepository,
     private val operations: OperationManager,
+    private val zips: ZipTool,
+    /** "Memori internal" for a storage root, otherwise the name of the folder. */
+    private val shownName: (dir: String) -> String = { it.substringAfterLast('/') },
 ) : ViewModel() {
     private val _state = MutableStateFlow(FileActionsState())
     val state: StateFlow<FileActionsState> = _state.asStateFlow()
@@ -109,6 +115,11 @@ class FileActionsViewModel(
 
     fun submitName(name: String) {
         val sheet = _state.value.sheet ?: return
+        if (sheet is FileSheet.NewZip) {
+            val error = checkName(name)
+            if (error != null) _state.update { it.copy(nameError = error) } else compress(sheet.entries, name.trim())
+            return
+        }
         viewModelScope.launch {
             val outcome = when (sheet) {
                 is FileSheet.NewFolder -> operator.createFolder(sheet.dir, name)
@@ -125,6 +136,11 @@ class FileActionsViewModel(
         val entries = _state.value.selection.values.toList()
         if (entries.isEmpty()) return
         clearSelection()
+        delete(entries)
+    }
+
+    fun delete(entries: List<FileEntry>) {
+        if (entries.isEmpty()) return
         viewModelScope.launch {
             val outcome = trash.moveToTrash(entries.map { it.path })
             if (outcome.failed.isEmpty()) {
@@ -133,6 +149,22 @@ class FileActionsViewModel(
                 notify(UiText(R.string.trash_failed, outcome.failed.first(), outcome.failed.size), outcome.ids)
             }
         }
+    }
+
+    /** Next to the first of [entries]. Their own folder is where people look for it. */
+    private fun compress(entries: List<FileEntry>, name: String) {
+        _state.update { it.copy(sheet = null, nameError = null, selection = emptyMap()) }
+        val dir = entries.first().path.substringBeforeLast('/')
+        operations.submit(OperationSpec(OperationKind.Compress, entries.size, dir, shownName(dir))) { _, onProgress, onChange ->
+            zips.create(entries.map { it.path }, dir, if (name.endsWith(".zip", ignoreCase = true)) name else "$name.zip", onProgress, onChange)
+        }
+    }
+
+    /** Into a new folder next to the ZIP. */
+    fun extract(path: String) {
+        _state.update { it.copy(sheet = null, selection = emptyMap()) }
+        val dir = path.substringBeforeLast('/')
+        operations.submit(OperationSpec(OperationKind.Extract, 1, dir, shownName(dir))) { _, onProgress, onChange -> zips.extract(path, dir, onProgress, onChange) }
     }
 
     fun undo(notice: Notice) {

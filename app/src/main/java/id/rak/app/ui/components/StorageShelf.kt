@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import id.rak.app.core.FileKind
+import id.rak.app.core.Formatters
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakType
@@ -146,7 +147,7 @@ private fun Spine(item: ShelfItem, modifier: Modifier, leaning: Boolean, labels:
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(item.size.substringBefore(' '), color = spine.on, style = RakType.spineMeta, maxLines = 1, softWrap = false)
+            Text(Formatters.gigabytes(item.bytes), color = spine.on, style = RakType.spineMeta, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -169,3 +170,7 @@ internal fun FixedScale(content: @Composable () -> Unit) {
     val capped = remember(density) { Density(density.density, density.fontScale.coerceAtMost(1.15f)) }
     CompositionLocalProvider(LocalDensity provides capped, content = content)
 }
+
+/** A picture of a well-filled shelf, for screens that cannot know the real one. */
+internal fun sampleShelf() = listOf(FileKind.Photo to 314L, FileKind.Video to 248L, FileKind.App to 127L, FileKind.Audio to 96L, FileKind.Other to 36L, FileKind.Document to 21L)
+    .map { (kind, size) -> ShelfItem(kind, "", "", size) }

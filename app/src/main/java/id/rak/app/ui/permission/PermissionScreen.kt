@@ -19,7 +19,7 @@ import id.rak.app.R
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakTextButton
 import id.rak.app.ui.components.StorageShelf
-import id.rak.app.ui.home.sampleShelf
+import id.rak.app.ui.components.sampleShelf
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType

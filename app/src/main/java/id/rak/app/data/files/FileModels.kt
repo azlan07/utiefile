@@ -22,7 +22,10 @@ fun extensionOf(name: String): String = name.lastIndexOf('.').let { if (it <= 0)
 
 enum class SortBy { Name, Date, Size, Type }
 
-data class FolderView(val sort: SortBy = SortBy.Name, val descending: Boolean = false, val grid: Boolean = false)
+data class FolderView(val sort: SortBy = SortBy.Name, val descending: Boolean = false, val grid: Boolean = false) {
+    /** Choosing the current order turns it around. New dates and sizes start with the most interesting end. */
+    fun by(target: SortBy) = if (sort == target) copy(descending = !descending) else copy(sort = target, descending = target == SortBy.Date || target == SortBy.Size)
+}
 
 /** Folders always come first. Equal dates, sizes and types fall back to the name. */
 fun List<FileEntry>.sortedFor(view: FolderView): List<FileEntry> {

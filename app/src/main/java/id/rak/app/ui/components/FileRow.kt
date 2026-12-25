@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,11 +60,14 @@ fun FileRow(
     selected: Boolean,
     selecting: Boolean,
     onOpen: () -> Unit,
-    onSelect: () -> Unit,
-    selectLabel: String,
+    /** Null where nothing can be selected. */
+    onSelect: (() -> Unit)?,
+    selectLabel: String? = null,
     modifier: Modifier = Modifier,
     /** Lights up for a moment, for example after "Buka lokasi file". */
     pointedOut: Boolean = false,
+    /** For lists that do not handle the long press themselves. */
+    longPress: Boolean = false,
 ) {
     val colors = LocalRakColors.current
     val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, tween(400), label = "rowGround")
@@ -72,10 +76,10 @@ fun FileRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 68.dp)
             .background(if (selected) colors.selected else ground)
-            .clickable(role = Role.Button, onClick = if (selecting) onSelect else onOpen)
+            .combinedClickable(role = Role.Button, onLongClick = onSelect.takeIf { longPress }, onLongClickLabel = selectLabel, onClick = if (selecting && onSelect != null) onSelect else onOpen)
             .semantics {
                 if (selecting) this.selected = selected
-                onLongClick(selectLabel) { onSelect(); true }
+                if (onSelect != null && !longPress) onLongClick(selectLabel) { onSelect(); true }
             }
             .padding(start = RakSpace.edge - TILE_TOUCH, end = RakSpace.edge),
         verticalAlignment = Alignment.CenterVertically,
@@ -83,7 +87,7 @@ fun FileRow(
         Box(
             Modifier
                 .clip(RakShape.box)
-                .clickable(onClick = onSelect)
+                .then(if (onSelect != null) Modifier.clickable(onClick = onSelect) else Modifier)
                 .clearAndSetSemantics { } // the row already offers "Pilih"
                 .padding(horizontal = TILE_TOUCH, vertical = 10.dp),
         ) {

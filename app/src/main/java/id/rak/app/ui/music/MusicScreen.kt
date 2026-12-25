@@ -89,6 +89,7 @@ class MusicActions(
     val openTab: (MusicTab) -> Unit = {},
     val sortBy: (SongSort) -> Unit = {},
     val colorsOf: suspend (Cover) -> PlayerColors? = { null },
+    val search: () -> Unit = {},
 )
 
 /** [current] is the path of the song that is playing. */
@@ -98,6 +99,7 @@ fun MusicScreen(state: MusicUiState?, tab: MusicTab, current: String?, actions: 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = RakSpace.edge, end = 12.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tab_music), Modifier.weight(1f).semantics { heading() }, style = RakType.displayTitle)
+            IconButton(actions.search, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search_hint)) }
             IconButton({ sorting = true }, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.music_sort)) }
         }
         SegmentRow(

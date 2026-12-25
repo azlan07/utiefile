@@ -103,6 +103,35 @@ abstract class QueueDao {
 }
 
 @Dao
+abstract class RecentDao {
+    @Query("SELECT * FROM recent_file ORDER BY openedAt DESC")
+    abstract fun observe(): Flow<List<RecentFileEntity>>
+
+    @Query("SELECT COUNT(*) FROM recent_file")
+    abstract suspend fun count(): Int
+
+    @Upsert
+    abstract suspend fun save(file: RecentFileEntity)
+
+    @Query("DELETE FROM recent_file WHERE path NOT IN (SELECT path FROM recent_file ORDER BY openedAt DESC LIMIT :keep)")
+    abstract suspend fun trim(keep: Int)
+
+    @Query("SELECT * FROM recent_file WHERE path = :path OR substr(path, 1, length(:folder)) = :folder")
+    protected abstract suspend fun under(path: String, folder: String): List<RecentFileEntity>
+
+    @Query("DELETE FROM recent_file WHERE path = :path")
+    protected abstract suspend fun forget(path: String)
+
+    @Transaction
+    open suspend fun move(from: String, to: String) {
+        for (file in under(from, "$from/")) {
+            forget(file.path)
+            save(file.copy(path = to + file.path.removePrefix(from)))
+        }
+    }
+}
+
+@Dao
 interface WaveformDao {
     @Query("SELECT * FROM waveform WHERE path = :path")
     suspend fun find(path: String): WaveformEntity?

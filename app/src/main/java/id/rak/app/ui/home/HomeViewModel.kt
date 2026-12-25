@@ -3,34 +3,68 @@ package id.rak.app.ui.home
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import id.rak.app.core.FileKind
+import id.rak.app.data.files.FileEntry
+import id.rak.app.data.files.RecentFiles
 import id.rak.app.data.files.TrashRepository
+import id.rak.app.data.storage.Cleaner
+import id.rak.app.data.storage.JunkReport
 import id.rak.app.data.storage.Space
 import id.rak.app.data.storage.StorageRepository
+import id.rak.app.data.storage.UsageRepository
 import id.rak.app.data.storage.Volume
 import id.rak.app.data.storage.Volumes
+import id.rak.app.data.storage.usageOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @Immutable
 data class Card(val volume: Volume, val space: Space)
 
-/** [space] is null when Android does not tell. */
+/** [space] is null when Android does not tell, [shelf] and [freeable] until the files were counted. */
 @Immutable
-data class HomeUiState(val space: Space?, val cards: List<Card> = emptyList(), val trashBytes: Long = 0)
+data class HomeUiState(
+    val space: Space?,
+    val cards: List<Card> = emptyList(),
+    val trashBytes: Long = 0,
+    val shelf: Map<FileKind, Long>? = null,
+    val freeable: Long? = null,
+    val recents: List<FileEntry> = emptyList(),
+)
 
-class HomeViewModel(private val storage: StorageRepository, private val volumes: Volumes, trash: TrashRepository) : ViewModel() {
+private class Known(val readable: Map<FileKind, Long>?, val junk: JunkReport?, val recents: List<FileEntry>)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModel(
+    private val storage: StorageRepository, private val volumes: Volumes, trash: TrashRepository, usage: UsageRepository, private val recents: RecentFiles, cleaner: Cleaner,
+) : ViewModel() {
     private val measured = MutableStateFlow<HomeUiState?>(null)
+    private val mayRead = MutableStateFlow(false)
+
+    /** Nothing of this can be known, or should be tried, before the files may be read. */
+    private val known = mayRead.flatMapLatest { allowed ->
+        if (allowed) combine(usage.readable, cleaner.report, recents.files, ::Known) else flowOf(Known(null, null, emptyList()))
+    }
 
     /** Null until the first numbers are in. */
-    val state: StateFlow<HomeUiState?> = combine(measured, trash.entries) { home, entries ->
-        home?.copy(trashBytes = entries.sumOf { it.sizeBytes })
+    val state: StateFlow<HomeUiState?> = combine(measured, trash.entries, known) { home, deleted, known ->
+        val trashBytes = deleted.sumOf { it.sizeBytes }
+        home?.copy(
+            trashBytes = trashBytes, recents = known.recents, freeable = known.junk?.let { it.freeable + trashBytes },
+            shelf = known.readable?.let { readable -> home.space?.let { usageOf(it.used, readable) } },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun refresh() {
+    fun refresh(filesAllowed: Boolean) {
+        mayRead.value = filesAllowed
+        recents.lookAgain()
         viewModelScope.launch {
             measured.value = HomeUiState(storage.internal(), volumes.all().filter { it.removable }.map { Card(it, storage.of(it)) })
         }

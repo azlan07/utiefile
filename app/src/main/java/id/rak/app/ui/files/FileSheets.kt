@@ -158,7 +158,7 @@ internal val FileKind.label get() = when (this) {
 
 /** Draws whichever sheet the actions ask for. */
 @Composable
-fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, measure: suspend (List<FileEntry>) -> Measure) {
+fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNotify: () -> Unit, showInFolder: (path: String) -> Unit, measure: suspend (List<FileEntry>) -> Measure) {
     val dismiss = actions::hideSheet
     @Composable
     fun NameOf(title: Int, start: String, confirm: Int, isDirectory: Boolean) =
@@ -176,10 +176,23 @@ fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, measure: 
         is FileSheet.More -> RakSheet(countOf(sheet.entries).text(), dismiss) {
             Column(Modifier.padding(top = 8.dp)) {
                 val single = sheet.entries.singleOrNull()
+                if (sheet.elsewhere && single != null) {
+                    SheetAction(stringResource(R.string.action_show_in_folder), R.drawable.ic_folder_open, { dismiss(); actions.clearSelection(); showInFolder(single.path) })
+                }
                 SheetAction(stringResource(R.string.action_rename), R.drawable.ic_edit, { single?.let { actions.show(FileSheet.Rename(it)) } }, enabled = single != null)
+                if (single?.extension == "zip") SheetAction(stringResource(R.string.zip_extract_here), R.drawable.ic_folder_zip, { askToNotify(); actions.extract(single.path) })
+                SheetAction(stringResource(R.string.zip_create), R.drawable.ic_folder_zip, {
+                    // One file gives its name, several the name of their folder.
+                    val name = single?.let { if (it.isDirectory) it.name else it.name.substringBeforeLast('.').ifEmpty { it.name } }
+                    actions.show(FileSheet.NewZip(sheet.entries, "${name ?: sheet.entries.first().path.substringBeforeLast('/').substringAfterLast('/')}.zip"))
+                })
                 SheetAction(stringResource(R.string.action_info), R.drawable.ic_info, { actions.show(FileSheet.Info(sheet.entries)) })
             }
         }
+        is FileSheet.NewZip -> NameSheet(
+            stringResource(R.string.zip_create), sheet.start, isDirectory = false, stringResource(R.string.action_make), state.nameError, actions::nameChanged,
+            onSubmit = { askToNotify(); actions.submitName(it) }, dismiss,
+        )
         is FileSheet.Info -> InfoSheet(sheet.entries, measure, dismiss)
         null -> {}
     }

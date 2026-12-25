@@ -1,5 +1,6 @@
 package id.rak.app.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,9 +37,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.rak.app.R
 import id.rak.app.core.FileKind
 import id.rak.app.core.Formatters
+import id.rak.app.data.files.FileEntry
 import id.rak.app.data.storage.Space
+import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.ShelfItem
 import id.rak.app.ui.components.StorageShelf
+import id.rak.app.ui.components.sampleShelf
 import id.rak.app.ui.components.text
 import id.rak.app.ui.files.label
 import id.rak.app.ui.theme.LocalRakColors
@@ -45,15 +50,25 @@ import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
 
-/** Null for places that cannot be opened yet. */
+/** [grantFiles] is null once the files may be read. Until then there is nothing to open. */
 @Immutable
-class HomeActions(val settings: () -> Unit = {}, val openFolder: ((path: String?) -> Unit)? = null, val openTrash: () -> Unit = {})
+class HomeActions(
+    val settings: () -> Unit = {},
+    val search: () -> Unit = {},
+    val openKind: (FileKind) -> Unit = {},
+    val openFolder: (path: String?) -> Unit = {},
+    val openTrash: () -> Unit = {},
+    val clean: () -> Unit = {},
+    val openFile: (FileEntry) -> Unit = {},
+    val grantFiles: (() -> Unit)? = null,
+)
 
 @Composable
 fun HomeScreen(viewModel: HomeViewModel, actions: HomeActions) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refresh()
+    val allowed = actions.grantFiles == null
+    LifecycleResumeEffect(viewModel, allowed) {
+        viewModel.refresh(allowed)
         onPauseOrDispose { }
     }
     HomeContent(state, actions)
@@ -65,6 +80,7 @@ internal fun HomeContent(state: HomeUiState?, actions: HomeActions) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 24.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = RakSpace.edge, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.app_name), Modifier.weight(1f), style = RakType.brand)
+            IconButton(actions.search, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search_hint)) }
             IconButton(actions.settings, Modifier.size(48.dp)) {
                 Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings_title))
             }
@@ -79,10 +95,64 @@ internal fun HomeContent(state: HomeUiState?, actions: HomeActions) {
             }
             Text(headline, Modifier.padding(top = 8.dp).semantics { heading() }, style = RakType.displayTitle)
             Text(detail, Modifier.padding(top = 2.dp), style = RakType.body, color = muted)
-            StorageShelf(sampleShelf(), Modifier.padding(top = 14.dp))
-            Text(stringResource(R.string.home_shelf_sample), Modifier.padding(top = 12.dp), style = RakType.rowMeta, color = muted)
+            when {
+                actions.grantFiles != null -> StorageShelf(sampleShelf(), Modifier.padding(top = 14.dp), labels = false)
+                // An empty board while counting for the first time: made-up sizes would be a lie, and nothing may jump.
+                else -> StorageShelf(state?.shelf.orEmpty().map { (kind, bytes) -> shelfItem(kind, bytes) }, Modifier.padding(top = 14.dp), actions.openKind)
+            }
+            when {
+                actions.grantFiles != null -> LineButton(stringResource(R.string.home_shelf_locked), R.drawable.ic_lock, actions.grantFiles)
+                else -> LineButton(
+                    state?.freeable?.takeIf { it >= WORTH_NAMING }?.let { stringResource(R.string.home_clean, Formatters.size(it)) } ?: stringResource(R.string.home_clean_unknown),
+                    R.drawable.ic_mop, actions.clean,
+                )
+            }
         }
-        actions.openFolder?.let { Places(state, it, actions.openTrash) }
+        if (actions.grantFiles == null) {
+            Places(state, actions.openFolder, actions.openTrash)
+            Recents(state?.recents.orEmpty(), actions.openFile)
+        }
+    }
+}
+
+private const val WORTH_NAMING = 1_000_000L
+
+@Composable
+private fun shelfItem(kind: FileKind, bytes: Long): ShelfItem {
+    val name = stringResource(kind.label)
+    return ShelfItem(kind, name, Formatters.size(bytes), bytes, spokenName = if (kind == FileKind.App) stringResource(R.string.home_app_spoken) else name)
+}
+
+/** One line that leads somewhere. */
+@Composable
+private fun LineButton(text: String, icon: Int, onClick: () -> Unit) {
+    val colors = LocalRakColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .clip(RakShape.action)
+            .background(colors.surfaceHigh)
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), contentDescription = null)
+        Text(text, Modifier.weight(1f).padding(horizontal = 12.dp), style = RakType.segment)
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.inkMuted)
+    }
+}
+
+@Composable
+private fun Recents(files: List<FileEntry>, onOpen: (FileEntry) -> Unit) {
+    if (files.isEmpty()) return
+    Text(
+        stringResource(R.string.home_recent),
+        Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp, bottom = 8.dp).semantics { heading() }, style = RakType.section,
+    )
+    for (file in files) key(file.path) {
+        FileRow(file, "${Formatters.size(file.size)}, ${Formatters.date(file.modifiedAt)}", selected = false, selecting = false, onOpen = { onOpen(file) }, onSelect = null)
     }
 }
 
@@ -130,14 +200,3 @@ private fun usedLabel(used: Long, total: Long): String {
     val unit = Formatters.size(total).substringAfter(' ')
     return if (label.endsWith(" $unit")) label.substringBefore(' ') else label
 }
-
-/** The design's example. Real numbers per kind arrive in phase 4. */
-@Composable
-internal fun sampleShelf() = listOf(
-    ShelfItem(FileKind.Photo, stringResource(R.string.kind_photo), "31,4 GB", 314),
-    ShelfItem(FileKind.Video, stringResource(R.string.kind_video), "24,8 GB", 248),
-    ShelfItem(FileKind.App, stringResource(R.string.kind_app), "12,7 GB", 127),
-    ShelfItem(FileKind.Audio, stringResource(R.string.kind_audio), "9,6 GB", 96),
-    ShelfItem(FileKind.Other, stringResource(R.string.kind_other), "3,6 GB", 36),
-    ShelfItem(FileKind.Document, stringResource(R.string.kind_document), "2,1 GB", 21),
-)

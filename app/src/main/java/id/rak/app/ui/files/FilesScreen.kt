@@ -109,6 +109,7 @@ class FolderActions(
     val childCount: suspend (FileEntry) -> Int? = { null },
     /** Plays every song in this folder, in the order shown or shuffled. */
     val playFolder: (shuffled: Boolean) -> Unit = {},
+    val search: (() -> Unit)? = null,
 )
 
 /** [show] is a file to scroll to and to point out once. */
@@ -136,14 +137,15 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
                     FolderContent.Unreadable -> FolderMessage(R.string.folder_unreadable_title, R.string.folder_unreadable_body)
                     FolderContent.KeptByAndroid -> FolderMessage(R.string.folder_android_title, R.string.folder_android_body)
                     is FolderContent.Ready -> when {
+                        entries.isEmpty() && state.summary != null -> FolderMessage(R.string.group_empty_title, R.string.group_empty_body)
                         entries.isEmpty() -> FolderMessage(R.string.folder_empty_title, R.string.folder_empty_body)
-                        state.view.grid -> FileGrid(entries, selection, actions, show)
-                        else -> FileList(entries, selection, actions, show, state.durations)
+                        state.view.grid -> FileGrid(entries, selection, actions, show, playable = state.summary == null)
+                        else -> FileList(entries, selection, actions, show, state.durations, playable = state.summary == null)
                     }
                 }
             }
         }
-        if (!selecting && !picking && state.content is FolderContent.Ready) {
+        if (!selecting && !picking && state.summary == null && state.content is FolderContent.Ready) {
             CreateButton(actions.create, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp))
         }
     }
@@ -159,6 +161,7 @@ private fun FolderHeader(state: FilesUiState, entries: List<FileEntry>, actions:
                 IconButton(actions.back, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
             }
             Spacer(Modifier.weight(1f).height(48.dp))
+            actions.search?.let { IconButton(it, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search_hint)) } }
             IconButton(actions.toggleGrid, Modifier.size(48.dp)) {
                 if (state.view.grid) Icon(painterResource(R.drawable.ic_view_list), stringResource(R.string.action_list))
                 else Icon(painterResource(R.drawable.ic_grid_view), stringResource(R.string.action_grid))
@@ -225,7 +228,8 @@ private fun LocationRow(state: FilesUiState, onCrumb: (String) -> Unit, onSort: 
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp).defaultMinSize(minHeight = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         val scroll = rememberScrollState()
         LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) } // the end of the path matters most
-        Row(Modifier.weight(1f).horizontalScroll(scroll).semantics { contentDescription = location }, verticalAlignment = Alignment.CenterVertically) {
+        if (state.summary != null) Text(state.summary.text(), Modifier.weight(1f).padding(horizontal = 8.dp), style = RakType.crumb, color = colors.inkMuted)
+        else Row(Modifier.weight(1f).horizontalScroll(scroll).semantics { contentDescription = location }, verticalAlignment = Alignment.CenterVertically) {
             state.crumbs.forEachIndexed { index, crumb ->
                 val last = index == state.crumbs.lastIndex
                 if (index > 0) Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, Modifier.size(20.dp), tint = colors.inkMuted)
@@ -263,9 +267,9 @@ private fun LocationRow(state: FilesUiState, onCrumb: (String) -> Unit, onSort: 
 private val listPadding = PaddingValues(bottom = 88.dp) // the last row stays reachable next to the create button
 
 @Composable
-private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, show: String?, durations: Map<String, Long>) {
+private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, show: String?, durations: Map<String, Long>, playable: Boolean) {
     val list = rememberLazyListState()
-    val songs = remember(entries) { entries.any { it.isSong } }
+    val songs = remember(entries, playable) { playable && entries.any { it.isSong } }
     val before = if (songs) 1 else 0 // the play button is a row of the list too
     val gesture = Modifier.selectGesture(entries, selection, actions, list) { at ->
         list.layoutInfo.visibleItemsInfo.firstOrNull { at.y >= it.offset && at.y < it.offset + it.size }?.let { it.index - before }?.takeIf { it >= 0 }
@@ -284,9 +288,9 @@ private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>
 }
 
 @Composable
-private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, show: String?) {
+private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, show: String?, playable: Boolean) {
     val grid = rememberLazyGridState()
-    val songs = remember(entries) { entries.any { it.isSong } }
+    val songs = remember(entries, playable) { playable && entries.any { it.isSong } }
     val before = if (songs) 1 else 0
     val gesture = Modifier.selectGesture(entries, selection, actions, grid) { at ->
         grid.layoutInfo.visibleItemsInfo.firstOrNull {
@@ -373,7 +377,7 @@ private fun FolderMessage(title: Int, body: Int) = EmptyState(stringResource(tit
 
 /** Most folders are there within a blink. Only slow ones get placeholders, everything else would flicker. */
 @Composable
-private fun LoadingRows() {
+internal fun LoadingRows() {
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(200); slow = true }
     if (!slow) return

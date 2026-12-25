@@ -81,7 +81,12 @@ internal fun ColumnScope.OperationContent(operation: Operation, onAnswer: (Confl
         }
         is Phase.Done -> {
             val failed = phase.summary.failed
-            Text(stringResource(R.string.operation_partly_body), Modifier.padding(top = 8.dp), style = RakType.body, color = muted)
+            val reason = when (operation.spec.kind) {
+                OperationKind.Extract -> R.string.operation_partly_extract
+                OperationKind.Compress -> R.string.operation_partly_compress
+                else -> R.string.operation_partly_body
+            }
+            Text(stringResource(reason), Modifier.padding(top = 8.dp), style = RakType.body, color = muted)
             Column(Modifier.padding(top = 8.dp, bottom = 24.dp)) {
                 failed.take(SHOWN_FAILURES).forEach { Text(it, style = RakType.rowTitle, maxLines = 1) }
                 if (failed.size > SHOWN_FAILURES) Text(stringResource(R.string.operation_and_more, failed.size - SHOWN_FAILURES), style = RakType.rowMeta, color = muted)

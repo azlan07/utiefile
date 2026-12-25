@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.map
 /** Remembers how each folder is sorted and shown. */
 class FolderViews(private val dao: FolderViewDao) {
 
-    fun of(path: String): Flow<FolderView> = dao.observe(path).map { row ->
-        if (row == null) FolderView()
+    fun of(path: String, default: FolderView = FolderView()): Flow<FolderView> = dao.observe(path).map { row ->
+        if (row == null) default
         else FolderView(SortBy.entries.firstOrNull { it.name == row.sort } ?: SortBy.Name, row.descending, row.grid)
     }
 

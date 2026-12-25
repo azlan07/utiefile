@@ -6,35 +6,43 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import coil3.SingletonImageLoader
 import id.rak.app.core.Permissions
 import id.rak.app.data.db.RakDatabase
 import id.rak.app.data.files.Disk
+import id.rak.app.data.files.FileCatalog
 import id.rak.app.data.files.FileOperator
 import id.rak.app.data.files.FileRepository
 import id.rak.app.data.files.FolderViews
 import id.rak.app.data.files.MediaIndex
+import id.rak.app.data.files.MediaStoreFiles
 import id.rak.app.data.files.OperationManager
 import id.rak.app.data.files.OperationService
 import id.rak.app.data.files.PathChange
+import id.rak.app.data.files.RecentFiles
 import id.rak.app.data.files.TrashCleanupJob
 import id.rak.app.data.files.TrashRepository
+import id.rak.app.data.files.ZipTool
 import id.rak.app.data.music.CoverColors
 import id.rak.app.data.music.MediaStoreAudio
 import id.rak.app.data.music.MusicRepository
 import id.rak.app.data.music.Waveforms
 import id.rak.app.data.prefs.SettingsRepository
+import id.rak.app.data.storage.ApkVersions
+import id.rak.app.data.storage.Cleaner
+import id.rak.app.data.storage.JunkScanner
 import id.rak.app.data.storage.StorageRepository
+import id.rak.app.data.storage.UsageRepository
 import id.rak.app.data.storage.Volumes
 import id.rak.app.playback.PlaybackController
 import id.rak.app.playback.QueueFiles
 import id.rak.app.playback.QueueStore
-import coil3.SingletonImageLoader
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Everything that lives as long as the process. Built by hand: the app is small enough without a DI framework. */
 class AppContainer(private val context: Context) {
@@ -56,7 +64,16 @@ class AppContainer(private val context: Context) {
     val folderViews by lazy { FolderViews(database.folderViews()) }
     val trash by lazy { TrashRepository(database.trash(), disk, ::filesChanged) }
     val operator by lazy { FileOperator(disk, trash, ::filesChanged) }
+    val zips = ZipTool(disk)
     val operations = OperationManager(scope, ::filesChanged, onStart = { OperationService.start(context) }, clock = SystemClock::elapsedRealtime)
+
+    val catalog by lazy { FileCatalog(MediaStoreFiles(context) { volumes.all().map { it.path } }, disk, scope) }
+    val recents by lazy { RecentFiles(database.recents()) }
+    val usage by lazy {
+        val store = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) { context.preferencesDataStoreFile("usage") }
+        UsageRepository(catalog.state, trash.entries, store, volumes.primaryPath)
+    }
+    val cleaner by lazy { Cleaner(catalog.state, JunkScanner(isOutdated = ApkVersions(context)::isOutdated), scope) }
 
     val music by lazy { MusicRepository(database.songs(), MediaStoreAudio(context), fileExists) }
     val waveforms by lazy { Waveforms(database.waveforms()) }
@@ -73,6 +90,8 @@ class AppContainer(private val context: Context) {
         queueFiles.onPathsChanged(changes)
         queueStore.onPathsChanged(changes)
         music.onPathsChanged(changes)
+        recents.onPathsChanged(changes)
+        catalog.onPathsChanged(changes)
         mediaIndex.update(changes)
     }
 

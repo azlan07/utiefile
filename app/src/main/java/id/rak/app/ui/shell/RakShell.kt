@@ -37,9 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,7 +52,9 @@ import androidx.navigation.navArgument
 import id.rak.app.AppContainer
 import id.rak.app.R
 import id.rak.app.core.Access
+import id.rak.app.core.FileKind
 import id.rak.app.data.files.name
+import android.provider.Settings
 import id.rak.app.ui.components.ActionBar
 import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.Dock
@@ -65,20 +65,15 @@ import id.rak.app.ui.components.UiText
 import id.rak.app.ui.components.text
 import id.rak.app.ui.files.FileActionsState
 import id.rak.app.ui.files.FileActionsViewModel
+import id.rak.app.ui.files.FileGroup
 import id.rak.app.ui.files.FileIntents
 import id.rak.app.ui.files.FileSheet
 import id.rak.app.ui.files.FileSheets
 import id.rak.app.ui.files.FilesAccessScreen
-import id.rak.app.ui.files.FilesViewModel
-import id.rak.app.ui.files.FolderActions
-import id.rak.app.ui.files.FolderContent
-import id.rak.app.ui.files.FolderScreen
 import id.rak.app.ui.files.Notice
 import id.rak.app.ui.files.OperationSheet
 import id.rak.app.ui.files.TrashScreen
 import id.rak.app.ui.files.countOf
-import id.rak.app.ui.files.crumbsOf
-import id.rak.app.ui.files.isSong
 import id.rak.app.ui.files.label
 import id.rak.app.ui.files.title
 import id.rak.app.ui.home.HomeActions
@@ -94,6 +89,7 @@ import id.rak.app.ui.music.group
 import id.rak.app.ui.permission.AccessRequester
 import id.rak.app.ui.permission.PermissionScreen
 import id.rak.app.ui.permission.rememberAccessRequester
+import id.rak.app.ui.search.SearchFilter
 import id.rak.app.ui.settings.SettingsScreen
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
@@ -136,13 +132,16 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
     var lastTab by remember { mutableStateOf(DockTab.Home) }
     val tab = tabFor(route)?.also { lastTab = it }
 
-    val actions = viewModel { FileActionsViewModel(container.operator, container.trash, container.operations) }
+    val folderName = rememberFolderNames(container)
+    val actions = viewModel { FileActionsViewModel(container.operator, container.trash, container.operations, container.zips, folderName) }
     val files by actions.state.collectAsStateWithLifecycle()
     val intents = FileIntents(LocalActivity.current ?: LocalContext.current)
     LaunchedEffect(access.files) { if (access.files) container.tidyUp() }
 
     val player = rememberPlayerHost(container, access, actions, openFile = { path -> nav.openPlace(path.substringBeforeLast('/'), show = path) })
     HandleRequests(requests, player)
+    val opener = rememberFileOpener(nav, container, player, actions, intents)
+    val askToNotify = rememberNotificationRequest()
     val music = viewModel { MusicViewModel(container.music, container.settings) }
     val musicActions = remember(player) {
         MusicActions(
@@ -151,6 +150,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             openGroup = { tab, group -> nav.navigate(Routes.group(tab, group.key)) { launchSingleTop = true } },
             songMenu = player::showMenu,
             openTab = music::open, sortBy = music::sortBy, colorsOf = container.coverColors::of,
+            search = { nav.navigate(Routes.search(SearchFilter.Music)) { launchSingleTop = true } },
         )
     }
 
@@ -168,24 +168,47 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
-                        viewModel { HomeViewModel(container.storage, container.volumes, container.trash) },
+                        viewModel { HomeViewModel(container.storage, container.volumes, container.trash, container.usage, container.recents, container.cleaner) },
                         HomeActions(
                             settings = dropUnlessResumed { nav.navigate(Routes.SETTINGS) },
-                            openFolder = if (access.files) ({ path -> nav.openPlace(path) }) else null,
+                            search = dropUnlessResumed { nav.navigate(Routes.search()) },
+                            openKind = { kind ->
+                                val group = FileGroup.of(kind)
+                                when {
+                                    group != null -> nav.navigate(Routes.list(group)) { launchSingleTop = true }
+                                    kind == FileKind.Audio -> nav.openTab(DockTab.Music, isCurrent = false)
+                                    !intents.start { Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS) } -> actions.notify(UiText(R.string.home_no_storage_settings))
+                                }
+                            },
+                            openFolder = { path -> nav.openPlace(path) },
                             openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
+                            clean = dropUnlessResumed { nav.navigate(Routes.CLEAN) },
+                            openFile = opener::open,
+                            grantFiles = if (access.files) null else requester.requestFiles,
                         ),
                     )
                 }
                 composable(Routes.FILES) {
-                    if (access.files) Folder(null, null, nav, container, actions, files, intents, player) else FilesAccessScreen(requester.filesBlocked, requester.requestFiles)
+                    if (access.files) Folder(null, null, nav, container, actions, files, opener, player) else FilesAccessScreen(requester.filesBlocked, requester.requestFiles)
                 }
                 composable(
                     Routes.FOLDER,
                     listOf(navArgument(Routes.PATH) { type = NavType.StringType }, navArgument(Routes.SHOW) { type = NavType.StringType; nullable = true; defaultValue = null }),
                 ) { folder ->
                     val path = folder.arguments?.getString(Routes.PATH)
-                    if (access.files) Folder(path, folder.arguments?.getString(Routes.SHOW), nav, container, actions, files, intents, player) else FilesAccessScreen(requester.filesBlocked, requester.requestFiles)
+                    if (access.files) Folder(path, folder.arguments?.getString(Routes.SHOW), nav, container, actions, files, opener, player) else FilesAccessScreen(requester.filesBlocked, requester.requestFiles)
                 }
+                composable(Routes.LIST, listOf(navArgument(Routes.NAME) { type = NavType.StringType })) { list ->
+                    GroupList(FileGroup.valueOf(list.arguments?.getString(Routes.NAME).orEmpty()), nav, container, actions, files, opener)
+                }
+                composable(Routes.SEARCH, listOf(navArgument(Routes.NAME) { type = NavType.StringType; defaultValue = SearchFilter.All.name })) { search ->
+                    Search(SearchFilter.valueOf(search.arguments?.getString(Routes.NAME).orEmpty()), access, nav, container, actions, files, opener, player, folderName)
+                }
+                composable(Routes.ZIP, listOf(navArgument(Routes.PATH) { type = NavType.StringType })) { zip ->
+                    Zip(zip.arguments?.getString(Routes.PATH).orEmpty(), nav, container, actions, askToNotify)
+                }
+                composable(Routes.CLEAN) { Clean(nav, container) }
+                composable(Routes.DUPLICATES) { Duplicates(nav, container, actions, opener, folderName) }
                 composable(Routes.TRASH) {
                     val entries by container.trash.entries.collectAsStateWithLifecycle(null)
                     TrashScreen(entries, onBack = dropUnlessResumed { nav.popBackStack() }, actions::restore, actions::deleteForever)
@@ -212,74 +235,42 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                 }
             }
         }
-        if (!player.sheet.open) Messages(files, actions, dockHidden = tab == null)
-        AnimatedVisibility(tab != null, enter = expandVertically(RakMotion.player()), exit = shrinkVertically(RakMotion.player())) {
+        // Screens without tabs still need the bar with "Salin", "Hapus" and so on.
+        val dockShown = tab != null || route in Routes.selectable && files.selection.isNotEmpty()
+        if (!player.sheet.open) Messages(files, actions, dockHidden = !dockShown)
+        AnimatedVisibility(dockShown, enter = expandVertically(RakMotion.player()), exit = shrinkVertically(RakMotion.player())) {
             val openFolder = if (tab == DockTab.Files) entry?.arguments?.getString(Routes.PATH) ?: container.volumes.primaryPath else null
-            player.Dock(lastTab, onTab = { nav.openTab(it, isCurrent = it == tab) }, instead = fileBar(files, actions, openFolder, container, intents))
+            player.Dock(
+                lastTab, onTab = { nav.openTab(it, isCurrent = it == tab) },
+                instead = if (route in Routes.selectable) fileBar(files, actions, openFolder, folderName, intents, askToNotify) { nav.openTab(DockTab.Files, isCurrent = false) } else null,
+            )
         }
     }
     player.Overlay()
     if (player.sheet.open) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Messages(files, actions, dockHidden = true) }
-    FileSheets(files, actions) { entries -> withContext(Dispatchers.IO) { container.disk.measure(entries.map { it.path }) } }
+    FileSheets(files, actions, askToNotify, showInFolder = { path -> nav.openPlace(path.substringBeforeLast('/'), show = path) }) { entries -> withContext(Dispatchers.IO) { container.disk.measure(entries.map { it.path }) } }
     val operation = files.operation
     if (operation != null && !files.operationHidden) OperationSheet(operation, actions::answer, actions::cancelOperation, actions::hideOperation)
 }
 
-/** [path] is null for the start of the File tab. [show] is a file to point out. */
+/**
+ * What the dock shows instead of the tabs while files are selected or on their way to another folder. [folder] is null
+ * in lists from the whole phone: files can be picked up there, but they need a real folder to land in.
+ */
 @Composable
-private fun Folder(
-    path: String?, show: String?, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState,
-    intents: FileIntents, player: PlayerHost,
-) {
-    val viewModel = viewModel {
-        val folder = path ?: container.volumes.primaryPath
-        FilesViewModel(folder, container.files, container.folderViews, container.settings, container.volumes, container.music.durationsIn(folder))
-    }
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val content = state.content
-    LaunchedEffect(content) { if (content is FolderContent.Ready) actions.keepOnly(content.entries) }
-    val back = dropUnlessResumed { nav.popBackStack() }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val songs = remember(content) { (content as? FolderContent.Ready)?.entries.orEmpty().filter { it.isSong }.map { it.path } }
-    FolderScreen(
-        state, files.selection, picking = files.clipboard != null,
-        FolderActions(
-            open = { file ->
-                when {
-                    // Not launchSingleTop: that would replace this folder, because all folders share one destination.
-                    file.isDirectory -> if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) nav.navigate(Routes.folder(file.path))
-                    file.isSong -> player.play(songs, songs.indexOf(file.path), open = true)
-                    !intents.start { intents.view(file) } -> actions.notify(
-                        if (file.extension.isEmpty()) UiText(R.string.open_no_app_unknown) else UiText(R.string.open_no_app, file.extension.uppercase()),
-                    )
-                }
-            },
-            goTo = { target -> nav.goTo(target, isRoot = target == container.volumes.primaryPath) },
-            back = if (path == null) null else back,
-            sortBy = viewModel::sortBy, toggleGrid = viewModel::toggleGrid, toggleHidden = viewModel::toggleHidden,
-            create = { actions.show(FileSheet.Create(viewModel.path)) },
-            openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
-            toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, childCount = viewModel::childCount,
-            playFolder = { shuffled -> player.play(songs, shuffled = shuffled, open = true) },
-        ),
-        show,
-    )
-}
-
-/** What the dock shows instead of the tabs while files are selected or on their way to another folder. */
-@Composable
-private fun fileBar(files: FileActionsState, actions: FileActionsViewModel, folder: String?, container: AppContainer, intents: FileIntents): (@Composable () -> Unit)? {
-    if (folder == null) return null
+private fun fileBar(
+    files: FileActionsState, actions: FileActionsViewModel, folder: String?, folderName: (String) -> String, intents: FileIntents, askToNotify: () -> Unit, openFiles: () -> Unit,
+): (@Composable () -> Unit)? {
     val selected = files.selection.values.toList()
     val clipboard = files.clipboard
-    val askToNotify = rememberNotificationRequest()
+    val pick = { move: Boolean -> actions.pick(move); if (folder == null) openFiles() }
     return when {
         selected.isNotEmpty() -> {
             {
                 ActionBar(
                     listOf(
-                        BarAction(stringResource(R.string.action_copy), R.drawable.ic_content_copy) { actions.pick(move = false) },
-                        BarAction(stringResource(R.string.action_move), R.drawable.ic_keyboard_tab) { actions.pick(move = true) },
+                        BarAction(stringResource(R.string.action_copy), R.drawable.ic_content_copy) { pick(false) },
+                        BarAction(stringResource(R.string.action_move), R.drawable.ic_keyboard_tab) { pick(true) },
                         BarAction(stringResource(R.string.action_share), R.drawable.ic_share) {
                             when {
                                 selected.any { it.isDirectory } -> actions.notify(UiText(R.string.share_no_folders))
@@ -288,19 +279,17 @@ private fun fileBar(files: FileActionsState, actions: FileActionsViewModel, fold
                             }
                         },
                         BarAction(stringResource(R.string.action_delete), R.drawable.ic_delete, actions::delete),
-                        BarAction(stringResource(R.string.action_more), R.drawable.ic_more_vert) { actions.show(FileSheet.More(selected)) },
+                        BarAction(stringResource(R.string.action_more), R.drawable.ic_more_vert) { actions.show(FileSheet.More(selected, elsewhere = folder == null)) },
                     ),
                 )
             }
         }
-        clipboard != null -> {
+        clipboard != null && folder != null -> {
             {
-                val here = remember(folder) { crumbsOf(folder, container.volumes.all()).last() }
-                val name = here.label?.text() ?: here.name
                 PasteBar(
                     countOf(clipboard.entries).text(), stringResource(R.string.paste_hint),
                     stringResource(if (clipboard.move) R.string.paste_move else R.string.paste_copy),
-                    onConfirm = { askToNotify(); actions.pasteInto(folder, name) }, onCancel = actions::dropClipboard,
+                    onConfirm = { askToNotify(); actions.pasteInto(folder, folderName(folder)) }, onCancel = actions::dropClipboard,
                 )
             }
         }
@@ -377,7 +366,7 @@ private fun NavHostController.openPlace(path: String?, show: String? = null) {
 }
 
 /** Back to a folder that is still open, otherwise forward to it. */
-private fun NavHostController.goTo(path: String, isRoot: Boolean) {
+internal fun NavHostController.goTo(path: String, isRoot: Boolean) {
     val route = if (isRoot) Routes.FILES else Routes.folder(path)
     if (!popBackStack(route, inclusive = false)) navigate(route)
 }

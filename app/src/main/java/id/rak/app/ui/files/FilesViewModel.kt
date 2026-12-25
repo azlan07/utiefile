@@ -49,6 +49,8 @@ data class FilesUiState(
     val content: FolderContent = FolderContent.Loading,
     /** Path to milliseconds, for the songs the library knows. */
     val durations: Map<String, Long> = emptyMap(),
+    /** Stands in place of the path when this is not a folder but a list from the whole phone. */
+    val summary: UiText? = null,
 ) {
     val here get() = crumbs.last()
 }
@@ -74,10 +76,7 @@ class FilesViewModel(
         start.copy(view = view, showHidden = showHidden, content = contentOf(listing, view, showHidden), durations = lengths)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), start)
 
-    fun sortBy(sort: SortBy) = change { view ->
-        // Tapping the current order turns it around. New dates and sizes start with the most interesting end.
-        if (view.sort == sort) view.copy(descending = !view.descending) else view.copy(sort = sort, descending = sort == SortBy.Date || sort == SortBy.Size)
-    }
+    fun sortBy(sort: SortBy) = change { it.by(sort) }
 
     fun toggleGrid() = change { it.copy(grid = !it.grid) }
 

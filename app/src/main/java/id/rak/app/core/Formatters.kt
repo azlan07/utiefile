@@ -22,6 +22,12 @@ object Formatters {
         return "${rounded.replace('.', ',')} ${units[unit]}"
     }
 
+    /** Only the number, always in GB: next to each other on the shelf, "210" and "31,4" would lie about their sizes. */
+    fun gigabytes(bytes: Long): String {
+        val rounded = BigDecimal(bytes).movePointLeft(9).setScale(1, RoundingMode.HALF_UP)
+        return if (bytes > 0 && rounded.signum() == 0) "<0,1" else rounded.stripTrailingZeros().toPlainString().replace('.', ',')
+    }
+
     /** "hari ini", "kemarin", "21 Des", and with the year when it is not this one. */
     fun date(millis: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String =
         date(Instant.ofEpochMilli(millis).atZone(zone), Instant.ofEpochMilli(now).atZone(zone).toLocalDate())

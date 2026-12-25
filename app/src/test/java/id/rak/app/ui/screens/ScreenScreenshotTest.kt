@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import id.rak.app.MusicSamples
 import id.rak.app.R
+import id.rak.app.core.FileKind
 import id.rak.app.data.db.TrashEntity
 import id.rak.app.data.files.Conflict
 import id.rak.app.data.files.FileEntry
@@ -26,15 +27,27 @@ import id.rak.app.data.files.Progress
 import id.rak.app.data.files.SortBy
 import id.rak.app.data.files.Summary
 import id.rak.app.data.files.TransferError
+import id.rak.app.data.files.ZipListing
+import id.rak.app.data.files.sortedFor
 import id.rak.app.data.prefs.Settings
+import id.rak.app.data.storage.JunkReport
+import id.rak.app.data.storage.Scan
 import id.rak.app.data.storage.Space
 import id.rak.app.data.storage.Volume
+import id.rak.app.ui.clean.CleanActions
+import id.rak.app.ui.clean.CleanScreen
+import id.rak.app.ui.clean.CleanUiState
+import id.rak.app.ui.clean.DuplicatesActions
+import id.rak.app.ui.clean.DuplicatesScreen
 import id.rak.app.ui.components.ActionBar
 import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.Dock
 import id.rak.app.ui.components.DockTab
 import id.rak.app.ui.components.MessageBar
 import id.rak.app.ui.components.PasteBar
+import id.rak.app.ui.components.UiText
+import id.rak.app.ui.files.Crumb
+import id.rak.app.ui.files.FileGroup
 import id.rak.app.ui.files.FilesAccessScreen
 import id.rak.app.ui.files.FilesUiState
 import id.rak.app.ui.files.FolderActions
@@ -42,7 +55,10 @@ import id.rak.app.ui.files.FolderContent
 import id.rak.app.ui.files.FolderScreen
 import id.rak.app.ui.files.OperationContent
 import id.rak.app.ui.files.TrashScreen
+import id.rak.app.ui.files.ZipActions
+import id.rak.app.ui.files.ZipScreen
 import id.rak.app.ui.files.crumbsOf
+import id.rak.app.ui.files.title
 import id.rak.app.ui.home.Card
 import id.rak.app.ui.home.HomeActions
 import id.rak.app.ui.home.HomeContent
@@ -53,7 +69,12 @@ import id.rak.app.ui.music.MusicScreen
 import id.rak.app.ui.music.MusicTab
 import id.rak.app.ui.music.MusicUiState
 import id.rak.app.ui.music.SongGroupScreen
+import id.rak.app.data.storage.usageOf
 import id.rak.app.ui.permission.PermissionScreen
+import id.rak.app.ui.search.SearchActions
+import id.rak.app.ui.search.SearchFilter
+import id.rak.app.ui.search.SearchScreen
+import id.rak.app.ui.search.SearchUiState
 import id.rak.app.ui.settings.SettingsContent
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakTheme
@@ -96,7 +117,16 @@ class ScreenScreenshotTest(private val look: String) {
 
     @Test fun permissionBlocked() = capture("permission_blocked") { PermissionScreen(blocked = true, {}, {}) }
 
-    @Test fun home() = capture("home", DockTab.Home) { HomeContent(HomeUiState(space, listOf(Card(Volume("/storage/1", true, ""), Space(64_000_000_000, 32_600_000_000))), 600_000_000), HomeActions(openFolder = {})) }
+    private val shelf = usageOf(space.used, mapOf(FileKind.Photo to 31_400_000_000, FileKind.Video to 24_800_000_000, FileKind.Audio to 9_600_000_000, FileKind.Document to 40_000_000, FileKind.Other to 3_600_000_000))
+
+    @Test fun home() = capture("home", DockTab.Home) {
+        val cards = listOf(Card(Volume("/storage/1", true, ""), Space(64_000_000_000, 32_600_000_000)))
+        HomeContent(HomeUiState(space, cards, 600_000_000, shelf, freeable = 6_400_000_000, recents = entries.subList(1, 5)), HomeActions())
+    }
+
+    @Test fun homeCounting() = capture("home_counting", DockTab.Home) { HomeContent(HomeUiState(space), HomeActions()) }
+
+    @Test fun homeWithoutAccess() = capture("home_no_access", DockTab.Home) { HomeContent(HomeUiState(space), HomeActions(grantFiles = {})) }
 
     @Test fun homeUnreadable() = capture("home_unreadable", DockTab.Home) { HomeContent(HomeUiState(null), HomeActions()) }
 
@@ -151,6 +181,49 @@ class ScreenScreenshotTest(private val look: String) {
             MessageBar("3 file dipindah ke Sampah", action = "Urungkan")
         }
     }
+
+    private fun group(group: FileGroup, files: List<FileEntry>?) = FilesUiState(
+        listOf(Crumb("group", "", UiText(group.title))), emptyList(), group.view, summary = UiText(R.string.count_and_size, UiText(R.string.count_files, 1_204), "31,4 GB"),
+        content = if (files == null) FolderContent.Loading else FolderContent.Ready(files.sortedFor(group.view)),
+    )
+
+    @Test fun groupPhotos() = capture("group_photos", DockTab.Home) {
+        FolderScreen(group(FileGroup.Photos, List(14) { file("IMG_20251$it.jpg", 3_000_000L + it, it) }), emptyMap(), false, folderActions)
+    }
+
+    @Test fun groupLarge() = capture("group_large", DockTab.Home) { FolderScreen(group(FileGroup.Large, entries.drop(5)), emptyMap(), false, folderActions) }
+
+    @Test fun groupEmpty() = capture("group_empty", DockTab.Home) { FolderScreen(group(FileGroup.Installers, emptyList()), emptyMap(), false, folderActions) }
+
+    private fun search(name: String, text: String, state: SearchUiState, filter: SearchFilter = SearchFilter.All, selection: Map<String, FileEntry> = emptyMap()) =
+        capture(name) { SearchScreen(text, filter, state, selection, null, SearchActions()) }
+
+    @Test fun searchStart() = search("search_start", "", SearchUiState())
+
+    @Test fun searchResults() = search("search", "nada", SearchUiState("nada", MusicSamples.songs + MusicSamples.songs.map { it.copy(id = it.id + 100) }, entries.take(4)))
+
+    @Test fun searchNothing() = search("search_none", "zzz", SearchUiState("zzz"), SearchFilter.Photos)
+
+    private val junk = JunkReport(
+        listOf(file("Video_Ultah.mp4", 3_100_000_000, 40)), listOf(file("rak.apk", 900_000_000, 40)),
+        listOf(List(3) { file("Foto_Pantai${if (it == 0) "" else " ($it)"}.jpg", 900_000_000, 400 - it) }, List(2) { file("Surat${if (it == 0) "" else " salinan"}.pdf", 412_000, 30 - it) }),
+    )
+
+    @Test fun clean() = capture("clean") { CleanScreen(CleanUiState(junk, Scan.Done, 37, 600_000_000), CleanActions()) }
+
+    @Test fun cleanScanning() = capture("clean_scanning") { CleanScreen(CleanUiState(JunkReport(), Scan.Running(10)), CleanActions()) }
+
+    @Test fun duplicates() = capture("duplicates") {
+        DuplicatesScreen(junk.duplicates!!, DuplicatesActions())
+    }
+
+    private val zip = ZipListing.Ready(
+        listOf(FileEntry("Foto", "Foto", true, 0, now), FileEntry("Foto/a.jpg", "a.jpg", false, 3_400_000, now), FileEntry("Brosur.pdf", "Brosur.pdf", false, 11_200_000, now - day)),
+    )
+
+    @Test fun zip() = capture("zip") { ZipScreen("Kiriman_Kantor.zip", zip, ZipActions()) }
+
+    @Test fun zipEncrypted() = capture("zip_encrypted") { ZipScreen("Rahasia.zip", ZipListing.Encrypted, ZipActions()) }
 
     @Test fun trash() = capture("trash") {
         val rows = listOf("Brosur_Rumah.pdf" to 0, "Video_Ultah.mp4" to 12, "lama.zip" to 30).map { (name, days) ->

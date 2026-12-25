@@ -1,0 +1,206 @@
+package id.rak.app.ui.shell
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import id.rak.app.AppContainer
+import id.rak.app.R
+import id.rak.app.core.Access
+import id.rak.app.data.files.Catalog
+import id.rak.app.data.files.FileEntry
+import id.rak.app.data.files.RecentFiles
+import id.rak.app.data.files.ZipListing
+import id.rak.app.data.files.name
+import id.rak.app.data.storage.Scan
+import id.rak.app.ui.clean.CleanActions
+import id.rak.app.ui.clean.CleanScreen
+import id.rak.app.ui.clean.CleanUiState
+import id.rak.app.ui.clean.DuplicatesActions
+import id.rak.app.ui.clean.DuplicatesScreen
+import id.rak.app.ui.components.UiText
+import id.rak.app.ui.files.FileActionsState
+import id.rak.app.ui.files.FileActionsViewModel
+import id.rak.app.ui.files.FileGroup
+import id.rak.app.ui.files.FileGroupViewModel
+import id.rak.app.ui.files.FileIntents
+import id.rak.app.ui.files.FileSheet
+import id.rak.app.ui.files.FilesViewModel
+import id.rak.app.ui.files.FolderActions
+import id.rak.app.ui.files.FolderContent
+import id.rak.app.ui.files.FolderScreen
+import id.rak.app.ui.files.ZipActions
+import id.rak.app.ui.files.ZipScreen
+import id.rak.app.ui.files.crumbsOf
+import id.rak.app.ui.files.isSong
+import id.rak.app.ui.files.label
+import id.rak.app.ui.search.SearchActions
+import id.rak.app.ui.search.SearchFilter
+import id.rak.app.ui.search.SearchScreen
+import id.rak.app.ui.search.SearchViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+
+/** Opens anything that can be tapped in a list of files: folders and ZIPs inside Rak, songs in the player, the rest in other apps. */
+@Stable
+internal class FileOpener(
+    private val nav: NavHostController, private val lifecycle: Lifecycle, private val scope: CoroutineScope, private val recents: RecentFiles,
+    private val player: PlayerHost, private val actions: FileActionsViewModel, private val intents: FileIntents,
+) {
+    /** [songs] become the queue when [file] is one of them. */
+    fun open(file: FileEntry, songs: List<String> = listOf(file.path)) {
+        if (file.isDirectory || file.extension == "zip") {
+            // A second tap during the transition would open it twice. Not launchSingleTop: that would replace this folder, because all folders share one destination.
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+            nav.navigate(if (file.isDirectory) Routes.folder(file.path) else Routes.zip(file.path))
+        } else if (file.isSong) {
+            player.play(songs, songs.indexOf(file.path).coerceAtLeast(0), open = true)
+        } else if (!intents.start { intents.view(file) }) {
+            actions.notify(if (file.extension.isEmpty()) UiText(R.string.open_no_app_unknown) else UiText(R.string.open_no_app, file.extension.uppercase()))
+            return
+        }
+        if (!file.isDirectory) scope.launch { recents.opened(file.path) }
+    }
+}
+
+@Composable
+internal fun rememberFileOpener(nav: NavHostController, container: AppContainer, player: PlayerHost, actions: FileActionsViewModel, intents: FileIntents): FileOpener {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    return remember(nav, lifecycle, player) { FileOpener(nav, lifecycle, container.scope, container.recents, player, actions, intents) }
+}
+
+/** What a folder is called on screen: a storage root has no name of its own. */
+@Composable
+internal fun rememberFolderNames(container: AppContainer): (String) -> String {
+    val resources = LocalResources.current
+    return remember(resources) {
+        { path -> crumbsOf(path, container.volumes.all()).last().let { crumb -> crumb.label?.let { resources.getString(it.id, *it.args.toTypedArray()) } ?: crumb.name } }
+    }
+}
+
+/** [path] is null for the start of the File tab. [show] is a file to point out. */
+@Composable
+internal fun Folder(
+    path: String?, show: String?, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState,
+    opener: FileOpener, player: PlayerHost,
+) {
+    val viewModel = viewModel {
+        val folder = path ?: container.volumes.primaryPath
+        FilesViewModel(folder, container.files, container.folderViews, container.settings, container.volumes, container.music.durationsIn(folder))
+    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val content = state.content
+    LaunchedEffect(content) { if (content is FolderContent.Ready) actions.keepOnly(content.entries) }
+    val back = dropUnlessResumed { nav.popBackStack() }
+    val songs = remember(content) { (content as? FolderContent.Ready)?.entries.orEmpty().filter { it.isSong }.map { it.path } }
+    FolderScreen(
+        state, files.selection, picking = files.clipboard != null,
+        FolderActions(
+            open = { file -> opener.open(file, songs) },
+            goTo = { target -> nav.goTo(target, isRoot = target == container.volumes.primaryPath) },
+            back = if (path == null) null else back,
+            sortBy = viewModel::sortBy, toggleGrid = viewModel::toggleGrid, toggleHidden = viewModel::toggleHidden,
+            create = { actions.show(FileSheet.Create(viewModel.path)) },
+            openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
+            toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, childCount = viewModel::childCount,
+            playFolder = { shuffled -> player.play(songs, shuffled = shuffled, open = true) },
+            search = dropUnlessResumed { nav.navigate(Routes.search()) },
+        ),
+        show,
+    )
+}
+
+@Composable
+internal fun GroupList(group: FileGroup, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState, opener: FileOpener) {
+    val viewModel = viewModel { FileGroupViewModel(group, container.catalog.state, container.cleaner.report, container.folderViews, container.settings) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val content = state.content
+    LaunchedEffect(content) { if (content is FolderContent.Ready) actions.keepOnly(content.entries) }
+    FolderScreen(
+        state, files.selection, picking = files.clipboard != null,
+        FolderActions(
+            open = { opener.open(it) }, back = dropUnlessResumed { nav.popBackStack() },
+            sortBy = viewModel::sortBy, toggleGrid = viewModel::toggleGrid, toggleHidden = viewModel::toggleHidden,
+            openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
+            toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection,
+        ),
+    )
+}
+
+@Composable
+internal fun Search(
+    start: SearchFilter, access: Access, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, files: FileActionsState, opener: FileOpener,
+    player: PlayerHost, folderName: (String) -> String,
+) {
+    // Without access the lists stay empty, but they must not look unfinished.
+    val viewModel = viewModel { SearchViewModel(if (access.files) container.catalog.state else flowOf(Catalog(emptyList())), container.music.songs, container.settings, start) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val text by viewModel.text.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    LaunchedEffect(state.files) { if (!state.searching) actions.keepOnly(state.files) }
+    SearchScreen(
+        text, filter, state, files.selection, player.currentPath,
+        SearchActions(
+            back = dropUnlessResumed { nav.popBackStack() }, type = viewModel::type, filterBy = viewModel::filterBy,
+            play = { songs, index -> player.play(songs.map { it.path }, index) }, songMenu = player::showMenu, open = { opener.open(it) },
+            toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, folderOf = { folderName(it.path.substringBeforeLast('/')) },
+        ),
+    )
+}
+
+@Composable
+internal fun Zip(path: String, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, askToNotify: () -> Unit) {
+    val listing by produceState<ZipListing?>(null, path) { value = container.zips.list(path) }
+    val back = dropUnlessResumed { nav.popBackStack() }
+    ZipScreen(
+        path.substringAfterLast('/'), listing,
+        ZipActions(back, extract = { askToNotify(); actions.extract(path); back() }, openFile = { actions.notify(UiText(R.string.zip_extract_first)) }),
+    )
+}
+
+@Composable
+internal fun Clean(nav: NavHostController, container: AppContainer) {
+    val report by container.cleaner.report.collectAsStateWithLifecycle(null)
+    val scan by container.cleaner.scan.collectAsStateWithLifecycle()
+    val trash by container.trash.entries.collectAsStateWithLifecycle(emptyList())
+    // Starts by itself the first time. Leaving for one of the lists lets it go on, leaving altogether stops it.
+    LaunchedEffect(Unit) { if (container.cleaner.scan.value == Scan.Idle) container.cleaner.start() }
+    val leave = { container.cleaner.stop(); nav.popBackStack(); Unit }
+    BackHandler(onBack = leave)
+    fun to(route: String): () -> Unit = { nav.navigate(route) { launchSingleTop = true } }
+    CleanScreen(
+        CleanUiState(report, scan, trash.size, trash.sumOf { it.sizeBytes }),
+        CleanActions(
+            back = dropUnlessResumed(block = leave), openLarge = to(Routes.list(FileGroup.Large)), openInstallers = to(Routes.list(FileGroup.Installers)),
+            openDuplicates = to(Routes.DUPLICATES), openTrash = to(Routes.TRASH), startScan = container.cleaner::start, stopScan = container.cleaner::stop,
+        ),
+    )
+}
+
+@Composable
+internal fun Duplicates(nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, opener: FileOpener, folderName: (String) -> String) {
+    val report by container.cleaner.report.collectAsStateWithLifecycle(null)
+    val scope = rememberCoroutineScope()
+    val groups = report?.duplicates ?: return
+    DuplicatesScreen(
+        groups,
+        DuplicatesActions(
+            back = dropUnlessResumed { nav.popBackStack() }, open = { opener.open(it) },
+            delete = { selected -> scope.launch { actions.delete(container.cleaner.confirmed(selected)) } },
+            lastOne = { actions.notify(UiText(R.string.duplicates_last)) }, folderOf = { folderName(it.path.substringBeforeLast('/')) },
+        ),
+    )
+}

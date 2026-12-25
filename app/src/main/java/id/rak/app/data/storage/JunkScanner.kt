@@ -22,7 +22,7 @@ class JunkScanner(private val io: CoroutineDispatcher = Dispatchers.IO, private 
 
     /** Large files and installers whose app is there already, in the same version or a newer one. */
     suspend fun quick(files: List<FileEntry>): JunkReport = withContext(io) {
-        val seen = files.filterNot { it.isTuckedAway }
+        val seen = files.filterNot { it.isDirectory || it.isTuckedAway }
         JunkReport(
             large = seen.filter { it.size > LARGE }.sortedByDescending { it.size },
             installers = seen.filter { it.kind == FileKind.App && it.extension == "apk" }.filter { ensureActive(); isOutdated(it.path) }.sortedByDescending { it.size },
@@ -37,7 +37,7 @@ class JunkScanner(private val io: CoroutineDispatcher = Dispatchers.IO, private 
         suspend fun List<List<FileEntry>>.split(limit: Long) = flatMap { group ->
             group.groupBy { file -> onRead(file); digest(file, limit) }.filterKeys { it != null }.values.filter { it.size > 1 }
         }
-        files.filter { it.size > 0 && !it.isTuckedAway }.groupBy { it.size }.values.filter { it.size > 1 }
+        files.filter { !it.isDirectory && it.size > 0 && !it.isTuckedAway }.groupBy { it.size }.values.filter { it.size > 1 }
             .split(HEAD).split(Long.MAX_VALUE)
             .map { group -> group.sortedWith(compareBy(FileEntry::modifiedAt, { it.path.length }, { it.path })) }
             .sortedByDescending { it.first().size * (it.size - 1) }

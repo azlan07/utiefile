@@ -32,8 +32,64 @@
     <string name="home_used">%1$s dari %2$s terpakai</string>
     <string name="home_unreadable">Penyimpanan tidak terbaca</string>
     <string name="home_unreadable_body">Android tidak memberi tahu ukurannya. Buka lagi Beranda untuk mencoba ulang.</string>
-    <string name="home_shelf_sample">Isi rak ini masih contoh. Pembagian aslinya dihitung mulai fase&#160;4.</string>
+    <string name="home_app_spoken">Aplikasi dan sistem</string>
+    <string name="home_shelf_locked">Beri izin file untuk melihat apa yang mengisi HP ini</string>
+    <string name="home_recent">Terakhir dibuka</string>
+    <string name="home_clean">%1$s bisa dikosongkan</string>
+    <string name="home_clean_unknown">Cari file yang bisa dihapus</string>
+    <string name="home_no_storage_settings">Setelan penyimpanan tidak bisa dibuka di HP ini.</string>
 
+    <string name="group_empty_title">Tidak ada file di sini</string>
+    <string name="group_empty_body">Begitu ada file yang cocok di HP ini, file itu langsung muncul.</string>
+    <string name="count_and_size">%1$s, %2$s</string>
+
+    <string name="search_hint">Cari file dan lagu</string>
+    <string name="search_clear">Hapus tulisan</string>
+    <string name="search_all">Semua</string>
+    <string name="search_all_songs">Lihat semua %1$d lagu</string>
+    <string name="search_start_title">Cari di seluruh HP</string>
+    <string name="search_start_body">Ketik nama file, judul lagu, artis, atau album.</string>
+    <string name="search_none_title">Tidak ada yang cocok</string>
+    <string name="search_none_body">Coba kata yang lebih pendek, atau ganti saringan ke Semua.</string>
+    <string name="search_file_in">%1$s, di %2$s</string>
+    <string name="search_folder_in">Folder di %1$s</string>
+
+    <string name="clean_title">%1$s bisa dikosongkan</string>
+    <string name="clean_checking">Sedang memeriksa</string>
+    <string name="clean_nothing">Tidak ada yang perlu dibersihkan</string>
+    <string name="clean_body">Tidak ada yang dihapus otomatis. Kamu pilih sendiri, dan yang dihapus masuk Sampah selama 30 hari.</string>
+    <string name="clean_large">File besar</string>
+    <string name="clean_large_detail">%1$d file di atas 200 MB</string>
+    <string name="clean_duplicates">Duplikat</string>
+    <string name="clean_duplicates_detail">%1$d salinan yang isinya sama persis</string>
+    <string name="clean_scanning">Membandingkan isi file</string>
+    <string name="clean_stop">Hentikan</string>
+    <string name="clean_not_scanned">Ketuk untuk mulai memeriksa</string>
+    <string name="clean_installers">Installer lama</string>
+    <string name="clean_installers_detail">%1$d APK yang aplikasinya sudah terpasang</string>
+    <string name="clean_trash_detail">%1$d item, terhapus dalam 30 hari</string>
+    <string name="clean_group_empty">Tidak ada</string>
+    <string name="duplicates_body">Isi file di tiap kelompok sama persis. Satu file dari tiap kelompok selalu tinggal.</string>
+    <string name="duplicates_group">%1$d file sama, masing-masing %2$s</string>
+    <string name="duplicates_oldest">Di %1$s, %2$s, paling lama</string>
+    <string name="duplicates_copy">Di %1$s, %2$s</string>
+    <string name="duplicates_select_all">Pilih semua salinan</string>
+    <string name="duplicates_delete">Hapus %1$d salinan, %2$s</string>
+    <string name="duplicates_last">Ini salinan terakhir, jadi harus tinggal.</string>
+    <string name="duplicates_none_title">Tidak ada duplikat</string>
+    <string name="duplicates_none_body">Semua file yang diperiksa isinya berbeda.</string>
+
+    <string name="zip_summary">%1$s, %2$s setelah diekstrak</string>
+    <string name="zip_inside">Di dalam %1$s</string>
+    <string name="zip_extract_all">Ekstrak semua</string>
+    <string name="zip_extract_here">Ekstrak di sini</string>
+    <string name="zip_create">Jadikan ZIP</string>
+    <string name="zip_empty_title">Tidak ada isinya</string>
+    <string name="zip_empty_body">Folder ini kosong di dalam ZIP.</string>
+    <string name="zip_encrypted_title">ZIP ini memakai kata sandi dan belum bisa dibuka</string>
+    <string name="zip_encrypted_body">Rak belum mendukung ZIP dengan kata sandi. File aslinya tetap utuh.</string>
+    <string name="zip_broken_title">ZIP ini tidak bisa dibaca</string>
+    <string name="zip_extract_first">Ekstrak dulu ZIP ini untuk membuka filenya.</string>
 
     <string name="channel_operations">Salin dan pindah</string>
     <string name="channel_questions">Perlu jawaban</string>
@@ -41,7 +97,7 @@
     <string name="operation_moving">Memindahkan %1$d file ke %2$s</string>
     <string name="operation_copied">%1$d file disalin ke %2$s</string>
     <string name="operation_moved">%1$d file dipindah ke %2$s</string>
-    <string name="operation_extracting">Mengekstrak %1$d file ke %2$s</string>
+    <string name="operation_extracting">Mengekstrak ke %2$s</string>
     <string name="operation_compressing">Membuat ZIP dari %1$d file di %2$s</string>
     <string name="operation_extracted">%1$d file diekstrak ke %2$s</string>
     <string name="operation_compressed">ZIP berisi %1$d file dibuat di %2$s</string>
@@ -58,6 +114,8 @@
     <string name="operation_failed_title">Belum bisa dilakukan</string>
     <string name="operation_partly_title">Selesai, tapi %1$d file gagal</string>
     <string name="operation_partly_body">File aslinya masih utuh di tempat semula:</string>
+    <string name="operation_partly_extract">Yang ini tidak diekstrak karena rusak atau ingin ditulis ke luar foldernya:</string>
+    <string name="operation_partly_compress">Yang ini tidak bisa dibaca dan tidak masuk ke ZIP:</string>
     <string name="operation_and_more">dan %1$d lainnya</string>
     <string name="conflict_title">%1$s sudah ada di %2$s</string>
     <string name="conflict_incoming">Yang disalin</string>
