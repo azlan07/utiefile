@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.sp
 import id.rak.app.R
 
@@ -20,7 +21,15 @@ private fun archivo(weight: Int, width: Float) = FontFamily(
     ),
 )
 
-private fun style(weight: Int, width: Float, size: Int, line: Int, tracking: Float = 0f, features: String? = null) =
+private fun style(
+    weight: Int,
+    width: Float,
+    size: Int,
+    line: Int,
+    tracking: Float = 0f,
+    features: String? = null,
+    lineBreak: LineBreak = LineBreak.Unspecified,
+) =
     TextStyle(
         fontFamily = archivo(weight, width),
         fontWeight = FontWeight(weight),
@@ -28,17 +37,18 @@ private fun style(weight: Int, width: Float, size: Int, line: Int, tracking: Flo
         lineHeight = line.sp,
         letterSpacing = tracking.sp,
         fontFeatureSettings = features,
+        lineBreak = lineBreak,
     )
 
 object RakType {
     val brand = style(750, 118f, 22, 28, -0.3f)
-    val displayTitle = style(700, 112f, 30, 36, -0.4f)
-    val playerTitle = style(700, 112f, 28, 34, -0.4f)
-    val sheetTitle = style(700, 110f, 22, 28)
+    val displayTitle = style(700, 112f, 30, 36, -0.4f, lineBreak = LineBreak.Heading)
+    val playerTitle = style(700, 112f, 28, 34, -0.4f, lineBreak = LineBreak.Heading)
+    val sheetTitle = style(700, 110f, 22, 28, lineBreak = LineBreak.Heading)
     val section = style(700, 106f, 17, 24)
     val rowTitle = style(600, 100f, 16, 22)
-    val body = style(400, 100f, 16, 24)
-    val rowMeta = style(400, 100f, 14, 20, features = "tnum")
+    val body = style(400, 100f, 16, 24, lineBreak = LineBreak.Paragraph)
+    val rowMeta = style(400, 100f, 14, 20, features = "tnum", lineBreak = LineBreak.Paragraph)
     val button = style(650, 100f, 16, 22)
     val segment = style(600, 92f, 15, 20)
     val spine = style(700, 78f, 17, 20)
