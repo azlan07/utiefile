@@ -2,15 +2,11 @@ package id.rak.app.data.music
 
 import android.content.ContentUris
 import android.content.Context
-import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.MediaStore.Audio.Media
-import kotlinx.coroutines.channels.awaitClose
+import id.rak.app.data.files.changesOf
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 
 /** One audio file as Android's media index knows it. */
 data class AudioFile(
@@ -48,13 +44,7 @@ class MediaStoreAudio(private val context: Context) : AudioSource {
         null
     }
 
-    override val changes: Flow<Unit> = callbackFlow {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) { trySend(Unit) }
-        }
-        context.contentResolver.registerContentObserver(COLLECTION, true, observer)
-        awaitClose { context.contentResolver.unregisterContentObserver(observer) }
-    }
+    override val changes: Flow<Unit> = context.contentResolver.changesOf(COLLECTION)
 
     /** The index writes this word for a missing tag. */
     private fun String?.known() = this?.trim()?.takeUnless { it.isEmpty() || it == "<unknown>" }

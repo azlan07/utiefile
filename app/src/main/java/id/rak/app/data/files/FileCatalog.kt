@@ -1,5 +1,6 @@
 package id.rak.app.data.files
 
+import id.rak.app.core.signalsIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineStart
 import java.io.File
 import java.io.IOException
 
@@ -26,7 +28,7 @@ interface FileIndex {
     /** Null when it cannot be read. */
     fun read(): List<FileEntry>?
 
-    /** Emits whenever something in the index changed. */
+    /** Emits whenever something in the index changed. Listens from the moment it is collected. */
     val changes: Flow<Unit>
 }
 
@@ -61,8 +63,10 @@ class FileCatalog(
 
     private fun load(): Flow<Catalog> = channelFlow {
         val events = Channel<Event>(Channel.UNLIMITED)
-        launch { ownChanges.collect { changes -> events.send(Event.Changed(changes.flatMap { listOfNotNull(it.from, it.to) }.distinct())) } }
-        launch { index.changes.debounce(quietMillis).collect { events.send(Event.Index) } }
+        // Both listen before anything is read, so nothing that happens meanwhile is missed.
+        launch(start = CoroutineStart.UNDISPATCHED) { ownChanges.collect { changes -> events.send(Event.Changed(changes.flatMap { listOfNotNull(it.from, it.to) }.distinct())) } }
+        val indexed = index.changes.signalsIn(this)
+        launch { indexed.debounce(quietMillis).collect { events.send(Event.Index) } }
 
         var known = index.read().orEmpty()
         if (known.isNotEmpty()) send(Catalog(known))

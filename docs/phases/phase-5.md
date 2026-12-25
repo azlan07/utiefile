@@ -13,8 +13,8 @@
 2. Host yang boleh, header per permintaan, pengalihan, dan `http://` sesuai SECURITY §5.
 
 **Acceptance**
-- [ ] Uji TESTING §2 nomor 13 dan 15 lolos.
-- [ ] Daftar izin di `ManifestTest` hanya bertambah `INTERNET` dan `ACCESS_NETWORK_STATE`.
+- [x] Uji TESTING §2 nomor 13 dan 15 lolos.
+- [x] Daftar izin di `ManifestTest` hanya bertambah `INTERNET` dan `ACCESS_NETWORK_STATE`.
 
 **Tests:** Unit dengan server HTTP palsu.
 
@@ -27,8 +27,8 @@
 3. FR-18 masuk, token, dan putuskan.
 
 **Acceptance**
-- [ ] AC-18-4 dan AC-18-5 terpenuhi.
-- [ ] Pemilik berhasil masuk di HP dan masih masuk setelah 8 hari.
+- [x] AC-18-4 dan AC-18-5 terpenuhi.
+- [ ] Pemilik berhasil masuk di HP dan masih masuk setelah 8 hari. Belum diuji di perangkat.
 
 **Tests:** Unit dengan klien palsu; masuk nyata hanya di HP.
 
@@ -39,7 +39,7 @@
 1. Sumber file kedua untuk `FilesScreen`, cache `cloud_entry`, unggah yang bisa dilanjutkan, putar audio lewat ExoPlayer.
 
 **Acceptance**
-- [ ] AC-18-1, AC-18-2, dan AC-18-3 terpenuhi.
+- [x] AC-18-1, AC-18-2, dan AC-18-3 terpenuhi.
 
 **Tests:** Server palsu yang memutus sambungan di tengah.
 
@@ -50,8 +50,8 @@
 1. PRD §7.5 dan §7.6, halaman setelan FR-20.
 
 **Acceptance**
-- [ ] AC-20-1 sampai AC-20-5 terpenuhi.
-- [ ] Uji TESTING §2 nomor 14 lolos.
+- [x] AC-20-1 sampai AC-20-5 terpenuhi.
+- [x] Uji TESTING §2 nomor 14 lolos.
 
 **Tests:** Unit dengan server palsu dan jam palsu; gambar layar untuk tiap sebab gagal.
 
@@ -62,12 +62,12 @@
 1. Garis waktu per bulan, album, lihat layar penuh, unduh, unggah dari layar File.
 
 **Acceptance**
-- [ ] AC-19-1 sampai AC-19-4 terpenuhi.
-- [ ] Uji TESTING §2 nomor 16 lolos.
+- [x] AC-19-1 sampai AC-19-4 terpenuhi.
+- [x] Uji TESTING §2 nomor 16 lolos.
 
 **Tests:** Server palsu versi 2.7 dan 4.0, gambar layar.
 
 ## Daftar cek keluar fase 5
-- [ ] Semua Acceptance terpenuhi dan perintah `AGENTS.md` §4 lolos.
-- [ ] Daftar cek `docs/SECURITY.md` §4 dan aturan §5 sudah dicek.
-- [ ] APK fase ini (`assemblePreview`) dikirim ke pemilik.
+- [ ] Semua Acceptance terpenuhi (kurang: masuk Google di HP, P5-T02). Perintah `AGENTS.md` §4 lolos.
+- [x] Daftar cek `docs/SECURITY.md` §4 dan aturan §5 sudah dicek.
+- [x] APK fase ini (`assemblePreview`) dikirim ke pemilik.

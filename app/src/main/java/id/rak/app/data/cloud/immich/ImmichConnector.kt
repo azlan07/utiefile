@@ -10,6 +10,7 @@ import id.rak.app.data.cloud.parse
 import id.rak.app.data.prefs.CloudSettings
 import id.rak.app.data.prefs.ImmichSettings
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import java.net.ProtocolException
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.CancellationException
@@ -88,6 +89,8 @@ class ImmichConnector(
     private var miss: Miss? = null
     private var version: ImmichVersion? = null
     private var wake = false
+    /** Only what the latest look finds out is told. */
+    private val looks = AtomicInteger()
     private val _link = MutableStateFlow<ImmichLink>(ImmichLink.Idle)
     val link: StateFlow<ImmichLink> = _link.asStateFlow()
 
@@ -108,25 +111,28 @@ class ImmichConnector(
 
     /** [again] when the owner asks for it: nothing that was found out before counts. [wake] is a tap on "Sambungkan": Tailscale is asked even if Rak may not do so by itself. */
     suspend fun connect(again: Boolean = false, wake: Boolean = false): ImmichLink {
+        val look = looks.incrementAndGet()
         if (again || wake) lock.withLock { spot = null; miss = null; this.wake = wake }
-        try {
+        val found = try {
             val spot = locate()
             val version = check()
             this.version = version
-            _link.value = ImmichLink.Connected(spot.viaTailscale, spot.millis, version)
+            ImmichLink.Connected(spot.viaTailscale, spot.millis, version)
         } catch (failure: ImmichFailure) {
-            _link.value = ImmichLink.Failed(failure.trouble)
+            ImmichLink.Failed(failure.trouble)
         } catch (_: NotSetUp) {
-            _link.value = ImmichLink.Unset
+            ImmichLink.Unset
         } catch (_: IOException) {
-            _link.value = ImmichLink.Failed(if (spot?.viaTailscale == true) ImmichTrouble.Silent else ImmichTrouble.SilentAtHome)
+            ImmichLink.Failed(if (spot?.viaTailscale == true) ImmichTrouble.Silent else ImmichTrouble.SilentAtHome)
         }
-        return _link.value
+        if (look == looks.get()) _link.value = found
+        return found
     }
 
     suspend fun version(): ImmichVersion = version ?: check().also { version = it }
 
     suspend fun forget() = lock.withLock {
+        looks.incrementAndGet()
         spot = null
         miss = null
         version = null

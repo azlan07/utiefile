@@ -114,6 +114,7 @@ private fun Running(shot: Shot, bars: Boolean, web: Call.Factory) {
             override fun onEvents(player: Player, events: Player.Events) {
                 playing = !Util.shouldShowPlayButton(player)
                 length = player.duration.coerceAtLeast(0)
+                position = player.currentPosition
             }
         }
         player.addListener(listener)

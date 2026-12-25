@@ -86,7 +86,10 @@ private val PERMISSIONS = listOf("user.read", "asset.read", "asset.view", "asset
 fun ImmichSettingsScreen(state: ImmichSettingsState?, actions: ImmichSettingsActions, start: ImmichFix? = null) {
     var leaving by rememberSaveable { mutableStateOf(false) }
     var guide by rememberSaveable { mutableStateOf(start == ImmichFix.Guide) }
-    SettingsPage(stringResource(R.string.immich_settings_title), actions.back) {
+    val scroll = rememberScrollState()
+    // The answer to "Simpan dan uji" stands at the top.
+    LaunchedEffect(state?.savedTimes) { if ((state?.savedTimes ?: 0) > 0) scroll.animateScrollTo(0) }
+    SettingsPage(stringResource(R.string.immich_settings_title), actions.back, scroll) {
         if (state == null) return@SettingsPage
         val saved = state.saved
         // What is typed belongs to what is saved: after saving or disconnecting the fields start over.
@@ -95,6 +98,8 @@ fun ImmichSettingsScreen(state: ImmichSettingsState?, actions: ImmichSettingsAct
         var key by remember(state.savedTimes) { mutableStateOf("") } // never into the state that Android writes down
         var newKey by rememberSaveable(state.savedTimes) { mutableStateOf(start == ImmichFix.Key && state.savedTimes == 0) }
         val addressFocus = remember { FocusRequester() }
+        val keyFocus = remember { FocusRequester() }
+        var typesKey by remember { mutableStateOf(false) }
         val focus = LocalFocusManager.current
 
         Status(state, actions, onFix = { trouble ->
@@ -103,21 +108,26 @@ fun ImmichSettingsScreen(state: ImmichSettingsState?, actions: ImmichSettingsAct
                 ImmichTrouble.VpnOff -> actions.wakeTailscale()
                 else -> when (trouble.fix) {
                     ImmichFix.Address -> addressFocus.requestFocus()
-                    ImmichFix.Key -> newKey = true
+                    ImmichFix.Key -> { newKey = true; typesKey = true }
                     ImmichFix.Guide -> guide = true
                     null -> actions.test()
                 }
             }
         })
         var arrived by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(Unit) { if (!arrived && start == ImmichFix.Address) addressFocus.requestFocus(); arrived = true }
+        LaunchedEffect(Unit) {
+            if (!arrived && start == ImmichFix.Address) addressFocus.requestFocus()
+            if (!arrived && start == ImmichFix.Key) typesKey = true
+            arrived = true
+        }
+        LaunchedEffect(typesKey) { if (typesKey) keyFocus.requestFocus(); typesKey = false }
 
         Section(R.string.immich_server)
         Column(Modifier.padding(horizontal = RakSpace.edge)) {
             Field(R.string.immich_address_tailscale, tailscale, { tailscale = it; actions.typed() }, state.tailscaleError, R.string.immich_address_tailscale_hint, Modifier.focusRequester(addressFocus).testTag("address-tailscale"))
             Field(R.string.immich_address_home, home, { home = it; actions.typed() }, state.homeError, R.string.immich_address_home_hint, Modifier.testTag("address-home"))
-            if (saved.hasKey && !newKey) KeptKey(state.keyEnd.orEmpty()) { newKey = true }
-            else Field(R.string.immich_key, key, { key = it; actions.typed() }, state.keyError, R.string.immich_key_hint, Modifier.testTag("api-key"), secret = true)
+            if (saved.hasKey && !newKey) KeptKey(state.keyEnd.orEmpty()) { newKey = true; typesKey = true }
+            else Field(R.string.immich_key, key, { key = it; actions.typed() }, state.keyError, R.string.immich_key_hint, Modifier.focusRequester(keyFocus).testTag("api-key"), secret = true)
             RakTextButton(stringResource(R.string.immich_key_guide), { guide = true })
             if (!saved.isComplete || newKey || tailscale != saved.tailscale.orEmpty() || home != saved.home.orEmpty()) {
                 RakButton(stringResource(R.string.immich_save), { focus.clearFocus(); actions.save(tailscale, home, key) }, Modifier.fillMaxWidth().padding(top = 8.dp))

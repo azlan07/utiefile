@@ -90,6 +90,19 @@ class ImmichConnectorTest {
         assertEquals(true, (connector.link.value as ImmichLink.Connected).viaTailscale)
     }
 
+    @Test
+    fun `what an earlier look finds out late does not count any more`() = runTest {
+        answers[far] = pong
+        val connector = connector()
+        check = { delay(3_000); throw ImmichFailure(ImmichTrouble.KeyRefused) }
+        backgroundScope.launch { connector.connect() }
+        advanceTimeBy(1_000)
+        check = { ImmichVersion(4, 0, 1) }
+        connector.connect(again = true)
+        advanceTimeBy(5_000)
+        assertTrue("${connector.link.value}", connector.link.value is ImmichLink.Connected)
+    }
+
     @Test // AC-20-2
     fun `a sleeping Tailscale is woken and asked again until it answers`() = runTest {
         networks.become(wifi = false)

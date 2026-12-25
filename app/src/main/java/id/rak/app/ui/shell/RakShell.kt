@@ -54,8 +54,15 @@ import id.rak.app.AppContainer
 import id.rak.app.R
 import id.rak.app.core.Access
 import id.rak.app.core.FileKind
+import id.rak.app.data.cloud.drive.DRIVE_ROOT
+import id.rak.app.data.cloud.drive.driveId
+import id.rak.app.data.cloud.drive.drivePath
+import id.rak.app.data.cloud.drive.isInDrive
 import id.rak.app.data.db.SongEntity
+import id.rak.app.data.files.Measure
+import id.rak.app.data.files.Phase
 import id.rak.app.data.files.name
+import id.rak.app.data.files.textId
 import id.rak.app.ui.components.ActionBar
 import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.Dock
@@ -64,6 +71,7 @@ import id.rak.app.ui.components.MessageBar
 import id.rak.app.ui.components.PasteBar
 import id.rak.app.ui.components.UiText
 import id.rak.app.ui.components.text
+import id.rak.app.ui.files.Destination
 import id.rak.app.ui.files.FileActionsState
 import id.rak.app.ui.files.FileActionsViewModel
 import id.rak.app.ui.files.FileGroup
@@ -98,21 +106,15 @@ import id.rak.app.ui.permission.AccessRequester
 import id.rak.app.ui.permission.PermissionScreen
 import id.rak.app.ui.permission.rememberAccessRequester
 import id.rak.app.ui.search.SearchFilter
-import id.rak.app.ui.settings.SettingsScreen
 import id.rak.app.ui.settings.ImmichFix
 import id.rak.app.ui.settings.Services
-import id.rak.app.data.cloud.drive.DRIVE_ROOT
-import id.rak.app.data.cloud.drive.driveId
-import id.rak.app.data.cloud.drive.drivePath
-import id.rak.app.data.cloud.drive.isInDrive
-import id.rak.app.data.files.Measure
-import id.rak.app.ui.files.Destination
-import kotlinx.coroutines.flow.combine
+import id.rak.app.ui.settings.SettingsScreen
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -428,7 +430,8 @@ private fun Messages(files: FileActionsState, actions: FileActionsViewModel, doc
     Column(insets) {
         AnimatedVisibility(background != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             if (background != null) MessageBar(
-                background.spec.title().text(), onClick = actions::revealOperation, onClose = actions::cancelOperation,
+                background.spec.title().text(), detail = (background.phase as? Phase.Running)?.progress?.hold?.let { stringResource(it.textId) },
+                onClick = actions::revealOperation, onClose = actions::cancelOperation,
                 closeLabel = stringResource(R.string.action_cancel_operation),
             )
         }

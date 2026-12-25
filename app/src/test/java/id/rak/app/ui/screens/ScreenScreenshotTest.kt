@@ -166,6 +166,7 @@ class ScreenScreenshotTest(private val look: String) {
         Column {
             Box(Modifier.weight(1f)) { FolderScreen(folder(FolderContent.Ready(entries)), emptyMap(), true, folderActions) }
             MessageBar("Memindahkan 12 file ke Kartu SD", onClick = {}, onClose = {})
+            MessageBar("Mengunggah 2 item ke Immich", detail = "Menunggu Wi-Fi", onClick = {}, onClose = {})
             MessageBar("3 file dipindah ke Sampah", action = "Urungkan")
         }
     }

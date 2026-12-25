@@ -50,10 +50,14 @@ Bukti fase 4: 452 uji lolos, lint tanpa error. APK `preview` dicoba di emulator 
 - [x] P5-T04 Sambungan Immich dan Tailscale, terhadap server palsu (2026-12-25)
 - [x] P5-T05 Pustaka Immich, terhadap server palsu versi 2.7 dan 4.0 (2026-12-25)
 
+Bukti fase 5: 633 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 dengan server Immich tiruan (2026-12-25): kunci salah ditolak dengan pesannya, kunci benar tersambung, garis waktu, foto satu layar penuh, video diputar langsung, unduh ke `Pictures/Immich`, album, dan unggahan yang menunggu Wi-Fi lalu lanjut sendiri. Belum diuji di HP asli: masuk Google (emulator itu tanpa layanan Google Play, dan Rak menjelaskannya), server Immich dan Tailscale sungguhan, dan transfer besar yang terputus.
+
 ## Fase 6: Poles dan rilis
 - [ ] P6-T01 Gerak dan aksesibilitas
 - [ ] P6-T02 Kinerja
 - [ ] P6-T03 Rilis `ASK`
 
 ## Pertanyaan untuk pemilik
-Lihat asumsi di `docs/DECISIONS.md`. Untuk P5-T02 pemilik perlu membuat proyek Google Cloud sendiri.
+Lihat asumsi di `docs/DECISIONS.md`.
+1. P5-T02: buat proyek Google Cloud mengikuti `docs/SETUP-DRIVE.md`, lalu coba masuk di HP.
+2. A-9: boleh menambah izin `ACCESS_LOCAL_NETWORK`? Tanpa itu alamat rumah Immich tidak jalan di Android 17. Alamat Tailscale tetap jalan.

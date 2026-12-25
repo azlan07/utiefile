@@ -3,9 +3,13 @@ package id.rak.app.data.music
 import androidx.room.Room
 import id.rak.app.data.db.RakDatabase
 import id.rak.app.data.files.PathChange
+import kotlin.system.measureTimeMillis
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -15,7 +19,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import kotlin.system.measureTimeMillis
 
 private const val DAY = 24 * 60 * 60 * 1000L
 
@@ -24,8 +27,9 @@ class MusicRepositoryTest {
     private val database = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), RakDatabase::class.java).build()
     private val source = object : AudioSource {
         var files: List<AudioFile>? = emptyList()
-        override val changes = MutableSharedFlow<Unit>()
-        override fun scan() = files
+        var onScan: (() -> Unit)? = null
+        override val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        override fun scan() = files.also { onScan?.invoke() }
     }
     private var now = 1_800_000_000_000
     private val onDisk = mutableSetOf<String>()
@@ -55,6 +59,19 @@ class MusicRepositoryTest {
         assertEquals(1, song.playCount)
         assertNotNull(song.likedAt)
         assertEquals("edith nada sore sisi b edith.mp3", music.find("/m/édith.mp3")!!.searchKey)
+    }
+
+    @Test
+    fun `a song that arrives during the first look is not missed`() = runBlocking {
+        source.files = listOf(file("/m/a.mp3"))
+        source.onScan = {
+            source.onScan = null
+            source.files = listOf(file("/m/a.mp3"), file("/m/baru.mp3", size = 1))
+            source.changes.tryEmit(Unit)
+        }
+        val syncing = launch(Dispatchers.Default) { music.keepInSync() }
+        withTimeout(10_000) { music.songs.first { it.size == 2 } }
+        syncing.cancel()
     }
 
     @Test // FR-10

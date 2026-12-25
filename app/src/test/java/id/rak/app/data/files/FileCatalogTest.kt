@@ -24,8 +24,9 @@ class FileCatalogTest {
     private val index = object : FileIndex {
         var rows: List<FileEntry>? = emptyList()
         var reads = 0
+        var onRead: (() -> Unit)? = null
         override val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
-        override fun read() = rows.also { reads++ }
+        override fun read() = rows.also { reads++; onRead?.invoke() }
     }
     private val scope = CoroutineScope(Dispatchers.Default)
     private lateinit var catalog: FileCatalog
@@ -103,6 +104,21 @@ class FileCatalogTest {
         index.rows = listOf(row("a.txt"), row("Download/unduhan.pdf"))
         index.changes.emit(Unit)
         expect("a.txt", "cuma di disk.txt", "Download/unduhan.pdf")
+        watching.cancel()
+    }
+
+    @Test
+    fun `what happens during the first look at the index is not missed`() = runBlocking {
+        catalog = FileCatalog(index, fixture.disk, scope, Dispatchers.Default.limitedParallelism(1), quietMillis = 50)
+        file("a.txt")
+        index.rows = listOf(row("a.txt"))
+        index.onRead = {
+            index.onRead = null
+            index.rows = listOf(row("a.txt"), row("baru saja.txt"))
+            index.changes.tryEmit(Unit)
+        }
+        val watching = launch { catalog.state.collect { } }
+        expect("a.txt", "baru saja.txt")
         watching.cancel()
     }
 }

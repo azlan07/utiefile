@@ -1,5 +1,7 @@
 package id.rak.app.ui.cloud
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -7,7 +9,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import id.rak.app.MainActivity
@@ -127,6 +131,9 @@ class ImmichFlowTest {
         compose.tap("Unggah ke Immich")
         compose.wait("Menunggu Wi-Fi")
         assertTrue(fx.immich.uploads.isEmpty())
+        compose.tap("Lanjut di latar belakang")
+        compose.waitGone(hasText("Lanjut di latar belakang"))
+        compose.wait("Menunggu Wi-Fi") // the bar above the dock says why nothing moves
         fx.networks.become(wifi = true, vpn = true)
         compose.wait("1 file diunggah ke Immich")
         assertEquals(1, fx.immich.uploads.size)
@@ -168,15 +175,20 @@ class ImmichFlowTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h560dp-xhdpi")
     fun `a refused key is replaced on the spot`() {
         connect()
         fx.immich.key = "kunci-yang-baru-0123-9z9z"
         compose.press("Uji lagi")
         compose.wait("Kunci API ditolak")
         compose.press("Ganti kunci")
+        compose.onNodeWithTag("api-key").assertIsFocused()
         type("api-key", fx.immich.key)
+        compose.onNodeWithText("Hanya lewat Wi-Fi").performScrollTo()
         compose.press("Simpan dan uji")
         compose.wait("Tersambung lewat Tailscale")
+        compose.waitForIdle()
+        compose.onNodeWithText("Sambungan Immich").assertIsDisplayed() // the page is back at its top, where the answer is
         compose.wait("••••••••9z9z")
     }
 

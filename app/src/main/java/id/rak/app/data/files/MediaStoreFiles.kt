@@ -1,5 +1,6 @@
 package id.rak.app.data.files
 
+import android.content.ContentResolver
 import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
@@ -7,10 +8,11 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.MediaStore.Files.FileColumns
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import java.io.File
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 /** Android keeps a table of all files, not only of media. Reading it takes well under a second, walking all folders many. */
 class MediaStoreFiles(private val context: Context, private val roots: () -> List<String>) : FileIndex {
@@ -36,17 +38,21 @@ class MediaStoreFiles(private val context: Context, private val roots: () -> Lis
         null
     }
 
-    override val changes: Flow<Unit> = callbackFlow {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) { trySend(Unit) }
-        }
-        context.contentResolver.registerContentObserver(COLLECTION, true, observer)
-        awaitClose { context.contentResolver.unregisterContentObserver(observer) }
-    }
+    override val changes: Flow<Unit> = context.contentResolver.changesOf(COLLECTION)
 
     private companion object {
         val COLLECTION: Uri = MediaStore.Files.getContentUri("external")
         @Suppress("DEPRECATION") // Rak has access to all files, so paths are what it works with
         val COLUMNS = arrayOf(FileColumns.DATA, FileColumns.SIZE, FileColumns.DATE_MODIFIED, FileColumns.MIME_TYPE)
     }
+}
+
+/** Listens from the moment it is collected, on the spot and not a little later. */
+internal fun ContentResolver.changesOf(collection: Uri): Flow<Unit> = flow {
+    val changed = Channel<Unit>(Channel.CONFLATED)
+    val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) { changed.trySend(Unit) }
+    }
+    registerContentObserver(collection, true, observer)
+    try { emitAll(changed) } finally { unregisterContentObserver(observer) }
 }

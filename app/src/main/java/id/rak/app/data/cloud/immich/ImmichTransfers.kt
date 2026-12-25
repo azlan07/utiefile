@@ -49,7 +49,7 @@ class ImmichTransfers(
 
     /** The originals, into Pictures/Immich. */
     suspend fun download(queue: TransferQueue, shots: List<Shot>): Long {
-        val folder = "${phone()}/Pictures/$FOLDER"
+        val folder = "${phone()}/$FOLDER"
         return queue.submit(
             IMMICH, OperationSpec(OperationKind.Download, shots.size, folder, FOLDER),
             shots.map { TransferEntity(service = IMMICH, upload = false, localPath = folder, name = "", sizeBytes = 0, modifiedAt = it.takenAt, remoteId = it.id, targetName = FOLDER) },
@@ -110,6 +110,6 @@ class ImmichTransfers(
     }
 
     private companion object {
-        const val FOLDER = "Immich"
+        const val FOLDER = "Pictures/Immich"
     }
 }

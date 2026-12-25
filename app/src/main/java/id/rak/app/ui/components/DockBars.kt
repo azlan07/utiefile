@@ -71,11 +71,12 @@ fun PasteBar(title: String, hint: String, confirm: String?, onConfirm: () -> Uni
     }
 }
 
-/** One line above the dock: a result with "Urungkan", or work that goes on in the background. */
+/** A few words above the dock: a result with "Urungkan", or work that goes on in the background, with a [detail] when it cannot. */
 @Composable
 fun MessageBar(
     text: String,
     modifier: Modifier = Modifier,
+    detail: String? = null,
     action: String? = null,
     onAction: () -> Unit = {},
     onClick: (() -> Unit)? = null,
@@ -94,10 +95,10 @@ fun MessageBar(
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text, Modifier.weight(1f).padding(vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            color = colors.ground, style = RakType.segment, maxLines = 3, overflow = TextOverflow.Ellipsis,
-        )
+        Column(Modifier.weight(1f).padding(vertical = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+            Text(text, color = colors.ground, style = RakType.segment, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (detail != null) Text(detail, color = colors.ground, style = RakType.rowMeta)
+        }
         if (action != null) {
             Box(
                 Modifier.clip(RakShape.full).clickable(role = Role.Button, onClick = onAction).defaultMinSize(minHeight = 48.dp).padding(horizontal = 14.dp),

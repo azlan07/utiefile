@@ -182,7 +182,7 @@ private val AlbumShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bo
 
 @Composable
 private fun Albums(albums: List<ImmichAlbum>, onOpen: (ImmichAlbum) -> Unit) = LazyVerticalGrid(
-    GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = RakSpace.edge, end = RakSpace.edge, top = 16.dp, bottom = 96.dp),
+    GridCells.Adaptive(140.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = RakSpace.edge, end = RakSpace.edge, top = 16.dp, bottom = 96.dp),
     verticalArrangement = Arrangement.spacedBy(20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
 ) {
     items(albums, key = { it.id }) { album ->

@@ -2,17 +2,20 @@ package id.rak.app.data.music
 
 import id.rak.app.core.NaturalOrder
 import id.rak.app.core.foldForSearch
+import id.rak.app.core.signalsIn
 import id.rak.app.data.db.SongDao
 import id.rak.app.data.db.SongEntity
 import id.rak.app.data.files.PathChange
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -31,12 +34,15 @@ class MusicRepository(
     val songs: Flow<List<SongEntity>> = dao.observe()
 
     /** Syncs now and after every change of the index, until cancelled. */
-    suspend fun keepInSync() {
-        sync()
-        source.changes.collectLatest {
-            delay(QUIET_MILLIS) // the index changes row by row while something is being copied
-            sync()
+    suspend fun keepInSync() = coroutineScope {
+        val changes = source.changes.signalsIn(this) // before the first look, which can take a while
+        launch {
+            changes.collectLatest {
+                delay(QUIET_MILLIS) // the index changes row by row while something is being copied
+                sync()
+            }
         }
+        sync()
     }
 
     suspend fun sync() = withContext(io) {

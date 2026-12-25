@@ -339,7 +339,6 @@
     <string name="sleep_set_song">Musik dijeda setelah lagu ini</string>
     <string name="queue_title">Antrean</string>
     <string name="queue_close">Tutup antrean</string>
-    <string name="queue_drag">Geser untuk mengubah urutan</string>
     <string name="queue_move_up">Pindahkan ke atas</string>
     <string name="queue_move_down">Pindahkan ke bawah</string>
     <string name="queue_remove">Keluarkan dari antrean</string>
