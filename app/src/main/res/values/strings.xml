@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Rak</string>
+
+    <string name="tab_home">Beranda</string>
+    <string name="tab_files">File</string>
+    <string name="tab_music">Musik</string>
+
+    <string name="action_play">Putar</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_next">Lagu berikutnya</string>
+    <string name="action_open_player">Buka pemutar</string>
 </resources>

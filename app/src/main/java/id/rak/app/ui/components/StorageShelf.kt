@@ -1,0 +1,163 @@
+package id.rak.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import id.rak.app.core.FileKind
+import id.rak.app.ui.theme.LocalRakColors
+import id.rak.app.ui.theme.RakShape
+import id.rak.app.ui.theme.RakType
+
+@Immutable
+data class ShelfItem(
+    val kind: FileKind,
+    val name: String,
+    /** Already formatted, for example "31,4 GB". */
+    val size: String,
+    val bytes: Long,
+    /** Read aloud instead of [name] when the short name is not enough. */
+    val spokenName: String = name,
+)
+
+private const val GAP = 3f
+private const val LEAN_ROOM = 20f
+private const val MIN_SPINE = 30f
+
+/** DESIGN §4: every spine gets a readable minimum, the rest is shared by size. All values in dp. */
+internal fun shelfWidths(shelf: Float, sizes: List<Long>): List<Float> {
+    if (sizes.isEmpty()) return emptyList()
+    val available = shelf - (sizes.size - 1) * GAP - LEAN_ROOM
+    val shared = (available - sizes.size * MIN_SPINE).coerceAtLeast(0f)
+    val total = sizes.sumOf { it.toDouble() }
+    return sizes.map { size ->
+        val part = if (total > 0) size / total else 1.0 / sizes.size
+        MIN_SPINE + (shared * part).toFloat()
+    }
+}
+
+/** Fixed per kind: it gives the shelf its rhythm and is not data. */
+private val FileKind.spineHeight
+    get() = when (this) {
+        FileKind.Photo -> 180.dp
+        FileKind.Video -> 168.dp
+        FileKind.App -> 150.dp
+        FileKind.Audio -> 176.dp
+        FileKind.Other -> 138.dp
+        FileKind.Document -> 158.dp
+    }
+
+/** Storage as books on a shelf: widest first, the last one leans. Pass [onOpen] = null for decoration. */
+@Composable
+fun StorageShelf(
+    items: List<ShelfItem>,
+    modifier: Modifier = Modifier,
+    onOpen: ((FileKind) -> Unit)? = null,
+) {
+    val colors = LocalRakColors.current
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val sorted = remember(items) { items.sortedByDescending { it.bytes } }
+        val widths = remember(sorted, maxWidth) { shelfWidths(maxWidth.value, sorted.map { it.bytes }) }
+        Column {
+            Row(
+                Modifier.fillMaxWidth().height(192.dp),
+                horizontalArrangement = Arrangement.spacedBy(GAP.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                sorted.forEachIndexed { index, item ->
+                    val leaning = index == sorted.lastIndex && sorted.size > 1
+                    Spine(item, Modifier.width(widths[index].dp), leaning, onOpen)
+                }
+            }
+            Box(Modifier.fillMaxWidth().height(6.dp).background(colors.ink))
+        }
+    }
+}
+
+@Composable
+private fun Spine(item: ShelfItem, modifier: Modifier, leaning: Boolean, onOpen: ((FileKind) -> Unit)?) {
+    val spine = LocalRakColors.current.spines.getValue(item.kind)
+    val interaction = if (onOpen == null) {
+        Modifier.clearAndSetSemantics { }
+    } else {
+        Modifier
+            .clickable(role = Role.Button) { onOpen(item.kind) }
+            .semantics { contentDescription = "${item.spokenName}, ${item.size}" }
+    }
+    // Sizes on a spine must not outgrow it, so large font settings are capped here; TalkBack reads the full text.
+    val density = LocalDensity.current
+    val capped = remember(density) {
+        Density(density.density, density.fontScale.coerceAtMost(1.15f))
+    }
+    CompositionLocalProvider(LocalDensity provides capped) {
+        Column(
+            modifier
+                .then(if (leaning) Modifier.offset(x = LEAN_ROOM.dp) else Modifier)
+                .graphicsLayer {
+                    if (leaning) {
+                        rotationZ = -7f
+                        transformOrigin = TransformOrigin(0f, 1f)
+                    }
+                }
+                .height(item.kind.spineHeight)
+                .clip(RakShape.spine)
+                .background(spine.fill)
+                .then(interaction)
+                .padding(top = 10.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.weight(1f)) {
+                Text(
+                    item.name,
+                    Modifier.testTag("spine-${item.name}").readUpwards(),
+                    color = spine.on,
+                    style = RakType.spine,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(item.size.substringBefore(' '), color = spine.on, style = RakType.spineMeta, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/** Turns one line of text a quarter to the left and swaps its measured width and height. */
+private fun Modifier.readUpwards() = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints(maxWidth = constraints.maxHeight))
+    layout(placeable.height, placeable.width) {
+        placeable.placeWithLayer(
+            x = -(placeable.width - placeable.height) / 2,
+            y = (placeable.width - placeable.height) / 2,
+        ) { rotationZ = -90f }
+    }
+}

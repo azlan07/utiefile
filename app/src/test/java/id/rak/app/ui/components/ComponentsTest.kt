@@ -23,15 +23,19 @@ import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import id.rak.app.core.FileKind
 import id.rak.app.ui.theme.LightRak
 import id.rak.app.ui.theme.RakTheme
 import id.rak.app.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,7 +83,7 @@ class ComponentsTest {
         val node = compose.onNodeWithContentDescription("Posisi lagu")
         node.assertRangeInfoEquals(ProgressBarRangeInfo(0.25f, 0f..1f))
         node.assertHeightIsAtLeast(48.dp)
-        node.performSemanticsAction(SemanticsActions.SetProgress) { it(0.6f) }
+        node.performSemanticsAction(SemanticsActions.SetProgress) { action -> check(action(0.6f)) }
         compose.runOnIdle { assertEquals(0.6f, progress, 0.001f) }
         node.performTouchInput { down(Offset(width * 0.5f, centerY)); up() }
         compose.runOnIdle { assertEquals(0.5f, progress, 0.02f) }
@@ -171,5 +175,51 @@ class ComponentsTest {
         androidx.test.espresso.Espresso.pressBack()
         compose.waitForIdle()
         compose.runOnIdle { assertEquals(false, open) }
+    }
+
+    /** The label has the width its text needs and no parent clips it. */
+    private fun assertNotCutOff(text: String) {
+        val results = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithText(text, useUnmergedTree = true)
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> check(action(results)) }
+        val needed = results.single().multiParagraph.maxIntrinsicWidth
+        val given = results.single().size.width
+        assertTrue("\"$text\" needs $needed px but got $given", needed <= given + 1f)
+        val label = node.fetchSemanticsNode()
+        assertTrue("\"$text\" leaves the screen", label.boundsInRoot.right <= compose.onRoot().fetchSemanticsNode().size.width)
+        assertTrue("\"$text\" is clipped", label.boundsInRoot.width >= label.size.width - 1f)
+    }
+
+    @Test
+    fun `five music segments fit next to each other`() {
+        val labels = listOf("Lagu", "Album", "Artis", "Folder", "Playlist")
+        compose.setContent { RakTheme(ThemeMode.Light) { SegmentRow(labels, 0, {}, Modifier.width(342.dp)) } }
+        labels.forEach(::assertNotCutOff)
+        val last = compose.onNodeWithText("Playlist").fetchSemanticsNode().boundsInRoot
+        assertEquals("the row fills its width", 342f * 2, last.right, 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h844dp-320dpi", fontScale = 2f)
+    fun `dock labels stay complete at the largest text size`() {
+        compose.setContent { RakTheme(ThemeMode.Light) { Dock(DockTab.Home, {}, player = null) } }
+        listOf("Beranda", "File", "Musik").forEach(::assertNotCutOff)
+    }
+
+    @Test
+    fun `every spine shows its whole name`() {
+        val kinds = listOf(FileKind.Photo to "Foto", FileKind.Other to "Lainnya", FileKind.Document to "Dokumen", FileKind.App to "Aplikasi")
+        compose.setContent {
+            RakTheme(ThemeMode.Light) {
+                StorageShelf(kinds.mapIndexed { i, (kind, name) -> ShelfItem(kind, name, "1,0 GB", 10L - i) }, Modifier.width(312.dp), onOpen = {})
+            }
+        }
+        val ellipsised = kinds.map { it.second }.filter { name ->
+            val results = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithTag("spine-$name", useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> check(action(results)) }
+            results.single().isLineEllipsized(0)
+        }
+        assertEquals(emptyList<String>(), ellipsised)
     }
 }
