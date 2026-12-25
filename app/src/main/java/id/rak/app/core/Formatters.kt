@@ -2,6 +2,10 @@ package id.rak.app.core
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 object Formatters {
     private val units = listOf("B", "KB", "MB", "GB", "TB")
@@ -18,5 +22,28 @@ object Formatters {
         return "${rounded.replace('.', ',')} ${units[unit]}"
     }
 
+    /** "hari ini", "kemarin", "21 Des", and with the year when it is not this one. */
+    fun date(millis: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String =
+        date(Instant.ofEpochMilli(millis).atZone(zone), Instant.ofEpochMilli(now).atZone(zone).toLocalDate())
+
+    /** The same with the time: "hari ini 09.14". */
+    fun dateTime(millis: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String {
+        val at = Instant.ofEpochMilli(millis).atZone(zone)
+        return "${date(at, Instant.ofEpochMilli(now).atZone(zone).toLocalDate())} ${two(at.hour)}.${two(at.minute)}"
+    }
+
+    private fun date(at: ZonedDateTime, today: LocalDate): String {
+        val day = at.toLocalDate()
+        return when {
+            day == today -> "hari ini"
+            day == today.minusDays(1) -> "kemarin"
+            day.year == today.year -> "${day.dayOfMonth} ${months[day.monthValue - 1]}"
+            else -> "${day.dayOfMonth} ${months[day.monthValue - 1]} ${day.year}"
+        }
+    }
+
+    private fun two(number: Int) = number.toString().padStart(2, '0')
+
+    private val months = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
     private val THOUSAND = BigDecimal(1000)
 }

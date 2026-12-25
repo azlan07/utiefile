@@ -1,0 +1,94 @@
+package id.rak.app.data.files
+
+import id.rak.app.core.FileKind
+import id.rak.app.core.NaturalOrder
+import id.rak.app.core.foldForSearch
+
+data class FileEntry(
+    val path: String,
+    val name: String,
+    val isDirectory: Boolean,
+    val size: Long,
+    val modifiedAt: Long,
+) {
+    val isHidden get() = name.startsWith('.')
+    val extension: String get() = if (isDirectory) "" else extensionOf(name)
+    val kind: FileKind by lazy(LazyThreadSafetyMode.PUBLICATION) { FileKind.of(name) }
+    val sortKey: String by lazy(LazyThreadSafetyMode.PUBLICATION) { foldForSearch(name) }
+}
+
+/** Lower case, without the dot. Empty for "README" and ".nomedia". */
+fun extensionOf(name: String): String = name.lastIndexOf('.').let { if (it <= 0) "" else name.substring(it + 1).lowercase() }
+
+enum class SortBy { Name, Date, Size, Type }
+
+data class FolderView(val sort: SortBy = SortBy.Name, val descending: Boolean = false, val grid: Boolean = false)
+
+/** Folders always come first. Equal dates, sizes and types fall back to the name. */
+fun List<FileEntry>.sortedFor(view: FolderView): List<FileEntry> {
+    val byName = compareBy(NaturalOrder, FileEntry::sortKey).thenBy(FileEntry::name)
+    val order: Comparator<FileEntry> = when (view.sort) {
+        SortBy.Name -> byName
+        SortBy.Date -> compareBy(FileEntry::modifiedAt)
+        SortBy.Size -> compareBy(FileEntry::size)
+        SortBy.Type -> compareBy(FileEntry::extension)
+    }
+    return sortedWith(
+        compareByDescending(FileEntry::isDirectory).then(if (view.descending) order.reversed() else order).then(byName),
+    )
+}
+
+sealed interface Listing {
+    data class Ready(val entries: List<FileEntry>) : Listing
+    /** Deleted, moved, or on a card that was pulled out. */
+    data object Missing : Listing
+    /** It exists, but Android or the file system refuses. */
+    data object Unreadable : Listing
+}
+
+enum class ConflictChoice { KeepBoth, Replace, Skip }
+
+data class Conflict(val incoming: FileEntry, val existing: FileEntry)
+
+data class TransferRequest(val sources: List<String>, val targetDir: String, val move: Boolean)
+
+data class Progress(val bytes: Long, val totalBytes: Long, val files: Int, val totalFiles: Int, val current: String)
+
+/** Where something went. [from] is null for a new file, [to] is null for one that was deleted. Covers everything below a folder. */
+data class PathChange(val from: String?, val to: String?)
+
+data class Summary(val done: Int = 0, val skipped: Int = 0, val failed: List<String> = emptyList())
+
+sealed interface TransferError {
+    data class NoSpace(val missing: Long) : TransferError
+    data object IntoItself : TransferError
+    data object AlreadyThere : TransferError
+    data class Protected(val name: String) : TransferError
+    data object TargetGone : TransferError
+}
+
+sealed interface TransferOutcome {
+    data class Finished(val summary: Summary) : TransferOutcome
+    /** Refused before anything was touched. */
+    data class Rejected(val error: TransferError) : TransferOutcome
+}
+
+sealed interface NameError {
+    data object Empty : NameError
+    data class Forbidden(val char: Char) : NameError
+    data object TooLong : NameError
+    data object Taken : NameError
+    data object Protected : NameError
+    data object Failed : NameError
+}
+
+sealed interface NameOutcome {
+    data class Done(val path: String) : NameOutcome
+    data class Failed(val error: NameError) : NameOutcome
+
+    fun errorOrNull(): NameError? = (this as? Failed)?.error
+}
+
+data class DeleteOutcome(val ids: List<String> = emptyList(), val failed: List<String> = emptyList())
+
+data class RestoreOutcome(val restored: List<String> = emptyList(), val failed: List<String> = emptyList())
