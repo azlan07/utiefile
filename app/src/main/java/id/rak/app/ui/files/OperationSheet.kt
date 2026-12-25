@@ -45,6 +45,7 @@ import id.rak.app.data.files.OperationKind
 import id.rak.app.data.files.OperationSpec
 import id.rak.app.data.files.Phase
 import id.rak.app.data.files.Progress
+import id.rak.app.data.files.textId
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakSheet
 import id.rak.app.ui.components.RakTextButton
@@ -84,6 +85,7 @@ internal fun ColumnScope.OperationContent(operation: Operation, onAnswer: (Confl
             val reason = when (operation.spec.kind) {
                 OperationKind.Extract -> R.string.operation_partly_extract
                 OperationKind.Compress -> R.string.operation_partly_compress
+                OperationKind.Upload, OperationKind.Download -> R.string.operation_partly_cloud
                 else -> R.string.operation_partly_body
             }
             Text(stringResource(reason), Modifier.padding(top = 8.dp), style = RakType.body, color = muted)
@@ -113,6 +115,7 @@ private fun ProgressLines(progress: Progress?, secondsLeft: Int?, waiting: Boole
         val muted = LocalRakColors.current.inkMuted
         val amount = when {
             waiting -> stringResource(R.string.operation_waiting)
+            progress?.hold != null -> stringResource(progress.hold.textId)
             progress == null -> stringResource(R.string.operation_preparing)
             progress.totalBytes > 0 -> amountOf(progress.bytes, progress.totalBytes)
             else -> stringResource(R.string.operation_files, progress.files, progress.totalFiles)

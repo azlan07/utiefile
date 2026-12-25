@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-enum class OperationKind { Copy, Move, Extract, Compress }
+enum class OperationKind(val isCloud: Boolean = false) { Copy, Move, Extract, Compress, Upload(true), Download(true) }
 
 /** What the user asked for, in the words of the progress sheet. */
 data class OperationSpec(val kind: OperationKind, val count: Int, val targetPath: String, val targetName: String)
@@ -42,7 +42,17 @@ typealias OperationWork = suspend (ask: Ask, onProgress: (Progress) -> Unit, onC
 private const val REDRAW_MILLIS = 100L
 private const val FIRST_ESTIMATE_MILLIS = 1_000L
 
-/** Long file work, one at a time. It belongs to the process, not to a screen, so leaving a screen never stops it. */
+/** The one to talk about first: a question, then a result, then what moves, then what waits. */
+fun List<Operation>.foremost(): Operation? = minByOrNull {
+    when (val phase = it.phase) {
+        is Phase.NeedsAnswer -> 0
+        is Phase.Running -> if (phase.progress?.hold == null) 2 else 4
+        Phase.Waiting -> 3
+        else -> 1
+    }
+}
+
+/** Long file work, one at a time, and next to it one transfer: an upload that waits for Wi-Fi must not hold up a copy. It belongs to the process, not to a screen, so leaving a screen never stops it. */
 class OperationManager(
     private val scope: CoroutineScope,
     private val publish: suspend (List<PathChange>) -> Unit,
@@ -56,6 +66,7 @@ class OperationManager(
 
     private val ids = AtomicLong()
     private val turn = Mutex() // fair: first come, first served
+    private val cloudTurn = Mutex()
     private val jobs = ConcurrentHashMap<Long, Job>()
     private val questions = ConcurrentHashMap<Long, CompletableDeferred<Answer>>()
 
@@ -64,7 +75,7 @@ class OperationManager(
         _operations.update { it + Operation(id, spec, Phase.Waiting) }
         val job = scope.launch {
             try {
-                turn.withLock { run(id, work) }
+                (if (spec.kind.isCloud) cloudTurn else turn).withLock { run(id, work) }
             } catch (cancelled: CancellationException) {
                 setPhase(id, Phase.Cancelled)
                 throw cancelled
@@ -140,14 +151,18 @@ class OperationManager(
 
         /** True when it is time to show the new numbers. */
         fun tick(progress: Progress): Boolean {
+            val held = latest?.hold
             latest = progress
             val now = clock()
-            if (now - drawnAt < REDRAW_MILLIS) return false
+            if (held == null && progress.hold != null) pause()
+            if (held != null && progress.hold == null) resume()
+            if (held == progress.hold && now - drawnAt < REDRAW_MILLIS) return false
             drawnAt = now
             return true
         }
 
         fun secondsLeft(progress: Progress): Int? {
+            if (progress.hold != null) return null
             val elapsed = clock() - started
             if (elapsed < FIRST_ESTIMATE_MILLIS || progress.bytes <= 0) return null
             return ((progress.totalBytes - progress.bytes).toDouble() * elapsed / progress.bytes / 1_000).toInt()

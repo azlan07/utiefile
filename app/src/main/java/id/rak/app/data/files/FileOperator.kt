@@ -6,6 +6,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -13,6 +14,7 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
 
 private const val CHUNK = 256 * 1024
 
@@ -95,6 +97,59 @@ class FileOperator(
         if (sources.any { Files.isDirectory(it, NOFOLLOW_LINKS) && real.startsWith(it.toRealPath()) }) return TransferError.IntoItself
         if (move && sources.all { it.parent == target }) return TransferError.AlreadyThere
         return null
+    }
+
+    /**
+     * Takes in one file from elsewhere. [write] fills a hidden place and may come back to it after a broken connection;
+     * the name in [dir] appears when the file is complete. Returns where it is, or null when the owner skipped it.
+     */
+    @Throws(IOException::class)
+    suspend fun receive(
+        dir: String, incoming: FileEntry, ask: suspend (Conflict) -> ConflictChoice, onChange: suspend (PathChange) -> Unit, write: suspend (File) -> Unit,
+    ): String? = withContext(Dispatchers.IO) {
+        val folder = Paths.get(dir)
+        val wanted = folder.resolve(usableName(incoming.name))
+        val taken = Files.isRegularFile(wanted)
+        val choice = if (taken) ask(Conflict(incoming, entryOf(wanted))) else ConflictChoice.KeepBoth
+        if (choice == ConflictChoice.Skip) return@withContext null
+        val part = disk.newPart(folder)
+        try {
+            write(part.toFile())
+            disk.sync(part)
+            if (incoming.modifiedAt > 0) try { Files.setLastModifiedTime(part, FileTime.fromMillis(incoming.modifiedAt)) } catch (_: IOException) { /* some cards refuse, the content matters */ }
+            val target = if (choice == ConflictChoice.Replace) wanted else freeName(folder, wanted.fileName.toString(), isDirectory = false)
+            commit(part, target, replace = choice == ConflictChoice.Replace && exists(target))
+            onChange(PathChange(null, target.toString()))
+            target.toString()
+        } finally {
+            Files.deleteIfExists(part)
+        }
+    }
+
+    /** The folder [name] in [dir], new or old, for a folder that comes from elsewhere. */
+    @Throws(IOException::class)
+    suspend fun receiveFolder(dir: String, name: String, onChange: suspend (PathChange) -> Unit): String = withContext(Dispatchers.IO) {
+        val folder = Paths.get(dir)
+        val wanted = folder.resolve(usableName(name))
+        if (Files.isDirectory(wanted)) return@withContext wanted.toString()
+        val target = freeName(folder, wanted.fileName.toString(), isDirectory = true)
+        Files.createDirectory(target)
+        onChange(PathChange(null, target.toString()))
+        target.toString()
+    }
+
+    /** The moment a file gets its final name. The replaced file is back if this fails. */
+    private suspend fun commit(from: Path, target: Path, replace: Boolean) = withContext(NonCancellable) {
+        if (!replace) return@withContext disk.rename(from, target)
+        // Find out about another volume before the old file is touched.
+        if (disk.volumeOf(from) != disk.volumeOf(target)) throw AtomicMoveNotSupportedException(from.toString(), target.toString(), null)
+        val old = trash.moveToTrash(listOf(target.toString())).ids.firstOrNull() ?: throw IOException("Cannot replace ${target.fileName}")
+        try {
+            disk.rename(from, target)
+        } catch (error: IOException) {
+            trash.restore(listOf(old))
+            throw error
+        }
     }
 
     private inner class Run(
@@ -211,20 +266,6 @@ class FileOperator(
             } catch (error: Throwable) {
                 bytes = before + if (error is IOException) attributes.size() else 0
                 Files.deleteIfExists(part)
-                throw error
-            }
-        }
-
-        /** The moment a file gets its final name. The replaced file is back if this fails. */
-        private suspend fun commit(from: Path, target: Path, replace: Boolean) = withContext(NonCancellable) {
-            if (!replace) return@withContext disk.rename(from, target)
-            // Find out about another volume before the old file is touched.
-            if (disk.volumeOf(from) != disk.volumeOf(target)) throw AtomicMoveNotSupportedException(from.toString(), target.toString(), null)
-            val old = trash.moveToTrash(listOf(target.toString())).ids.firstOrNull() ?: throw IOException("Cannot replace ${target.fileName}")
-            try {
-                disk.rename(from, target)
-            } catch (error: IOException) {
-                trash.restore(listOf(old))
                 throw error
             }
         }

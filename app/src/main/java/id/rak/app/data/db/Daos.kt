@@ -209,3 +209,70 @@ abstract class PlaylistDao {
         insert(order.mapIndexed { index, song -> PlaylistSongEntity(id, song, index) })
     }
 }
+
+@Dao
+interface CloudDao {
+    @Query("SELECT * FROM cloud_entry WHERE parentId = :folder")
+    fun observe(folder: String): Flow<List<CloudEntryEntity>>
+
+    @Query("SELECT fetchedAt FROM cloud_folder WHERE id = :folder")
+    fun observeFetched(folder: String): Flow<Long?>
+
+    @Query("SELECT * FROM cloud_entry WHERE id = :id")
+    suspend fun entry(id: String): CloudEntryEntity?
+
+    @Upsert
+    suspend fun put(entries: List<CloudEntryEntity>)
+
+    @Query("DELETE FROM cloud_entry WHERE parentId = :folder AND fetchedAt < :before")
+    suspend fun dropOlder(folder: String, before: Long)
+
+    @Upsert
+    suspend fun put(folder: CloudFolderEntity)
+
+    @Query("DELETE FROM cloud_entry WHERE id IN (:ids)")
+    suspend fun drop(ids: List<String>)
+
+    @Query("DELETE FROM cloud_entry")
+    suspend fun dropEntries()
+
+    @Query("DELETE FROM cloud_folder")
+    suspend fun dropFolders()
+
+    /** The folder was read to its end at [at]. */
+    @Transaction
+    suspend fun finish(folder: String, at: Long) {
+        dropOlder(folder, at)
+        put(CloudFolderEntity(folder, at))
+    }
+
+    @Transaction
+    suspend fun clear() {
+        dropEntries()
+        dropFolders()
+    }
+}
+
+@Dao
+interface TransferDao {
+    @Insert
+    suspend fun add(items: List<TransferEntity>)
+
+    @Query("SELECT * FROM transfer ORDER BY id")
+    suspend fun all(): List<TransferEntity>
+
+    @Query("SELECT * FROM transfer WHERE batch = :batch ORDER BY id")
+    suspend fun of(batch: String): List<TransferEntity>
+
+    @Query("UPDATE transfer SET uploadUrl = :url WHERE id = :id")
+    suspend fun setUploadUrl(id: Long, url: String?)
+
+    @Query("DELETE FROM transfer WHERE id = :id")
+    suspend fun drop(id: Long)
+
+    @Query("DELETE FROM transfer WHERE batch = :batch")
+    suspend fun dropBatch(batch: String)
+
+    @Query("DELETE FROM transfer WHERE service = :service")
+    suspend fun dropService(service: String)
+}

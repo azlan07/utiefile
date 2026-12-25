@@ -20,6 +20,7 @@ import id.rak.app.data.files.TransferRequest
 import id.rak.app.data.files.TrashRepository
 import id.rak.app.data.files.ZipTool
 import id.rak.app.data.files.checkName
+import id.rak.app.data.files.foremost
 import id.rak.app.ui.components.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -238,7 +239,7 @@ class FileActionsViewModel(
             notify(text)
             operations.dismiss(operation.id)
         }
-        val shown = all.firstOrNull { resultOf(it) == null }
+        val shown = all.filter { resultOf(it) == null }.foremost()
         _state.update { it.copy(operation = shown, operationHidden = shown != null && hidden == shown.id to shown.conflict) }
     }
 

@@ -28,7 +28,7 @@ class ManifestTest {
     private val always = setOf(
         "MANAGE_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO",
         "POST_NOTIFICATIONS", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK",
-        "REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES",
+        "REQUEST_INSTALL_PACKAGES", "QUERY_ALL_PACKAGES", "INTERNET", "ACCESS_NETWORK_STATE",
     )
 
     // The system hides permissions whose maxSdkVersion has passed, so each range has its own list.

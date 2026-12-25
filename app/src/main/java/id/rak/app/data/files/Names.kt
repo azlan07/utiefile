@@ -19,6 +19,14 @@ fun checkName(name: String): NameError? {
     return null
 }
 
+/** A name from elsewhere, made fit for this phone: "Nota 1/2" becomes "Nota 1_2". */
+fun usableName(name: String): String {
+    val clean = name.map { if (it in FORBIDDEN || it.isISOControl()) '_' else it }.joinToString("").trim().ifEmpty { "_" }
+    if (clean == "." || clean == "..") return "_"
+    val suffix = suffixOf(clean, isDirectory = false).takeIf { it.length < 16 }.orEmpty()
+    return clean.removeSuffix(suffix).fitIn(MAX_NAME_BYTES - suffix.toByteArray().size) + suffix
+}
+
 internal fun exists(path: Path) = Files.exists(path, NOFOLLOW_LINKS)
 
 /** The part of a file name that stays when it is numbered or renamed: ".txt", ".tar.gz" or nothing. */

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
     alias(libs.plugins.roborazzi)
@@ -111,6 +112,11 @@ dependencies {
     implementation(libs.coil.video)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    implementation(libs.okhttp)
+    implementation(libs.serialization.json)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.media3.datasource.okhttp)
+    implementation(libs.play.services.auth)
 
     debugImplementation(libs.compose.ui.test.manifest)
 

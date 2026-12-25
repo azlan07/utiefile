@@ -2,6 +2,7 @@ package id.rak.app.data.files
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -95,5 +96,36 @@ class OperationManagerTest {
         assertEquals(6, running(250).secondsLeft)
         clock = 2_010
         assertEquals(250L, running(260).progress?.bytes) // not every byte redraws the screen
+    }
+
+    @Test
+    fun `a transfer that waits holds up no copy, and other transfers wait their turn`() = runTest {
+        val manager = manager()
+        val cloud = spec.copy(kind = OperationKind.Upload)
+        manager.submit(cloud) { _, onProgress, _ -> onProgress(Progress(0, 10, 0, 1, "a", Hold.NoWifi)); awaitCancellation() }
+        manager.submit(cloud) { _, _, _ -> finished }
+        manager.submit(spec) { _, onProgress, _ -> onProgress(Progress(5, 10, 0, 1, "b")); awaitCancellation() }
+        runCurrent()
+        assertEquals(listOf(OperationKind.Upload to true, OperationKind.Upload to false, OperationKind.Copy to true), manager.operations.value.map { it.spec.kind to (it.phase is Phase.Running) })
+        assertEquals("what moves is talked about first", OperationKind.Copy, manager.operations.value.foremost()!!.spec.kind)
+    }
+
+    @Test
+    fun `waiting is shown at once and does not spoil the estimate`() = runTest {
+        val manager = manager()
+        val step = Channel<Progress>()
+        manager.submit(spec.copy(kind = OperationKind.Upload)) { _, onProgress, _ -> for (progress in step) onProgress(progress); finished }
+        suspend fun at(time: Long, bytes: Long, hold: Hold? = null): Phase.Running {
+            clock = time
+            step.send(Progress(bytes, 100, 0, 1, "a", hold))
+            runCurrent()
+            return manager.phases().single() as Phase.Running
+        }
+        at(0, 0)
+        assertEquals(2, at(2_000, 50).secondsLeft)
+        assertEquals(Hold.Offline, at(2_001, 50, Hold.Offline).progress!!.hold)
+        assertNull(at(500_000, 50, Hold.Offline).secondsLeft)
+        assertEquals(null, at(600_001, 50).progress!!.hold)
+        assertEquals(2, at(600_201, 50).secondsLeft)
     }
 }

@@ -101,6 +101,15 @@
     <string name="operation_compressing">Membuat ZIP dari %1$d file di %2$s</string>
     <string name="operation_extracted">%1$d file diekstrak ke %2$s</string>
     <string name="operation_compressed">ZIP berisi %1$d file dibuat di %2$s</string>
+    <string name="operation_uploading">Mengunggah %1$d item ke %2$s</string>
+    <string name="operation_uploaded">%1$d file diunggah ke %2$s</string>
+    <string name="operation_downloading">Mengunduh %1$d item ke %2$s</string>
+    <string name="operation_downloaded">%1$d file diunduh ke %2$s</string>
+    <string name="operation_partly_cloud">File lain sudah selesai. Yang gagal ini belum tersalin, dan aslinya tidak berubah:</string>
+    <string name="hold_offline">Menunggu internet</string>
+    <string name="hold_no_wifi">Menunggu Wi-Fi</string>
+    <string name="hold_unreachable">Server belum menjawab, dicoba lagi</string>
+    <string name="hold_sign_in">Menunggu kamu masuk lagi ke Google</string>
     <string name="operation_all_skipped">Semua file dilewati, tidak ada yang berubah</string>
     <string name="operation_cancelled">Dibatalkan. File yang sudah selesai tetap ada.</string>
     <string name="operation_waiting">Menunggu giliran</string>

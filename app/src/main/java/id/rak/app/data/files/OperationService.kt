@@ -34,7 +34,7 @@ class OperationService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CANCEL) manager.cancel(intent.getLongExtra(EXTRA_ID, -1))
-        val active = manager.operations.value.firstOrNull { !it.phase.ended }
+        val active = manager.operations.value.filterNot { it.phase.ended }.foremost()
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(active), if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
         lastStartId = startId
         if (watcher?.isActive != true) watch()
@@ -45,7 +45,7 @@ class OperationService : Service() {
         val notifications = getSystemService(NotificationManager::class.java)
         watcher = scope.launch {
             manager.operations.collect { all ->
-                val active = all.firstOrNull { !it.phase.ended }
+                val active = all.filterNot { it.phase.ended }.foremost()
                 if (active == null) {
                     finish()
                 } else {
@@ -86,7 +86,7 @@ class OperationService : Service() {
             is Phase.Running -> {
                 val progress = phase.progress
                 val percent = progress?.percent ?: 0
-                builder.setProgress(100, percent, progress == null).setContentText(progress?.let { getString(R.string.operation_percent, percent) })
+                builder.setProgress(100, percent, progress == null).setContentText(progress?.let { it.hold?.let { hold -> getString(hold.textId) } ?: getString(R.string.operation_percent, percent) })
             }
             else -> builder.setProgress(0, 0, true)
         }
@@ -131,4 +131,13 @@ val OperationSpec.titleId get() = when (kind) {
     OperationKind.Move -> R.string.operation_moving
     OperationKind.Extract -> R.string.operation_extracting
     OperationKind.Compress -> R.string.operation_compressing
+    OperationKind.Upload -> R.string.operation_uploading
+    OperationKind.Download -> R.string.operation_downloading
+}
+
+val Hold.textId get() = when (this) {
+    Hold.Offline -> R.string.hold_offline
+    Hold.NoWifi -> R.string.hold_no_wifi
+    Hold.Unreachable -> R.string.hold_unreachable
+    Hold.SignIn -> R.string.hold_sign_in
 }

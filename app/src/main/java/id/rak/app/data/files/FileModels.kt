@@ -55,7 +55,10 @@ data class Conflict(val incoming: FileEntry, val existing: FileEntry)
 
 data class TransferRequest(val sources: List<String>, val targetDir: String, val move: Boolean)
 
-data class Progress(val bytes: Long, val totalBytes: Long, val files: Int, val totalFiles: Int, val current: String) {
+/** Why work is standing still although nothing is wrong with it. */
+enum class Hold { Offline, NoWifi, Unreachable, SignIn }
+
+data class Progress(val bytes: Long, val totalBytes: Long, val files: Int, val totalFiles: Int, val current: String, val hold: Hold? = null) {
     /** By size, or by count when nothing has to be written. */
     val fraction: Float get() = when {
         totalBytes > 0 -> bytes.toFloat() / totalBytes
@@ -68,7 +71,8 @@ data class Progress(val bytes: Long, val totalBytes: Long, val files: Int, val t
 /** Where something went. [from] is null for a new file, [to] is null for one that was deleted. Covers everything below a folder. */
 data class PathChange(val from: String?, val to: String?)
 
-data class Summary(val done: Int = 0, val skipped: Int = 0, val failed: List<String> = emptyList())
+/** [already] counts what the other side had before. */
+data class Summary(val done: Int = 0, val skipped: Int = 0, val failed: List<String> = emptyList(), val already: Int = 0)
 
 sealed interface TransferError {
     data class NoSpace(val missing: Long) : TransferError

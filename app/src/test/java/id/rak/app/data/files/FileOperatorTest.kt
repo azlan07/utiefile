@@ -1,19 +1,22 @@
 package id.rak.app.data.files
 
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.attribute.FileTime
 
 class FileOperatorTest {
     @get:Rule val folder = TemporaryFolder()
@@ -306,5 +309,62 @@ class FileOperatorTest {
         val part = fx.file(fx.phone.resolve(".RakTrash/parts/123.rakpart"), "setengah")
         fx.disk.clearParts()
         assertFalse(Files.exists(part))
+    }
+
+    private fun incoming(name: String, size: Long = 3) = FileEntry("drive:1", name, isDirectory = false, size, modifiedAt = 1_700_000_000_000)
+
+    private suspend fun receive(name: String, answer: ConflictChoice = ConflictChoice.KeepBoth, write: suspend (File) -> Unit = { it.writeText("baru") }) =
+        fx.operator.receive(fx.phone.toString(), incoming(name), { asked += it; answer }, { changes += it }, write)
+
+    @Test
+    fun `a file from elsewhere gets its name when it is complete`() = runBlocking {
+        val path = receive("foto.jpg") { part ->
+            part.writeText("ba")
+            assertEquals(emptyMap<String, String>(), fx.tree(fx.phone))
+            part.appendText("ru") // after the connection came back
+        }
+        assertEquals(mapOf("foto.jpg" to "baru"), fx.tree(fx.phone))
+        assertEquals(1_700_000_000_000, File(path!!).lastModified())
+        assertEquals(listOf(PathChange(null, path)), changes)
+        assertEquals(emptyList<Conflict>(), asked)
+    }
+
+    @Test // PRD 7.2
+    fun `a taken name asks as with a copy, and what is replaced goes to the Trash`() = runBlocking {
+        fx.file(fx.phone.resolve("a.txt"), "lama")
+        receive("a.txt", ConflictChoice.KeepBoth)
+        assertNull(receive("a.txt", ConflictChoice.Skip) { error("must not be fetched") })
+        assertEquals(mapOf("a.txt" to "lama", "a (1).txt" to "baru"), fx.tree(fx.phone))
+        receive("a.txt", ConflictChoice.Replace)
+        assertEquals("baru", fx.tree(fx.phone)["a.txt"])
+        assertEquals(1, fx.rows.rows.value.size)
+        assertEquals(3, asked.size)
+    }
+
+    @Test
+    fun `a broken download leaves nothing behind`() = runBlocking {
+        fx.file(fx.phone.resolve("a.txt"), "lama")
+        assertThrows(IOException::class.java) { runBlocking { receive("a.txt", ConflictChoice.Replace) { it.writeText("ba"); throw IOException("putus") } } }
+        assertEquals(mapOf("a.txt" to "lama"), fx.tree(fx.phone))
+        assertEquals(emptyList<Path>(), fx.leftovers())
+    }
+
+    @Test
+    fun `names that this phone cannot hold are made fit`() = runBlocking {
+        receive("Nota 1/2: ya?.pdf")
+        receive("..")
+        receive("é".repeat(200) + ".jpg")
+        val names = fx.tree(fx.phone).keys
+        assertTrue("Nota 1_2_ ya_.pdf" in names && "_" in names)
+        assertTrue(names.any { it.endsWith("é.jpg") && it.toByteArray().size <= MAX_NAME_BYTES })
+    }
+
+    @Test
+    fun `a folder from elsewhere joins one of the same name`() = runBlocking {
+        Files.createDirectory(fx.phone.resolve("Kuliah"))
+        fx.file(fx.phone.resolve("Nota"), "sebuah file")
+        assertEquals(fx.phone.resolve("Kuliah").toString(), fx.operator.receiveFolder(fx.phone.toString(), "Kuliah") { changes += it })
+        assertEquals(fx.phone.resolve("Nota (1)").toString(), fx.operator.receiveFolder(fx.phone.toString(), "Nota") { changes += it })
+        assertEquals(1, changes.size)
     }
 }

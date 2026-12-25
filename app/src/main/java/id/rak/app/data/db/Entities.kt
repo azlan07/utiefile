@@ -79,3 +79,45 @@ data class QueueItemEntity(
     /** Where it stood before shuffling. */
     val originalPosition: Int,
 )
+
+/** One line of a Drive folder, so that it opens at once and also without internet. May be thrown away at any time. */
+@Entity(tableName = "cloud_entry", indices = [Index("parentId")])
+data class CloudEntryEntity(
+    @PrimaryKey val id: String,
+    val parentId: String,
+    val name: String,
+    val mimeType: String,
+    /** Google's own documents have none. */
+    val sizeBytes: Long?,
+    val modifiedAt: Long,
+    /** The look at the folder that has found it. Older ones are gone from Drive. */
+    val fetchedAt: Long,
+)
+
+/** When a Drive folder was read to its end. */
+@Entity(tableName = "cloud_folder")
+data class CloudFolderEntity(@PrimaryKey val id: String, val fetchedAt: Long)
+
+/** One file on its way up or down. The row goes when the file has arrived, was skipped or cannot be sent. */
+@Entity(tableName = "transfer")
+data class TransferEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Files that were sent off together. */
+    val batch: String,
+    val service: String,
+    val upload: Boolean,
+    /** The file to send, or the folder to put it in. */
+    val localPath: String,
+    val name: String,
+    val sizeBytes: Long,
+    val modifiedAt: Long,
+    /** What to fetch. For an upload to Drive the file to replace. */
+    val remoteId: String? = null,
+    /** The Drive folder or Immich album to put it in. */
+    val remoteParent: String? = null,
+    val mimeType: String? = null,
+    /** Drive's address for exactly this upload: it knows how much has arrived. */
+    val uploadUrl: String? = null,
+    /** How the place is called in the progress sheet. */
+    val targetName: String,
+)
