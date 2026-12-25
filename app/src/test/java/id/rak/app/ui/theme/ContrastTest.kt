@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.luminance
 import id.rak.app.core.FileKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import id.rak.app.data.music.PlayerColors
+import id.rak.app.ui.components.Artwork
 import org.junit.Test
 import kotlin.math.max
 import kotlin.math.min
@@ -40,5 +42,15 @@ class ContrastTest {
     @Test
     fun `every file kind has a spine colour in every theme`() {
         for (colors in themes.values) assertEquals(FileKind.entries.toSet(), colors.spines.keys)
+    }
+
+    @Test // PRD §7.4
+    fun `the player stays readable on every drawn cover`() {
+        for (artwork in Artwork.all + null) {
+            val colors = artwork?.colors ?: PlayerColors.Default
+            assertTrue("white on $artwork", ratio(Color.White, Color(colors.background)) >= 7f)
+            assertTrue("accent on $artwork", ratio(Color(colors.accent), Color(colors.background)) >= 4.5f)
+            assertTrue("icon on $artwork", ratio(Color(colors.onAccent), Color(colors.accent)) >= 4.5f)
+        }
     }
 }

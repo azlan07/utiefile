@@ -77,7 +77,7 @@ class ComponentsTest {
         var progress by mutableFloatStateOf(0.25f)
         compose.setContent {
             RakTheme(ThemeMode.Light) {
-                Waveform(FloatArray(57) { 0.5f }, progress, onSeek = { progress = it }, description = "Posisi lagu", modifier = Modifier.width(300.dp))
+                Waveform(FloatArray(57) { 0.5f }, { progress }, onSeek = { progress = it }, description = "Posisi lagu", modifier = Modifier.width(300.dp))
             }
         }
         val node = compose.onNodeWithContentDescription("Posisi lagu")
@@ -138,7 +138,7 @@ class ComponentsTest {
             RakTheme(ThemeMode.Light) {
                 Dock(
                     DockTab.Music, onTab = {},
-                    player = DockPlayer("Stasiun Terakhir", FloatArray(38) { 0.5f }, 0.3f, playing = true),
+                    player = DockPlayer("Stasiun Terakhir", FloatArray(38) { 0.5f }, { 0.3f }, playing = true),
                     onOpenPlayer = { calls += "open" }, onTogglePlay = { calls += "toggle" }, onNext = { calls += "next" },
                 )
             }

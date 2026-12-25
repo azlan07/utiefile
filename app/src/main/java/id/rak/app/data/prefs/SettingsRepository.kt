@@ -20,6 +20,8 @@ data class Settings(
     val onboarded: Boolean = false,
     /** Files and folders whose name starts with a dot. */
     val showHidden: Boolean = false,
+    /** Voice notes and ringtones under 30 seconds stay out of the music library. */
+    val skipShort: Boolean = true,
 )
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -32,6 +34,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                 pureBlack = prefs[PURE_BLACK] ?: false,
                 onboarded = prefs[ONBOARDED] ?: false,
                 showHidden = prefs[SHOW_HIDDEN] ?: false,
+                skipShort = prefs[SKIP_SHORT] ?: true,
             )
         }
 
@@ -40,6 +43,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setPureBlack(on: Boolean) = save { it[PURE_BLACK] = on }
 
     suspend fun setShowHidden(on: Boolean) = save { it[SHOW_HIDDEN] = on }
+
+    suspend fun setSkipShort(on: Boolean) = save { it[SKIP_SHORT] = on }
 
     suspend fun setOnboarded() = save { it[ONBOARDED] = true }
 
@@ -55,6 +60,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val THEME = stringPreferencesKey("theme")
         val PURE_BLACK = booleanPreferencesKey("pure_black")
         val SHOW_HIDDEN = booleanPreferencesKey("show_hidden")
+        val SKIP_SHORT = booleanPreferencesKey("skip_short")
         val ONBOARDED = booleanPreferencesKey("onboarded")
     }
 }

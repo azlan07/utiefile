@@ -152,7 +152,7 @@ private fun Spine(item: ShelfItem, modifier: Modifier, leaning: Boolean, labels:
 }
 
 /** Turns one line of text a quarter to the left and swaps its measured width and height. */
-private fun Modifier.readUpwards() = layout { measurable, constraints ->
+internal fun Modifier.readUpwards() = layout { measurable, constraints ->
     val placeable = measurable.measure(Constraints(maxWidth = constraints.maxHeight))
     layout(placeable.height, placeable.width) {
         placeable.placeWithLayer(

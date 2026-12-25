@@ -26,7 +26,11 @@ data class Cover(val path: String, val modifiedAt: Long = 0)
 
 class CoverFetcher(private val cover: Cover, private val options: Options) : Fetcher {
     override suspend fun fetch(): FetchResult? {
-        val bytes = embedded(cover.path) ?: beside(cover.path)?.readBytes() ?: return null
+        val bytes = embedded(cover.path) ?: beside(cover.path)?.readBytes()
+        if (bytes == null) {
+            NoPicture.remember(cover)
+            return null
+        }
         return SourceFetchResult(ImageSource(Buffer().write(bytes), options.fileSystem), mimeType = null, DataSource.DISK)
     }
 
@@ -60,21 +64,36 @@ class CoverFetcher(private val cover: Cover, private val options: Options) : Fet
     }
 }
 
+/** Most music without a picture never gets one. Looking for it again on every scroll would open the file each time. */
+object NoPicture {
+    private val known = LruCache<Cover, Unit>(4_000)
+
+    fun isKnown(cover: Cover) = known.get(cover) != null
+
+    internal fun remember(cover: Cover) {
+        known.put(cover, Unit)
+    }
+}
+
 /** Player colours per cover, kept for the covers seen last. */
 class CoverColors(private val context: Context, private val loader: () -> ImageLoader) {
-    private val known = LruCache<Cover, PlayerColors>(64)
+    private class Answer(val colors: PlayerColors?)
 
-    /** [PlayerColors.Default] when there is no picture. */
-    suspend fun of(cover: Cover): PlayerColors = known.get(cover) ?: withContext(Dispatchers.Default) {
-        val request = ImageRequest.Builder(context).data(cover).size(64).allowHardware(false).build()
-        val bitmap: Bitmap? = (loader().execute(request) as? SuccessResult)?.image?.toBitmap()
-        val colors = if (bitmap == null) {
-            PlayerColors.Default
-        } else {
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-            playerColorsOf(pixels)
+    private val known = LruCache<Cover, Answer>(64)
+
+    /** Null when there is no picture. */
+    suspend fun of(cover: Cover): PlayerColors? {
+        known.get(cover)?.let { return it.colors }
+        return withContext(Dispatchers.Default) {
+            val request = ImageRequest.Builder(context).data(cover).size(64).allowHardware(false).build()
+            val bitmap: Bitmap? = (loader().execute(request) as? SuccessResult)?.image?.toBitmap()
+            val colors = bitmap?.let {
+                val pixels = IntArray(it.width * it.height)
+                it.getPixels(pixels, 0, it.width, 0, 0, it.width, it.height)
+                playerColorsOf(pixels)
+            }
+            known.put(cover, Answer(colors))
+            colors
         }
-        colors.also { known.put(cover, it) }
     }
 }

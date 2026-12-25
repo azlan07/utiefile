@@ -42,16 +42,19 @@ internal fun waveformBars(samples: FloatArray, count: Int): FloatArray {
 
 /**
  * Loudness bars that double as the seek bar. Without [onSeek] it is decoration: the mini player
- * shows progress there, but the only slider is in the full player.
+ * shows progress there, but the only slider is in the full player. While a finger moves over it only [onScrub] is told,
+ * and the song jumps once, when the finger lets go.
  */
 @Composable
 fun Waveform(
     samples: FloatArray,
-    progress: Float,
+    /** Read while drawing, so that the moving position does not recompose anything. */
+    progress: () -> Float,
     modifier: Modifier = Modifier,
     onSeek: ((Float) -> Unit)? = null,
+    onScrub: (Float?) -> Unit = {},
     description: String = "",
-    spokenPosition: String? = null,
+    spokenPosition: () -> String? = { null },
     bars: Int = PLAYER_BARS,
     gap: Dp = 3.dp,
     height: Dp = 60.dp,
@@ -60,23 +63,28 @@ fun Waveform(
 ) {
     val heights = remember(samples, bars) { waveformBars(samples, bars) }
     val seek by rememberUpdatedState(onSeek)
+    val scrub by rememberUpdatedState(onScrub)
     val interaction = if (onSeek == null) {
         Modifier.clearAndSetSemantics { }
     } else {
         Modifier
             .semantics {
                 contentDescription = description
-                spokenPosition?.let { stateDescription = it }
-                progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                spokenPosition()?.let { stateDescription = it }
+                progressBarRangeInfo = ProgressBarRangeInfo(progress(), 0f..1f)
                 setProgress { target -> seek?.invoke(target.coerceIn(0f, 1f)); true }
             }
             .pointerInput(Unit) {
                 detectTapGestures { seek?.invoke((it.x / size.width).coerceIn(0f, 1f)) }
             }
             .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ ->
+                var at: Float? = null
+                detectHorizontalDragGestures(
+                    onDragEnd = { at?.let { seek?.invoke(it) }; at = null; scrub(null) },
+                    onDragCancel = { at = null; scrub(null) },
+                ) { change, _ ->
                     change.consume()
-                    seek?.invoke((change.position.x / size.width).coerceIn(0f, 1f))
+                    at = (change.position.x / size.width).coerceIn(0f, 1f).also { scrub(it) }
                 }
             }
     }
@@ -84,7 +92,7 @@ fun Waveform(
         val gapPx = gap.toPx()
         val barWidth = ((size.width - gapPx * (bars - 1)) / bars).coerceAtLeast(1f)
         val radius = CornerRadius(barWidth / 2)
-        val playedBars = progress.coerceIn(0f, 1f) * bars
+        val playedBars = progress().coerceIn(0f, 1f) * bars
         for (i in 0 until bars) {
             val barHeight = maxOf(3.dp.toPx(), heights[i] * size.height)
             drawRoundRect(

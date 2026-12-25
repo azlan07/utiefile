@@ -1,5 +1,8 @@
 package id.rak.app.ui.shell
 
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
+import android.os.Environment
 import android.app.usage.StorageStatsManager
 import android.content.pm.PackageManager
 import android.os.Build
@@ -151,15 +154,17 @@ class AppFlowTest {
     @Test
     fun `switching tabs keeps the scroll position`() {
         grantFilesThroughSystem()
-        waitFor("Sisa 43,8 GB")
-        compose.onNodeWithTag("home-end").performScrollTo()
-        compose.onNodeWithTag("home-end").assertIsDisplayed()
-        val before = compose.onNodeWithTag("home-end").fetchSemanticsNode().boundsInRoot
+        val root = Environment.getExternalStorageDirectory()
+        (10..60).forEach { root.resolve("Folder $it").mkdirs() }
+        compose.onNodeWithTag("tab-Files").performClick()
+        waitFor("Folder 10")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Folder 45"))
+        val before = compose.onNodeWithText("Folder 45").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("tab-Music").performClick()
-        compose.onNodeWithTag("home-end").assertDoesNotExist()
-        compose.onNodeWithTag("tab-Home").performClick()
-        compose.waitForIdle()
-        assertEquals(before, compose.onNodeWithTag("home-end").fetchSemanticsNode().boundsInRoot)
+        compose.onNodeWithText("Folder 45").assertDoesNotExist()
+        compose.onNodeWithTag("tab-Files").performClick()
+        waitFor("Folder 45")
+        assertEquals(before, compose.onNodeWithText("Folder 45").fetchSemanticsNode().boundsInRoot)
     }
 
     @Test

@@ -107,6 +107,16 @@ class PlaybackController(
         files.keepOnly(items.map { it.mediaId }.toSet())
     }
 
+    /** Something another app wants to hear. [address] is a path when the file is on this phone, else a content address. */
+    fun playExternal(address: String, title: String?) = command { player ->
+        val item = queueItem(files, address, music.findAll(listOf(address))[address], 0, title)
+        player.shuffleModeEnabled = false
+        player.setMediaItem(item)
+        player.prepare()
+        player.play()
+        files.keepOnly(setOf(item.mediaId))
+    }
+
     /** Right after the current song, or at the end of the queue. Starts playing if nothing was there. */
     fun add(paths: List<String>, next: Boolean) = command { player ->
         if (player.mediaItemCount == 0) {

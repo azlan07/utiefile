@@ -1,7 +1,9 @@
 package id.rak.app.ui.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -60,13 +62,16 @@ fun FileRow(
     onSelect: () -> Unit,
     selectLabel: String,
     modifier: Modifier = Modifier,
+    /** Lights up for a moment, for example after "Buka lokasi file". */
+    pointedOut: Boolean = false,
 ) {
     val colors = LocalRakColors.current
+    val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, tween(400), label = "rowGround")
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 68.dp)
-            .background(if (selected) colors.selected else colors.ground)
+            .background(if (selected) colors.selected else ground)
             .clickable(role = Role.Button, onClick = if (selecting) onSelect else onOpen)
             .semantics {
                 if (selecting) this.selected = selected
@@ -144,12 +149,14 @@ fun FileCell(
     selectLabel: String,
     modifier: Modifier = Modifier,
     tileHeight: Dp = 104.dp,
+    pointedOut: Boolean = false,
 ) {
     val colors = LocalRakColors.current
+    val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, tween(400), label = "cellGround")
     Column(
         modifier
             .clip(RakShape.box)
-            .background(if (selected) colors.selected else colors.ground)
+            .background(if (selected) colors.selected else ground)
             .clickable(role = Role.Button, onClick = if (selecting) onSelect else onOpen)
             .semantics {
                 if (selecting) this.selected = selected

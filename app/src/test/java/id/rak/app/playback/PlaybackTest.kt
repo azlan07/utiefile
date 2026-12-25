@@ -215,10 +215,11 @@ class PlaybackTest {
 }
 
 /** Mono, 8 kHz, 8 bit: a minute of silence in 480 KB. */
-internal fun wav(seconds: Int): ByteArray {
-    val size = 8_000 * seconds
+/** Silence. [claimed] is the length that the header promises. */
+internal fun wav(seconds: Int, claimed: Int = seconds): ByteArray {
+    val size = 8_000 * claimed
     val header = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         .put("RIFF".toByteArray()).putInt(36 + size).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
         .putInt(8_000).putInt(8_000).putShort(1).putShort(8).put("data".toByteArray()).putInt(size)
-    return header.array() + ByteArray(size) { -128 }
+    return header.array() + ByteArray(8_000 * seconds) { -128 }
 }

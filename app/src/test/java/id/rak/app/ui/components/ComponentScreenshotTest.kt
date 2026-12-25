@@ -51,11 +51,11 @@ class ComponentScreenshotTest {
             Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 StorageShelf(shelf, onOpen = {})
                 SegmentRow(listOf("Lagu", "Album", "Artis", "Folder", "Playlist"), 0, {})
-                Waveform(samples, 0.38f, Modifier.fillMaxWidth(), onSeek = {}, description = "Posisi lagu")
+                Waveform(samples, { 0.38f }, Modifier.fillMaxWidth(), onSeek = {}, description = "Posisi lagu")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { PlayButton(true, {}); PlayButton(false, {}) }
             }
             EmptyState("Belum ada lagu", "Salin file musik ke HP ini, lalu buka lagi tab Musik.", action = "Beri izin musik")
-            Dock(DockTab.Music, {}, DockPlayer("Stasiun Terakhir", samples, 0.38f, playing = true))
+            Dock(DockTab.Music, {}, DockPlayer("Stasiun Terakhir", samples, { 0.38f }, playing = true))
             Dock(DockTab.Home, {}, player = null)
         }
     }

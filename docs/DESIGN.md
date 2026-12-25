@@ -116,6 +116,10 @@ Jika skala animasi sistem 0, semua perpindahan diganti pudar 100 ms. Tidak ada a
 | `PlayButton` | `ui/components/PlayButton.kt` | Jeda: radius 28 dp. Berhenti: 44 dp (bulat penuh) |
 | `RakSheet` | `ui/components/RakSheet.kt` | Lembar bawah, latar gelap 56% |
 | `AlbumShelf` | `ui/components/AlbumShelf.kt` | Satu sampul 178 dp + 4 punggung 38 dp |
+| `CoverArt` | `ui/components/CoverArt.kt` | Gambar di dalam file, lalu `cover.jpg` di foldernya, lalu sampul gambar (5 pola x 5 palet, ADR-021) |
+| `CoverStack` | `ui/player/CoverStack.kt` | Sampul 296 dp + punggung 14 dp lagu berikutnya. Digeser seperti membalik piringan hitam |
+| `PlayAllButton` | `ui/components/PlayAllButton.kt` | Tinggi 56 dp, dua bagian: putar dan acak (72 dp), jarak 4 dp |
+| `Reorder` | `ui/components/Reorder.kt` | Seret pegangan untuk mengubah urutan, daftar ikut bergulir di tepi |
 | `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
 
 Ikon: Material Symbols Rounded, 24 dp, disimpan sebagai vector drawable (hanya yang dipakai).

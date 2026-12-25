@@ -21,10 +21,10 @@ internal fun entryUri(id: String, path: String): Uri = Uri.Builder().scheme(ENTR
 internal const val ENTRY_SCHEME = "rak"
 
 /** [song] is null for a file that is not in the library yet. */
-internal fun queueItem(files: QueueFiles, path: String, song: SongEntity?, position: Int): MediaItem {
+internal fun queueItem(files: QueueFiles, path: String, song: SongEntity?, position: Int, title: String? = null): MediaItem {
     val id = files.register(path)
     val metadata = MediaMetadata.Builder()
-        .setTitle(song?.title ?: titleOf(path))
+        .setTitle(song?.title ?: title ?: titleOf(path))
         .setArtist(song?.artist).setAlbumTitle(song?.album).setDurationMs(song?.durationMs)
         .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC).setIsPlayable(true).setIsBrowsable(false)
         .setExtras(orderExtras(position))

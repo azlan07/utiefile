@@ -38,6 +38,10 @@ interface FolderViewDao {
 
 @Dao
 abstract class SongDao {
+    /** Everything below [after], up to but not including [before]. The index on path makes this quick in any library. */
+    @Query("SELECT path, durationMs FROM song WHERE path > :after AND path < :before AND missing = 0")
+    abstract fun durations(after: String, before: String): Flow<List<SongLength>>
+
     @Query("SELECT * FROM song WHERE missing = 0 ORDER BY title COLLATE NOCASE")
     abstract fun observe(): Flow<List<SongEntity>>
 
@@ -106,3 +110,5 @@ interface WaveformDao {
     @Upsert
     suspend fun save(waveform: WaveformEntity)
 }
+
+data class SongLength(val path: String, val durationMs: Long)

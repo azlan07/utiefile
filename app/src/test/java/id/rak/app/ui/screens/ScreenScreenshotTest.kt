@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import id.rak.app.MusicSamples
 import id.rak.app.R
 import id.rak.app.data.db.TrashEntity
 import id.rak.app.data.files.Conflict
@@ -45,12 +47,18 @@ import id.rak.app.ui.home.Card
 import id.rak.app.ui.home.HomeActions
 import id.rak.app.ui.home.HomeContent
 import id.rak.app.ui.home.HomeUiState
+import id.rak.app.ui.music.MusicAccessScreen
+import id.rak.app.ui.music.MusicActions
 import id.rak.app.ui.music.MusicScreen
+import id.rak.app.ui.music.MusicTab
+import id.rak.app.ui.music.MusicUiState
+import id.rak.app.ui.music.SongGroupScreen
 import id.rak.app.ui.permission.PermissionScreen
 import id.rak.app.ui.settings.SettingsContent
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakTheme
 import id.rak.app.ui.theme.ThemeMode
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +75,9 @@ class ScreenScreenshotTest(private val look: String) {
     @get:Rule val compose = createComposeRule()
 
     private val space = Space(total = 128_000_000_000, free = 43_800_000_000)
+
+    /** Without this the pictures would still be loading, or not, when the screenshot is taken. */
+    @Before fun noPictures() = MusicSamples.withoutPictures()
 
     private fun capture(name: String, tab: DockTab? = null, bar: (@Composable () -> Unit)? = null, screen: @Composable () -> Unit) {
         if (look == "font200") RuntimeEnvironment.setFontScale(2f)
@@ -168,9 +179,32 @@ class ScreenScreenshotTest(private val look: String) {
 
     @Test fun operationPartly() = operation("operation_partly", Phase.Done(Summary(9, 0, List(7) { "File ke-$it.jpg" })))
 
-    @Test fun musicWithoutAccess() = capture("music_no_access", DockTab.Music) { MusicScreen(hasAccess = false, blocked = false, {}) }
+    @Test fun filesWithMusic() = capture("files_music", DockTab.Files) {
+        val music = listOf(FileEntry("/s/0/Musik/Demo kamar", "Demo kamar", true, 0, now)) + MusicSamples.songs.map { FileEntry(it.path, it.path.substringAfterLast('/'), false, it.sizeBytes, now) }
+        FolderScreen(folder(FolderContent.Ready(music), path = "/s/0/Musik").copy(durations = MusicSamples.songs.associate { it.path to it.durationMs }), emptyMap(), false, folderActions)
+    }
 
-    @Test fun music() = capture("music", DockTab.Music) { MusicScreen(hasAccess = true, blocked = false, {}) }
+    @Test fun musicWithoutAccess() = capture("music_no_access", DockTab.Music) { MusicAccessScreen(blocked = false, {}) }
+
+    private val library = MusicSamples.library
+    private fun music(name: String, tab: MusicTab, state: MusicUiState = library) =
+        capture(name, DockTab.Music) { MusicScreen(state, tab, current = MusicSamples.songs[0].path, MusicActions()) }
+
+    @Test fun musicSongs() = music("music_songs", MusicTab.Songs)
+
+    @Test fun musicAlbums() = music("music_albums", MusicTab.Albums)
+
+    @Test fun musicArtists() = music("music_artists", MusicTab.Artists)
+
+    @Test fun musicFolders() = music("music_folders", MusicTab.Folders)
+
+    @Test fun musicPlaylists() = music("music_playlists", MusicTab.Playlists)
+
+    @Test fun musicEmpty() = music("music_empty", MusicTab.Songs, MusicUiState())
+
+    @Test fun musicAlbum() = capture("music_album", DockTab.Music) { SongGroupScreen(library.albums.first { it.name == "Garam" }, MusicTab.Albums, null, {}, MusicActions()) }
+
+    @Test fun musicFolder() = capture("music_folder", DockTab.Music) { SongGroupScreen(library.folders.first(), MusicTab.Folders, null, {}, MusicActions()) }
 
     @Test fun settings() = capture("settings") {
         SettingsContent(Settings(if (look == "dark") ThemeMode.Dark else ThemeMode.Light, pureBlack = false, onboarded = true), {}, {}, {})

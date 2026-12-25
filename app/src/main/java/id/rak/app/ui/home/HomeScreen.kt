@@ -83,7 +83,6 @@ internal fun HomeContent(state: HomeUiState?, actions: HomeActions) {
             Text(stringResource(R.string.home_shelf_sample), Modifier.padding(top = 12.dp), style = RakType.rowMeta, color = muted)
         }
         actions.openFolder?.let { Places(state, it, actions.openTrash) }
-        ComponentPreview()
     }
 }
 

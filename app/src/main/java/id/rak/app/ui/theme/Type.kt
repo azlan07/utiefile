@@ -47,6 +47,7 @@ object RakType {
     val sheetTitle = style(700, 110f, 22, 28, lineBreak = LineBreak.Heading)
     val section = style(700, 106f, 17, 24)
     val rowTitle = style(600, 100f, 16, 22)
+    val playerArtist = style(400, 100f, 17, 24)
     val body = style(400, 100f, 16, 24, lineBreak = LineBreak.Paragraph)
     val rowMeta = style(400, 100f, 14, 20, features = "tnum", lineBreak = LineBreak.Paragraph)
     val button = style(650, 100f, 16, 22)

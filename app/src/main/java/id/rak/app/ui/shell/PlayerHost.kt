@@ -1,0 +1,181 @@
+package id.rak.app.ui.shell
+
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import id.rak.app.AppContainer
+import id.rak.app.MainActivity
+import id.rak.app.R
+import id.rak.app.core.Access
+import id.rak.app.data.db.SongEntity
+import id.rak.app.playback.externalAudio
+import id.rak.app.ui.components.CoverArt
+import id.rak.app.ui.components.DockTab
+import id.rak.app.ui.components.DockPlayer
+import id.rak.app.ui.components.UiText
+import id.rak.app.ui.files.FileActionsViewModel
+import id.rak.app.ui.player.PlayerActions
+import id.rak.app.ui.player.PlayerOverlay
+import id.rak.app.ui.player.PlayerPosition
+import id.rak.app.ui.player.PlayerSheet
+import id.rak.app.ui.player.PlayerSong
+import id.rak.app.ui.player.PlayerUiState
+import id.rak.app.ui.player.PlayerViewModel
+import id.rak.app.ui.player.QueueSheet
+import id.rak.app.ui.player.SongActions
+import id.rak.app.ui.player.SongSheet
+import id.rak.app.ui.player.pullsUp
+import id.rak.app.ui.player.rememberPlayerPosition
+import id.rak.app.ui.player.rememberPlayerSheet
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/** The player as every screen sees it: something that can be told to play, with a dock, a full screen and its sheets. */
+@Stable
+class PlayerHost internal constructor(
+    private val container: AppContainer,
+    private val scope: CoroutineScope,
+    private val viewModel: PlayerViewModel,
+    val sheet: PlayerSheet,
+    private val position: PlayerPosition,
+    private val now: State<PlayerUiState?>,
+    private val askToNotify: () -> Unit,
+    private val notify: (UiText) -> Unit,
+    private val openFile: (path: String) -> Unit,
+) {
+    private var queueOpen by mutableStateOf(false)
+    private var menu by mutableStateOf<SongEntity?>(null)
+
+    val currentPath: String? get() = now.value?.current?.path
+
+    fun play(paths: List<String>, start: Int = 0, shuffled: Boolean = false, open: Boolean = false) {
+        askToNotify()
+        scope.launch {
+            container.playback.play(paths, start, shuffled).join()
+            if (open) sheet.open()
+        }
+    }
+
+    fun playExternal(address: String, title: String?) {
+        askToNotify()
+        scope.launch {
+            container.playback.playExternal(address, title).join()
+            sheet.open()
+        }
+    }
+
+    fun showMenu(song: SongEntity) { menu = song }
+
+    private fun toggle() {
+        if (now.value?.playing == false) askToNotify()
+        container.playback.toggle()
+    }
+
+    private fun show(path: String) {
+        queueOpen = false
+        sheet.close()
+        openFile(path)
+    }
+
+    private val actions = PlayerActions(
+        toggle = ::toggle, next = { container.playback.next() }, previous = { container.playback.previous() }, previousSong = { container.playback.previousSong() },
+        seekTo = { container.playback.seekTo(it) }, toggleShuffle = { container.playback.toggleShuffle() }, cycleRepeat = { container.playback.cycleRepeat() },
+        like = viewModel::like, openFolder = { show(it.path) }, openQueue = { queueOpen = true }, openMenu = { it.song?.let(::showMenu) ?: show(it.path) },
+    )
+
+    @Composable
+    fun Dock(tab: DockTab, onTab: (DockTab) -> Unit, instead: (@Composable () -> Unit)?) {
+        val state = now.value
+        id.rak.app.ui.components.Dock(
+            tab, onTab,
+            player = state?.let { DockPlayer(it.current.title, it.samples, { position.shown }, it.playing) },
+            Modifier.onPlaced { sheet.dockTop = it.positionInRoot().y },
+            onOpenPlayer = sheet::open, onTogglePlay = ::toggle, onNext = actions.next,
+            cover = { state?.current?.let { MiniCover(it) } },
+            playerModifier = Modifier.pullsUp(sheet),
+            instead = instead,
+        )
+    }
+
+    @Composable
+    private fun MiniCover(song: PlayerSong) = CoverArt(song.cover, song.artwork, Modifier.onPlaced { sheet.miniCover = it.positionInRoot() })
+
+    @Composable
+    fun Overlay() {
+        val state = now.value
+        if (state != null) PlayerOverlay(state, sheet, position, actions)
+        if (state != null && queueOpen) {
+            QueueSheet(
+                state, onPlay = { container.playback.playAt(it) }, onMove = { from, to -> container.playback.move(from, to) }, onRemove = { container.playback.remove(it) },
+                onDismiss = { queueOpen = false },
+            )
+        }
+        menu?.let { song ->
+            SongSheet(
+                song, queueable = song.path != currentPath,
+                SongActions(
+                    like = { viewModel.like(it) },
+                    add = { added, next ->
+                        container.playback.add(listOf(added.path), next)
+                        notify(UiText(if (next) R.string.queue_added_next else R.string.queue_added))
+                    },
+                    showInFolder = ::show,
+                ),
+                onDismiss = { menu = null },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rememberPlayerHost(container: AppContainer, access: Access, messages: FileActionsViewModel, openFile: (path: String) -> Unit): PlayerHost {
+    val scope = rememberCoroutineScope()
+    val playback = container.playback
+    val viewModel = viewModel { PlayerViewModel(playback, container.music, container.coverColors::of, container.waveforms::of) }
+    val sheet = rememberPlayerSheet()
+    val position = rememberPlayerPosition(playback::progress)
+    val now = viewModel.state.collectAsStateWithLifecycle()
+    val ask by rememberUpdatedState(rememberNotificationRequest())
+    val open by rememberUpdatedState(openFile)
+    LifecycleStartEffect(playback) {
+        playback.start()
+        onStopOrDispose { playback.stop() }
+    }
+    LaunchedEffect(access.audio) { if (access.audio) container.music.keepInSync() }
+    LaunchedEffect(playback) { playback.failures.collect { messages.notify(UiText(R.string.player_failed, it)) } }
+    // Nothing left to show: the last song was taken out of the queue.
+    LaunchedEffect(now.value == null) { if (now.value == null && playback.state.value.queue.isEmpty()) sheet.close() }
+    return remember(viewModel, sheet) { PlayerHost(container, scope, viewModel, sheet, position, now, { ask() }, messages::notify, { open(it) }) }
+}
+
+/** Opened from the playback notification, or by another app to play a file. */
+@Composable
+internal fun HandleRequests(requests: MutableStateFlow<Intent?>, player: PlayerHost) {
+    val context = LocalContext.current
+    val request by requests.collectAsState()
+    LaunchedEffect(request) {
+        val intent = request ?: return@LaunchedEffect
+        when (intent.action) {
+            MainActivity.ACTION_OPEN_PLAYER -> player.sheet.open()
+            Intent.ACTION_VIEW -> intent.data?.let { externalAudio(context, it) }?.let { player.playExternal(it.address, it.title) }
+        }
+        requests.value = null
+    }
+}

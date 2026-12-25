@@ -1,0 +1,219 @@
+package id.rak.app.ui.music
+
+import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.media3.session.MediaSessionService
+import androidx.test.platform.app.InstrumentationRegistry
+import id.rak.app.FakeMediaIndex
+import id.rak.app.MainActivity
+import id.rak.app.MusicSamples
+import id.rak.app.RakApp
+import id.rak.app.TestAccess
+import id.rak.app.playback.PlaybackService
+import id.rak.app.playback.wav
+import java.io.File
+import java.io.RandomAccessFile
+import java.time.Duration
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+
+/** Music from the folder on the screen to the player: real screens, real service, real player, real files. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w390dp-h844dp")
+class MusicFlowTest {
+    private val compose = createAndroidComposeRule<MainActivity>()
+    private lateinit var root: File
+    private lateinit var service: ServiceController<PlaybackService>
+    private val app get() = RuntimeEnvironment.getApplication() as RakApp
+    private val playback get() = app.container.playback.state.value
+
+    @get:Rule val rules: RuleChain = RuleChain.outerRule(object : ExternalResource() {
+        override fun before() {
+            TestAccess.freshInstall(player = true)
+            TestAccess.setFiles(true)
+            root = Environment.getExternalStorageDirectory()
+            for (name in listOf("Lagu/02 kedua.wav", "Lagu/01 pertama.wav", "Lagu/10 kesepuluh.wav", "Download/unduhan.wav")) root.resolve(name).apply { parentFile!!.mkdirs(); longSong(this) }
+            root.resolve("Lagu/lirik.txt").writeText("la la")
+            FakeMediaIndex(root).apply { tags["01 pertama.wav"] = "Pesisir" to "Garam"; tags["02 kedua.wav"] = "Pesisir" to "Garam" }.install()
+            MusicSamples.withoutPictures()
+            // The system binds services; here the test does.
+            service = Robolectric.buildService(PlaybackService::class.java).create()
+            val intent = Intent(MediaSessionService.SERVICE_INTERFACE).setClassName(app, PlaybackService::class.java.name)
+            shadowOf(app).setComponentNameAndServiceForBindService(ComponentName(app, PlaybackService::class.java), service.get().onBind(intent))
+        }
+    }).around(compose)
+
+    /** The simulated speaker swallows sound as fast as it arrives, so a minute would be over before the test looks. */
+    private fun longSong(file: File) = RandomAccessFile(file, "rw").use {
+        it.write(wav(0, claimed = 7_200))
+        it.setLength(44 + 8_000L * 7_200)
+    }
+
+    @After fun stopService() { service.destroy() }
+
+    @Before fun ready() = waitFor(hasTestTag("tab-Files"))
+
+    private fun waitFor(matcher: SemanticsMatcher) = until("$matcher") { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+    /** The player's messages run on the main looper, which stands still in a test unless it is told to go on. */
+    private fun until(what: String = "", condition: () -> Boolean) {
+        val end = System.nanoTime() + 5_000_000_000
+        while (!condition()) {
+            if (System.nanoTime() > end) throw AssertionError("not reached: $what, $playback")
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+            compose.waitForIdle()
+            Thread.sleep(5)
+        }
+    }
+    private fun tap(text: String) { waitFor(hasText(text)); compose.onNodeWithText(text).performClick(); compose.waitForIdle() }
+    private fun press(description: String) { waitFor(hasContentDescription(description)); compose.onNodeWithContentDescription(description).performClick(); compose.waitForIdle() }
+    private fun openFolder(name: String) { compose.onNodeWithTag("tab-Files").performClick(); tap(name) }
+    private val queue get() = playback.queue.map { it.path.substringAfterLast('/').removeSuffix(".wav") }
+    private fun playerTitle() = compose.onNodeWithTag("player-title").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)?.single()?.text
+
+    @Test // AC-13-1
+    fun `a folder with music plays in the order of the folder`() {
+        openFolder("Lagu")
+        tap("Putar folder ini")
+        until { playback.playing }
+        assertEquals(listOf("01 pertama", "02 kedua", "10 kesepuluh"), queue)
+        assertEquals(0, playback.index)
+        waitFor(hasTestTag("player-title"))
+        assertEquals("01 pertama", playerTitle())
+    }
+
+    @Test // AC-13-2
+    fun `tapping a song in a folder makes the whole folder the queue`() {
+        openFolder("Lagu")
+        tap("02 kedua.wav")
+        until { playback.playing }
+        assertEquals(listOf("01 pertama", "02 kedua", "10 kesepuluh"), queue)
+        assertEquals(1, playback.index)
+    }
+
+    @Test
+    fun `a folder without music has no play button, one with music shows how long songs are`() {
+        root.resolve("Surat").apply { mkdirs() }.resolve("a.txt").writeText("a")
+        openFolder("Surat")
+        waitFor(hasText("a.txt"))
+        compose.onNodeWithText("Putar folder ini").assertDoesNotExist()
+        compose.onNodeWithTag("tab-Files").performClick()
+        tap("Lagu")
+        waitFor(hasText(", 1:00", substring = true)) // as the index says
+    }
+
+    @Test // AC-13-3
+    fun `the player leads back to the folder of the song`() {
+        tapMusic("unduhan")
+        until { playback.playing }
+        openPlayer()
+        tap("Diputar dari folder")
+        waitFor(hasTestTag("folder-title"))
+        waitFor(hasText("unduhan.wav"))
+        compose.onNodeWithTag("tab-Files").assertIsSelected()
+        assertTrue(playback.playing)
+    }
+
+    private fun openPlayer() {
+        waitFor(SemanticsMatcher("opens the player") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Buka pemutar" })
+        compose.onNode(SemanticsMatcher("opens the player") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Buka pemutar" }).performClick()
+        waitFor(hasTestTag("player-title"))
+    }
+
+    private fun tapMusic(title: String) {
+        compose.onNodeWithTag("tab-Music").performClick()
+        tap(title)
+    }
+
+    @Test // AC-13-4
+    fun `renaming the song that plays goes on playing`() {
+        openFolder("Lagu")
+        tap("01 pertama.wav")
+        until { playback.playing }
+        press("Tutup pemutar")
+        compose.onNodeWithText("01 pertama.wav").performSemanticsAction(SemanticsActions.OnLongClick)
+        tap("Lainnya"); tap("Ganti nama")
+        compose.onNodeWithTag("name-field").performSemanticsAction(SemanticsActions.SetText) { it(androidx.compose.ui.text.AnnotatedString("baru.wav")) }
+        tap("Simpan")
+        until { root.resolve("Lagu/baru.wav").exists() }
+        until { queue.first() == "baru" }
+        assertTrue(playback.playing)
+        assertEquals(0, playback.index)
+    }
+
+    @Test // AC-13-5
+    fun `deleting the song that plays goes on with the next one`() {
+        openFolder("Lagu")
+        tap("01 pertama.wav")
+        until { playback.playing }
+        press("Tutup pemutar")
+        compose.onNodeWithText("01 pertama.wav").performSemanticsAction(SemanticsActions.OnLongClick)
+        tap("Hapus")
+        until { queue == listOf("02 kedua", "10 kesepuluh") }
+        until { playback.playing && playback.current?.title == "02 kedua" }
+    }
+
+    @Test // AC-13-6
+    fun `a file from another app plays at once`() {
+        val file = root.resolve("Download/unduhan.wav")
+        compose.activityRule.scenario.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, Intent(Intent.ACTION_VIEW).setDataAndType(Uri.fromFile(file), "audio/x-wav")) }
+        until { playback.playing }
+        assertEquals(listOf("unduhan"), queue)
+        waitFor(hasTestTag("player-title"))
+    }
+
+    @Test
+    fun `the library shows new songs, albums and artists`() { // AC-10-1
+        compose.onNodeWithTag("tab-Music").performClick()
+        waitFor(hasText("unduhan"))
+        tap("Album"); tap("Garam")
+        waitFor(hasText("2 lagu, 2 menit"))
+        tap("02 kedua")
+        until { playback.playing }
+        assertEquals(listOf("01 pertama", "02 kedua"), queue)
+    }
+
+    @Test
+    fun `playing next, liking and an unplayable file`() {
+        root.resolve("Lagu/01 rusak.wav").writeText("bukan lagu")
+        tapMusic("10 kesepuluh")
+        until { playback.playing }
+        compose.onNodeWithText("unduhan").performSemanticsAction(SemanticsActions.OnLongClick)
+        tap("Putar setelah ini")
+        until { queue[playback.index + 1] == "unduhan" }
+        compose.onNodeWithTag("tab-Files").performClick()
+        tap("Lagu"); tap("01 rusak.wav")
+        waitFor(hasText("01 rusak tidak bisa diputar."))
+        until { playback.playing && playback.index == 2 }
+    }
+}

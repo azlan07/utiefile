@@ -14,16 +14,18 @@ import id.rak.app.data.prefs.SettingsRepository
 import id.rak.app.data.storage.Volume
 import id.rak.app.data.storage.Volumes
 import id.rak.app.ui.components.UiText
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
 
 sealed interface FolderContent {
     data object Loading : FolderContent
@@ -45,6 +47,8 @@ data class FilesUiState(
     val view: FolderView = FolderView(),
     val showHidden: Boolean = false,
     val content: FolderContent = FolderContent.Loading,
+    /** Path to milliseconds, for the songs the library knows. */
+    val durations: Map<String, Long> = emptyMap(),
 ) {
     val here get() = crumbs.last()
 }
@@ -55,6 +59,7 @@ class FilesViewModel(
     private val folderViews: FolderViews,
     private val settings: SettingsRepository,
     volumes: Volumes,
+    durations: Flow<Map<String, Long>> = flowOf(emptyMap()),
 ) : ViewModel() {
     private val mounted = volumes.all()
     private val start = FilesUiState(crumbsOf(path, mounted), mounted)
@@ -64,8 +69,9 @@ class FilesViewModel(
         files.watch(path),
         folderViews.of(path),
         settings.settings.map { it.showHidden }.distinctUntilChanged(),
-    ) { listing, view, showHidden ->
-        start.copy(view = view, showHidden = showHidden, content = contentOf(listing, view, showHidden))
+        durations,
+    ) { listing, view, showHidden, lengths ->
+        start.copy(view = view, showHidden = showHidden, content = contentOf(listing, view, showHidden), durations = lengths)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), start)
 
     fun sortBy(sort: SortBy) = change { view ->

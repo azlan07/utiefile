@@ -4,15 +4,17 @@ import id.rak.app.core.foldForSearch
 import id.rak.app.data.db.SongDao
 import id.rak.app.data.db.SongEntity
 import id.rak.app.data.files.PathChange
+import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Rak's own notes about songs, kept in step with Android's media index (DATABASE, invariants 1 to 3). */
 class MusicRepository(
@@ -88,6 +90,10 @@ class MusicRepository(
     /** Songs for [paths], in that order. Files the index has not seen yet are simply not in the map. */
     suspend fun findAll(paths: Collection<String>): Map<String, SongEntity> =
         paths.chunked(MAX_ARGUMENTS).flatMap { dao.findAll(it) }.associateBy { it.path }
+
+    /** Path to length for the songs in [folder] and below. */
+    fun durationsIn(folder: String): Flow<Map<String, Long>> =
+        dao.durations("$folder/", "${folder}0").map { songs -> songs.associate { it.path to it.durationMs } }.distinctUntilChanged() // "0" follows "/"
 
     suspend fun setLiked(path: String, liked: Boolean) = dao.setLiked(path, if (liked) now() else null)
 

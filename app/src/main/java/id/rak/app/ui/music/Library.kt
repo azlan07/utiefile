@@ -1,0 +1,59 @@
+package id.rak.app.ui.music
+
+import androidx.compose.runtime.Immutable
+import id.rak.app.core.NaturalOrder
+import id.rak.app.core.foldForSearch
+import id.rak.app.data.db.SongEntity
+import id.rak.app.data.music.Cover
+import id.rak.app.ui.components.Artwork
+
+val SongEntity.cover get() = Cover(path, modifiedAt)
+
+/** Songs of one album look alike, also without a picture. */
+val SongEntity.artwork get() = Artwork.of(album ?: path.substringBeforeLast('/'))
+
+enum class SongSort { Title, Artist, Added }
+
+/** An album, an artist or a folder with its songs in playing order. */
+@Immutable
+data class SongGroup(val key: String, val name: String, val detail: String?, val songs: List<SongEntity>) {
+    val first get() = songs.first()
+    val lastPlayedAt = songs.maxOf { it.lastPlayedAt ?: 0 }
+    val addedAt = songs.maxOf { it.addedAt }
+}
+
+private const val SHORT_MILLIS = 30_000L
+
+internal fun List<SongEntity>.withoutShort(skip: Boolean) = if (skip) filter { it.durationMs >= SHORT_MILLIS } else this
+
+/** Folding is done once per song, not once per comparison: a library can have thousands of songs. */
+private inline fun List<SongEntity>.naturally(crossinline name: (SongEntity) -> String): List<SongEntity> =
+    map { foldForSearch(name(it)) to it }.sortedWith { a, b -> NaturalOrder.compare(a.first, b.first) }.map { it.second }
+
+internal fun List<SongEntity>.sortedFor(sort: SongSort): List<SongEntity> = when (sort) {
+    SongSort.Title -> naturally { it.title }
+    SongSort.Artist -> naturally { "${it.artist ?: "\uFFFF"}\u0000${it.title}" } // unknown artists last
+    SongSort.Added -> sortedByDescending { it.addedAt }
+}
+
+/** By album id, because "Greatest Hits" is the name of many albums. Songs without a tag do not form an album. */
+internal fun albumsOf(songs: List<SongEntity>): List<SongGroup> =
+    songs.filter { it.album != null }.groupBy { it.albumId?.toString() ?: it.album!! }.map { (key, group) ->
+        val artists = group.mapNotNull { it.artist }.distinct()
+        SongGroup(key, group.first().album!!, artists.singleOrNull(), group.sortedWith(compareBy({ it.track ?: Int.MAX_VALUE }, { it.title })))
+    }.sortedByName()
+
+internal fun artistsOf(songs: List<SongEntity>): List<SongGroup> =
+    songs.filter { it.artist != null }.groupBy { foldForSearch(it.artist!!) }.map { (key, group) ->
+        SongGroup(key, group.first().artist!!, null, group.sortedWith(compareBy({ it.album ?: "\uFFFF" }, { it.track ?: Int.MAX_VALUE }, { it.title })))
+    }.sortedByName()
+
+internal fun foldersOf(songs: List<SongEntity>): List<SongGroup> =
+    songs.groupBy { it.path.substringBeforeLast('/') }.map { (path, group) ->
+        SongGroup(path, path.substringAfterLast('/'), null, group.naturally { it.path })
+    }.sortedByName()
+
+private fun List<SongGroup>.sortedByName() = map { foldForSearch(it.name) to it }.sortedWith { a, b -> NaturalOrder.compare(a.first, b.first) }.map { it.second }
+
+/** What stands on the shelf: the albums heard last, then the newest ones. */
+internal fun shelfOf(albums: List<SongGroup>): List<SongGroup> = albums.sortedWith(compareByDescending<SongGroup> { it.lastPlayedAt }.thenByDescending { it.addedAt }).take(5)

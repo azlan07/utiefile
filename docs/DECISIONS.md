@@ -29,6 +29,11 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-015 | Pembersihan Sampah harian memakai `JobScheduler`, bukan WorkManager | Accepted | Hasilnya sama tanpa dependensi dan izin tambahan. Setelah HP dihidupkan ulang, jadwalnya aktif lagi saat Rak dibuka; pembersihan juga selalu jalan saat dibuka |
 | ADR-016 | Tujuan salin dan pindah dipilih dengan membuka foldernya, lalu "Salin ke sini" di dok | Accepted | Memakai layar yang sudah dikenal, termasuk membuat folder baru di jalan |
 | ADR-017 | File yang bentrok dengan folder (atau sebaliknya) selalu disimpan keduanya | Accepted | "Timpa" akan membuang seluruh isi folder |
+| ADR-018 | Acak menata ulang antrean, bukan urutan tersembunyi di ExoPlayer | Accepted | Yang tampil di lembar antrean sama dengan yang akan diputar, dan bisa diseret |
+| ADR-019 | Pemutar mengenal entri antrean, bukan file. Filenya dicari saat dibuka | Accepted | Lagu yang sedang diputar bisa diganti nama atau dipindah tanpa jeda |
+| ADR-020 | Warna sampul dipilih kode sendiri, tanpa `palette-ktx` | Accepted | Bisa diuji tanpa Android, satu dependensi kurang, dan kontras dijamin sejak awal |
+| ADR-021 | Lagu tanpa sampul mendapat sampul gambar (25 macam, tetap per album), dan warna pemutar mengikutinya | Accepted | Pustaka tanpa gambar tetap punya wajah, sama seperti di mockup. Dengan "Warna ikut sampul" mati dipakai warna bawaan PRD §7.4 |
+| ADR-022 | `ACCESS_NETWORK_STATE` yang dibawa Media3 dibuang dari manifest sampai fase 5 | Accepted | Rak belum memakai jaringan; daftar izin tetap jujur |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |

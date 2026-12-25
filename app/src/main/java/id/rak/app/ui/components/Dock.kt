@@ -55,7 +55,7 @@ enum class DockTab(@param:StringRes val label: Int, @param:DrawableRes val icon:
 }
 
 @Immutable
-class DockPlayer(val title: String, val samples: FloatArray, val progress: Float, val playing: Boolean)
+class DockPlayer(val title: String, val samples: FloatArray, val progress: () -> Float, val playing: Boolean)
 
 /** Mini player and tabs in one surface at the bottom edge. No [player] means an empty queue: tabs only. */
 @Composable
@@ -68,12 +68,14 @@ fun Dock(
     onTogglePlay: () -> Unit = {},
     onNext: () -> Unit = {},
     cover: @Composable () -> Unit = {},
+    /** For the gesture that pulls the full player up. */
+    playerModifier: Modifier = Modifier,
     /** Something more urgent than switching tabs, such as actions for a selection. */
     instead: (@Composable () -> Unit)? = null,
 ) {
     DockSurface(modifier) {
         if (player != null) {
-            MiniPlayer(player, onOpenPlayer, onTogglePlay, onNext, cover)
+            MiniPlayer(player, onOpenPlayer, onTogglePlay, onNext, cover, playerModifier)
             Spacer(Modifier.height(8.dp))
         }
         if (instead != null) {
@@ -143,9 +145,10 @@ private fun MiniPlayer(
     onTogglePlay: () -> Unit,
     onNext: () -> Unit,
     cover: @Composable () -> Unit,
+    modifier: Modifier,
 ) {
     val colors = LocalRakColors.current
-    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().defaultMinSize(minHeight = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
                 .weight(1f)

@@ -19,10 +19,9 @@ Kecocokan Gradle, AGP, dan Kotlin terbukti di P1-T01, KSP dan Room di fase 2.
 - `androidx.compose:compose-bom` dengan `ui`, `foundation`, `animation`, `material3`: UI.
 - `androidx.activity:activity-compose` 1.13.1, `androidx.core:core-ktx` 1.20.0, `androidx.lifecycle:lifecycle-viewmodel-compose` 2.11.1: dasar.
 - `androidx.navigation:navigation-compose` 2.10.2: rute.
-- `androidx.media3:media3-exoplayer`, `media3-session`: pemutaran, notifikasi.
+- `androidx.media3:media3-exoplayer`, `media3-session` 1.11.2: pemutaran, notifikasi.
 - `androidx.room:room-runtime`, `room-compiler` (KSP): data.
 - `androidx.datastore:datastore-preferences`: pengaturan.
-- `androidx.palette:palette-ktx` 1.1.0: warna sampul.
 - `androidx.profileinstaller:profileinstaller` 1.4.1: buka lebih cepat.
 - `io.coil-kt.coil3:coil-compose`, `coil-video` 3.7.0: thumbnail. Modul jaringan baru masuk di fase 5.
 - `org.jetbrains.kotlinx:kotlinx-coroutines-android` 1.11.0.
@@ -58,15 +57,15 @@ app/src/main/
     data/files/ FileRepository.kt  FileOperator.kt  Disk.kt  Names.kt  TrashRepository.kt
                 OperationManager.kt  OperationService.kt  MediaIndex.kt  ZipTool.kt  FileSearch.kt
     data/storage/ StorageRepository.kt  Volumes.kt  JunkScanner.kt
-    data/music/ MusicRepository.kt  WaveformExtractor.kt  CoverColors.kt  LrcParser.kt
+    data/music/ MediaStoreAudio.kt  MusicRepository.kt  WaveformExtractor.kt  Covers.kt  CoverColors.kt  LrcParser.kt
     data/prefs/ SettingsRepository.kt  SecretStore.kt
     data/cloud/ CloudHttp.kt  UrlPolicy.kt  TransferQueue.kt
     data/cloud/drive/   DriveAuth.kt  DriveApi.kt  DriveRepository.kt
     data/cloud/immich/  ImmichApi.kt  ImmichRepository.kt  ImmichConnector.kt  TailscaleBridge.kt
-    playback/   PlaybackService.kt  PlaybackController.kt  QueueStore.kt  SleepTimer.kt
+    playback/   PlaybackService.kt  PlaybackController.kt  QueueStore.kt  QueueFiles.kt  QueueItems.kt  ExternalAudio.kt  SleepTimer.kt
     ui/theme/   Color.kt  Type.kt  Shape.kt  Motion.kt  RakTheme.kt
     ui/components/ (daftar di DESIGN §3)
-    ui/shell/   RakShell.kt  Routes.kt
+    ui/shell/   RakShell.kt  PlayerHost.kt  Routes.kt
     ui/{permission,home,files,search,clean,music,player,settings,immich}/
 app/src/test/java/id/rak/app/   uji unit, Robolectric, Roborazzi
 app/src/test/screenshots/       gambar acuan
@@ -78,18 +77,23 @@ app/src/test/screenshots/       gambar acuan
 2. `FileOperator` menghitung total, menolak jika ruang kurang atau tujuan di dalam sumber.
 3. `OperationService` (foreground, `dataSync`) berjalan. `OperationManager` mengantrekan operasi, satu sekaligus. Tiap file ditulis ke `.RakTrash/parts` di volume tujuan, dicek ukurannya, lalu diganti nama secara atomik.
 4. Bentrok menghentikan sementara lewat `CompletableDeferred<ConflictChoice>` yang dijawab lembar UI. Jika UI tertutup, notifikasi mengajak membuka aplikasi.
-5. Selesai: `MediaScannerConnection` memindai jalur yang berubah, dan `MusicRepository.onPathsMoved(map)` memperbarui jalur lagu.
+5. Selesai: `AppContainer.filesChanged(changes)` memberi tahu, berurutan, `QueueFiles` (lagu yang sedang diputar), `QueueStore`, `MusicRepository`, lalu `MediaIndex` yang meminta Android memindai jalurnya.
 
 Pindah dalam satu volume memakai `Files.move(ATOMIC_MOVE)`. Jika gagal karena beda volume, dipakai jalur salin lalu hapus.
 
 **Putar folder**
-1. `FilesVM` mengambil audio di folder sesuai urutan tampil.
-2. `PlaybackController.play(paths, startIndex, source = Folder(path))`.
-3. `PlaybackService` (`MediaSessionService`) memuat `MediaItem` dengan `Uri.fromFile`, `handleAudioBecomingNoisy = true`, dan fokus audio otomatis.
-4. `QueueStore` menyimpan antrean dan posisi tiap 5 detik dan saat jeda.
+1. Layar folder mengambil audio di folder sesuai urutan tampil.
+2. `PlayerHost.play(paths, start, shuffled, open)` memanggil `PlaybackController.play(...)`, lalu membuka pemutar penuh.
+3. Tiap entri antrean punya `id`. `PlaybackService` (`MediaSessionService`) memuat alamat `rak://<id>/<nama file>`, dan `QueueFiles` menjawab file mana yang dibuka saat itu. Karena itu lagu yang diganti nama atau dipindah tetap berjalan. `handleAudioBecomingNoisy = true` dan fokus audio otomatis.
+4. Acak menata ulang antrean itu sendiri: lagu sekarang tetap, sisanya diacak, dan urutan asal diingat di `queue_item.originalPosition`. Jadi lembar antrean selalu menunjukkan urutan yang benar-benar akan diputar.
+5. `QueueStore` menyimpan antrean saat berubah, dan posisi tiap 5 detik serta saat jeda. Setelah dibuka ulang antrean kembali dalam keadaan jeda, tanpa membuka file dan tanpa notifikasi.
+6. File yang tidak bisa diputar dilewati dan disebut namanya. Kalau tidak ada satu pun yang bisa, pemutar berhenti.
+
+**Dok menjadi pemutar**
+`PlayerSheet.progress` (0 sampai 1) adalah satu-satunya angka yang menggerakkan sudut, warna, sampul, dan isi. Dilepas di bawah 0,4 kembali ke dok, selain itu terbuka; sentilan cepat menang atas posisi. Angkanya hanya dibaca saat menggambar, jadi tarikan tidak menyusun ulang layar.
 
 **Gelombang**
-1. `WaveformExtractor` membaca lewat `MediaExtractor` dan `MediaCodec`, menghitung puncak RMS ke 57 wadah.
+1. `WaveformExtractor` membaca lewat `MediaExtractor` dan `MediaCodec`, menghitung puncak RMS ke 57 wadah. Lagu panjang dicuplik: pembaca melompat ke tiap wadah dan hanya membaca sebagian kecil.
 2. Hasil dinormalkan 0,1 sampai 1 dan disimpan di tabel `waveform`. Hanya satu ekstraksi sekaligus, dibatalkan saat lagu berganti.
 
 ## 6. Izin manifest

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -59,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.rak.app.R
+import id.rak.app.core.FileKind
 import id.rak.app.core.Formatters
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FolderView
@@ -66,6 +68,7 @@ import id.rak.app.data.files.SortBy
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileCell
 import id.rak.app.ui.components.FileRow
+import id.rak.app.ui.components.PlayAllButton
 import id.rak.app.ui.components.ScreenColumn
 import id.rak.app.ui.components.SegmentRow
 import id.rak.app.ui.components.text
@@ -104,10 +107,13 @@ class FolderActions(
     val select: (Collection<FileEntry>) -> Unit = {},
     val clearSelection: () -> Unit = {},
     val childCount: suspend (FileEntry) -> Int? = { null },
+    /** Plays every song in this folder, in the order shown or shuffled. */
+    val playFolder: (shuffled: Boolean) -> Unit = {},
 )
 
+/** [show] is a file to scroll to and to point out once. */
 @Composable
-fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking: Boolean, actions: FolderActions) {
+fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking: Boolean, actions: FolderActions, show: String? = null) {
     val entries = (state.content as? FolderContent.Ready)?.entries.orEmpty()
     val selecting = selection.isNotEmpty()
     var sorting by rememberSaveable { mutableStateOf(false) }
@@ -131,8 +137,8 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
                     FolderContent.KeptByAndroid -> FolderMessage(R.string.folder_android_title, R.string.folder_android_body)
                     is FolderContent.Ready -> when {
                         entries.isEmpty() -> FolderMessage(R.string.folder_empty_title, R.string.folder_empty_body)
-                        state.view.grid -> FileGrid(entries, selection, actions)
-                        else -> FileList(entries, selection, actions)
+                        state.view.grid -> FileGrid(entries, selection, actions, show)
+                        else -> FileList(entries, selection, actions, show, state.durations)
                     }
                 }
             }
@@ -257,41 +263,76 @@ private fun LocationRow(state: FilesUiState, onCrumb: (String) -> Unit, onSort: 
 private val listPadding = PaddingValues(bottom = 88.dp) // the last row stays reachable next to the create button
 
 @Composable
-private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions) {
+private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, show: String?, durations: Map<String, Long>) {
     val list = rememberLazyListState()
+    val songs = remember(entries) { entries.any { it.isSong } }
+    val before = if (songs) 1 else 0 // the play button is a row of the list too
     val gesture = Modifier.selectGesture(entries, selection, actions, list) { at ->
-        list.layoutInfo.visibleItemsInfo.firstOrNull { at.y >= it.offset && at.y < it.offset + it.size }?.index
+        list.layoutInfo.visibleItemsInfo.firstOrNull { at.y >= it.offset && at.y < it.offset + it.size }?.let { it.index - before }?.takeIf { it >= 0 }
     }
+    val pointedOut = rememberPointedOut(show, entries) { list.scrollToItem((it + before - 2).coerceAtLeast(0)) }
     LazyColumn(Modifier.fillMaxSize().testTag("files").then(gesture), list, contentPadding = listPadding) {
+        if (songs) item(key = PLAY, contentType = PLAY) { PlayFolder(actions, Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 8.dp, bottom = 12.dp)) }
         itemsIndexed(entries, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { _, entry ->
             FileRow(
-                entry, metaOf(entry, actions.childCount), entry.path in selection, selection.isNotEmpty(),
+                entry, metaOf(entry, durations[entry.path], actions.childCount), entry.path in selection, selection.isNotEmpty(),
                 onOpen = { actions.open(entry) }, onSelect = { actions.toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
+                pointedOut = entry.path == pointedOut,
             )
         }
     }
 }
 
 @Composable
-private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions) {
+private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>, actions: FolderActions, show: String?) {
     val grid = rememberLazyGridState()
+    val songs = remember(entries) { entries.any { it.isSong } }
+    val before = if (songs) 1 else 0
     val gesture = Modifier.selectGesture(entries, selection, actions, grid) { at ->
         grid.layoutInfo.visibleItemsInfo.firstOrNull {
             at.y >= it.offset.y && at.y < it.offset.y + it.size.height && at.x >= it.offset.x && at.x < it.offset.x + it.size.width
-        }?.index
+        }?.let { it.index - before }?.takeIf { it >= 0 }
     }
+    val pointedOut = rememberPointedOut(show, entries) { grid.scrollToItem(it + before) }
     LazyVerticalGrid(
         GridCells.Adaptive(100.dp), Modifier.fillMaxSize().testTag("files").then(gesture), grid,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 88.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (songs) item(key = PLAY, span = { GridItemSpan(maxLineSpan) }, contentType = PLAY) { PlayFolder(actions, Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) }
         itemsIndexed(entries, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { _, entry ->
             FileCell(
                 entry, entry.path in selection, selection.isNotEmpty(),
                 onOpen = { actions.open(entry) }, onSelect = { actions.toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
+                pointedOut = entry.path == pointedOut,
             )
         }
     }
+}
+
+private const val PLAY = "play"
+
+internal val FileEntry.isSong get() = !isDirectory && kind == FileKind.Audio
+
+@Composable
+private fun PlayFolder(actions: FolderActions, modifier: Modifier) =
+    PlayAllButton(stringResource(R.string.action_play_folder), { actions.playFolder(false) }, { actions.playFolder(true) }, modifier)
+
+/** Scrolls to [show] as soon as it is there, and lights it up for a moment. Not again when coming back to this folder. */
+@Composable
+private fun rememberPointedOut(show: String?, entries: List<FileEntry>, scrollTo: suspend (index: Int) -> Unit): String? {
+    var done by rememberSaveable { mutableStateOf(show == null) }
+    var lit by remember { mutableStateOf<String?>(null) }
+    val index = remember(show, entries) { entries.indexOfFirst { it.path == show } }
+    LaunchedEffect(index >= 0) {
+        if (done || index < 0) return@LaunchedEffect
+        done = true
+        scrollTo(index)
+        lit = show
+        delay(1_800)
+        lit = null
+    }
+    return lit
 }
 
 /** What was selected before the finger went down stays selected; the range follows the finger both ways. */
@@ -310,10 +351,10 @@ private fun Modifier.selectGesture(
     )
 }
 
-/** "31,2 MB, 21 Des" or "12 item". Counting happens per visible row, a folder with thousands of folders stays fast. */
+/** "31,2 MB, 21 Des", "8,7 MB, 3:38" or "12 item". Counting happens per visible row, a folder with thousands of folders stays fast. */
 @Composable
-private fun metaOf(entry: FileEntry, childCount: suspend (FileEntry) -> Int?): String {
-    if (!entry.isDirectory) return "${Formatters.size(entry.size)}, ${Formatters.date(entry.modifiedAt)}"
+private fun metaOf(entry: FileEntry, duration: Long?, childCount: suspend (FileEntry) -> Int?): String {
+    if (!entry.isDirectory) return "${Formatters.size(entry.size)}, ${duration?.let(Formatters::duration) ?: Formatters.date(entry.modifiedAt)}"
     val count by produceState<Int?>(null, entry.path, entry.modifiedAt) { value = childCount(entry) }
     return count?.let { stringResource(R.string.count_items, it) } ?: Formatters.date(entry.modifiedAt)
 }

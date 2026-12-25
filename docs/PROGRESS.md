@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 1 selesai, berikutnya 2 · **Diperbarui:** 2026-12-25
+**Fase sekarang:** 2 selesai, berikutnya 3 · **Diperbarui:** 2026-12-25
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -19,6 +19,8 @@ Bukti fase 1: 131 uji lolos, lint tanpa error. APK `preview` dicoba di emulator 
 - [x] P2-T04 Layanan dan lembar operasi (2026-12-25)
 - [x] P2-T05 Sampah (2026-12-25)
 - [x] P2-T06 Buka, info, bagikan, buat (2026-12-25)
+
+Bukti fase 2: 231 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): jelajah, pilih banyak, salin dengan bentrok ("Simpan keduanya"), hapus ke Sampah. Tombol "Urungkan" lolos di uji otomatis, tetapi di emulator pesannya sudah hilang sebelum sempat diketuk. Belum diuji di HP asli, termasuk kartu SD dan salinan file besar.
 
 ## Fase 3: Musik inti
 - [ ] P3-T01 Pustaka

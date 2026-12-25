@@ -42,6 +42,15 @@ object Formatters {
         }
     }
 
+    /** "4:12", and "1:04:12" from an hour on. */
+    fun duration(millis: Long): String {
+        val seconds = (millis / 1000).coerceAtLeast(0)
+        val hours = seconds / 3600
+        val minutes = seconds / 60 % 60
+        val rest = two((seconds % 60).toInt())
+        return if (hours > 0) "$hours:${two(minutes.toInt())}:$rest" else "$minutes:$rest"
+    }
+
     private fun two(number: Int) = number.toString().padStart(2, '0')
 
     private val months = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")

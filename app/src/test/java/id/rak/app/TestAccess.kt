@@ -5,9 +5,11 @@ import android.Manifest.permission.READ_MEDIA_AUDIO
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.app.AppOpsManager
 import android.app.Application
+import android.content.ComponentName
 import android.os.Build
 import android.os.Process
 import androidx.core.content.FileProvider
+import id.rak.app.playback.PlaybackService
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowEnvironment
@@ -16,8 +18,13 @@ import org.robolectric.shadows.ShadowEnvironment
 object TestAccess {
     private val app: Application get() = RuntimeEnvironment.getApplication()
 
-    /** Robolectric starts without shared storage and with every app op allowed; a real phone does neither. */
-    fun freshInstall() {
+    /**
+     * Robolectric starts without shared storage and with every app op allowed; a real phone does neither.
+     * It also answers a bind with a nameless service, which Media3 cannot take. Unless a test brings the
+     * [player], the service cannot be reached, as on a phone that refuses to start it.
+     */
+    fun freshInstall(player: Boolean = false) {
+        if (!player) shadowOf(app).declareComponentUnbindable(ComponentName(app, PlaybackService::class.java))
         ShadowEnvironment.addExternalDir("sdcard")
         // Its folders are cached per process, but every test has new ones.
         FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let { (it.get(null) as MutableMap<*, *>).clear() }

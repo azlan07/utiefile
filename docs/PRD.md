@@ -272,7 +272,7 @@ Folder dengan nama sama digabung, lalu aturan berlaku per file di dalamnya. "Ter
 ### 7.4 Warna pemutar
 1. Ambil warna dominan sampul, lalu gelapkan sampai kontras dengan putih ≥ 7:1. Hasilnya latar.
 2. Aksen: warna paling cerah dari sampul, terangkan sampai kontras dengan latar ≥ 4,5:1.
-3. Tanpa sampul atau "Warna ikut sampul" mati: latar `#0E4E52`, aksen `#F2B632` (kontras 5,16:1).
+3. "Warna ikut sampul" mati: latar `#0E4E52`, aksen `#F2B632` (kontras 5,16:1). Lagu tanpa sampul memakai warna sampul gambarnya (ADR-021).
 
 ### 7.5 Memilih alamat Immich
 ```
