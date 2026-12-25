@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.abs
 
 /** How far the search for duplicates is. */
 sealed interface Scan {
@@ -65,9 +66,12 @@ class Cleaner(private val catalog: Flow<Catalog?>, private val scanner: JunkScan
     suspend fun confirmed(selected: Set<String>): List<FileEntry> = withContext(Dispatchers.IO) {
         found.value.orEmpty().flatMap { group ->
             val (going, staying) = group.partition { it.path in selected }
-            if (staying.any { File(it.path).length() == it.size }) going.filter { File(it.path).exists() } else emptyList()
+            if (staying.any(::untouched)) going.filter { File(it.path).exists() } else emptyList()
         }
     }
+
+    /** Android's index only knows whole seconds. */
+    private fun untouched(file: FileEntry) = File(file.path).let { it.length() == file.size && abs(it.lastModified() - file.modifiedAt) < 2_000 }
 
     /** A file that is gone or was changed since is no longer known to be a duplicate. */
     private fun List<List<FileEntry>>.stillIn(files: Catalog): List<List<FileEntry>> {

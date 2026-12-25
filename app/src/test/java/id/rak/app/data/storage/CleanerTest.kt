@@ -55,4 +55,23 @@ class CleanerTest {
         withTimeout(5_000) { cleaner.scan.first { it == Scan.Idle } }
         assertNull(report { true }.duplicates)
     }
+
+    @Test // AC-09-2
+    fun `a duplicate only goes while an untouched copy is on the disk`() = runBlocking {
+        val files = listOf(file("a", 5_000), file("b", 5_000), file("c", 5_000))
+        catalog.value = Catalog(files)
+        cleaner.start()
+        withTimeout(5_000) { cleaner.scan.first { it == Scan.Done } }
+        val (a, b, c) = files.map { it.path }
+        suspend fun going(vararg paths: String) = cleaner.confirmed(paths.toSet()).map { it.path }
+        assertEquals(listOf(a, b), going(a, b))
+        assertEquals("never all of them", emptyList<String>(), going(a, b, c))
+        File(b).delete()
+        assertEquals("what is gone already is left out", listOf(a), going(a, b))
+        File(c).writeBytes(ByteArray(4_000))
+        assertEquals("the copy that stays was changed", emptyList<String>(), going(a, b))
+        File(c).writeBytes(ByteArray(5_000) { 1 })
+        File(c).setLastModified(System.currentTimeMillis() + 60_000)
+        assertEquals("changed without changing its size", emptyList<String>(), going(a, b))
+    }
 }

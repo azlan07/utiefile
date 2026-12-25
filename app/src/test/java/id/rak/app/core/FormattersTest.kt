@@ -38,4 +38,9 @@ class FormattersTest {
         assertEquals("hari ini 09.14", Formatters.dateTime(at("2026-12-25T09:14:00"), now, zone))
         assertEquals("1 Jan 2027 08.05", Formatters.dateTime(at("2027-01-01T08:05:00"), now, zone))
     }
+
+    @Test
+    fun `numbers on the shelf are all in GB`() {
+        assertEquals(listOf("0", "<0,1", "0,1", "31,4", "210"), listOf(0L, 4_000, 50_000_000, 31_400_000_000, 210_000_000_000).map(Formatters::gigabytes))
+    }
 }

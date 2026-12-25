@@ -13,9 +13,10 @@ import java.io.File
 import java.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,6 +78,13 @@ class PlaybackTest {
         }
     }
 
+    /** Not runBlocking: the service saves from the main thread, which must go on meanwhile. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> waitFor(block: suspend () -> T): T = CoroutineScope(Dispatchers.IO).async { block() }.let { result ->
+        until("an answer") { result.isCompleted }
+        result.getCompleted()
+    }
+
     private fun song(name: String, seconds: Int = 60): String = folder.resolve(name).also { it.writeBytes(wav(seconds)) }.path
     private fun songs(count: Int) = List(count) { song("lagu $it.wav") }
     private val state get() = playback.state.value
@@ -110,12 +118,12 @@ class PlaybackTest {
         playback.toggle()
         playback.seekTo(0.4f)
         until("seek") { state.repeat == Repeat.All && playback.positionMs() in 23_000..25_000 }
-        until("queue saved") { runBlocking { container.queueStore.load() }?.entries?.size == 4 }
+        until("queue saved") { waitFor { container.queueStore.load() }?.entries?.size == 4 }
         playback.stop()
         service.destroy()
         // While nothing runs, one song is renamed and another one is deleted without Rak noticing.
         File(paths[2]).renameTo(folder.resolve("baru.wav"))
-        runBlocking { container.queueStore.onPathsChanged(listOf(PathChange(paths[2], folder.resolve("baru.wav").path))) }
+        waitFor { container.queueStore.onPathsChanged(listOf(PathChange(paths[2], folder.resolve("baru.wav").path))) }
         File(paths[0]).delete()
         startService()
         until("restored") { state.queue.size == 3 }
@@ -134,7 +142,7 @@ class PlaybackTest {
         until("playing") { state.playing && state.durationMs > 0 }
         playback.seekTo(0.98f)
         until("the end") { !state.playing && playback.positionMs() > 59_000 }
-        until("saved") { runBlocking { container.queueStore.load() }?.entries?.size == 2 }
+        until("saved") { waitFor { container.queueStore.load() }?.entries?.size == 2 }
         playback.stop()
         service.destroy()
         startService()
@@ -249,7 +257,7 @@ class PlaybackTest {
         until("playing") { state.playing }
         unplug()
         until("pause") { !state.playing }
-        runBlocking { container.settings.setPauseOnUnplug(false) }
+        waitFor { container.settings.setPauseOnUnplug(false) }
         until("the setting has arrived") { idle(); service.get().pausesOnUnplug == false }
         playback.toggle()
         until("playing") { state.playing }

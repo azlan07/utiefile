@@ -7,6 +7,7 @@ import coil3.annotation.DelicateCoilApi
 import coil3.intercept.Interceptor
 import coil3.request.ErrorResult
 import id.rak.app.data.db.SongEntity
+import id.rak.app.data.music.MusicRepository
 import id.rak.app.ui.music.MusicUiState
 import id.rak.app.ui.music.albumsOf
 import id.rak.app.ui.music.artistsOf
@@ -20,7 +21,7 @@ import kotlin.math.sin
 object MusicSamples {
     private fun song(id: Long, title: String, artist: String?, album: String?, seconds: Int, playedAt: Long? = null) = SongEntity(
         id = id, mediaId = id, path = "/s/0/Musik/$title.${if (id == 1L) "flac" else "mp3"}", title = title, artist = artist, album = album, albumId = album?.hashCode()?.toLong(),
-        track = null, durationMs = seconds * 1000L, sizeBytes = seconds * 41_000L, addedAt = id, modifiedAt = 1, searchKey = title.lowercase(), lastPlayedAt = playedAt,
+        track = null, durationMs = seconds * 1000L, sizeBytes = seconds * 41_000L, addedAt = id, modifiedAt = 1, searchKey = MusicRepository.searchKey(title, artist, album, "$title.mp3"), lastPlayedAt = playedAt,
     )
 
     val songs = listOf(

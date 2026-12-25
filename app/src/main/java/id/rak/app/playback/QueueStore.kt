@@ -29,7 +29,7 @@ class QueueStore(private val dao: QueueDao, private val store: DataStore<Prefere
         dao.replace(entries.filterNot { "://" in it.path }.mapIndexed { index, entry -> QueueItemEntity(index, entry.path, entry.originalPosition) })
     }
 
-    suspend fun savePlace(place: Place) {
+    suspend fun savePlace(place: Place) = lock.withLock {
         try {
             store.edit {
                 it[INDEX] = place.index
@@ -37,6 +37,7 @@ class QueueStore(private val dao: QueueDao, private val store: DataStore<Prefere
                 it[SHUFFLED] = place.shuffled
                 it[REPEAT] = place.repeatMode
             }
+            Unit
         } catch (_: IOException) {
             // A full disk must not stop the music.
         }
