@@ -41,6 +41,13 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-027 | Dengan "Pakai Sampah" mati, hapus selalu bertanya dulu, dan tetap lewat Sampah sebelum dihapus permanen | Accepted | Aturan folder sistem tetap berlaku, dan hapus yang terputus masih bisa dipulihkan |
 | ADR-028 | Satu lagu hanya sekali di tiap playlist, dan nama playlist tidak boleh kembar | Accepted | Menambah folder dua kali tidak menggandakan isinya |
 | ADR-029 | Lirik tampil di tempat sampul, bukan layar sendiri | Accepted | Tombol putar dan gelombang tetap terjangkau |
+| ADR-030 | Layar Drive dan Immich berada di tab Beranda, dengan rute sendiri (`drive?id=`) | Accepted | Keduanya dibuka dari kotak di Beranda; tab File tetap untuk HP. Layar foldernya sama |
+| ADR-031 | Memindahkan dari HP ke Drive berarti mengunggah; file asli tetap di HP. Begitu pula sebaliknya | Accepted | File pengguna tidak pernah hilang. Menghapus aslinya tetap keputusan pemilik |
+| ADR-032 | Unduhan yang terputus karena Android menutup Rak mulai lagi per file; unggahan lanjut dari byte terakhir | Accepted | Sisa file setengah jadi selalu dibersihkan saat Rak dibuka (ADR-014) |
+| ADR-033 | Pintasan di Drive diganti nama dan dihapus sebagai pintasan, isinya diambil dari tujuannya | Accepted | Menghapus pintasan tidak boleh menghapus folder aslinya |
+| ADR-034 | Uji jaringan memakai server HTTP kecil buatan sendiri | Accepted | Bisa memutus sambungan di byte mana pun, tanpa dependensi baru |
+| ADR-035 | Cek "sudah ada" di Immich memakai SHA-1 sebelum mengirim | Accepted | Foto yang sudah ada tidak memakai kuota |
+| ADR-036 | `TransferJob` memakai `JobScheduler` untuk melanjutkan transfer saat jaringan kembali | Accepted | Sama dengan ADR-015, tanpa WorkManager |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |
@@ -52,6 +59,7 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | A-3 | Versi Android minimal | Android 8.0 | Versi lebih lama tidak mendukung font variabel |
 | A-4 | Bahasa | Indonesia saja di v1 | Teks sudah di `strings.xml`, bahasa lain tinggal ditambah |
 | A-8 | Menulis ke kartu SD di Android 8 sampai 10 | Tidak didukung, hanya baca; Rak menjelaskannya. Android 11+ bisa penuh | Butuh jalur Storage Access Framework terpisah |
+| A-9 | Izin `ACCESS_LOCAL_NETWORK` supaya alamat rumah Immich jalan di Android 17 | Belum diminta; di Android 17 hanya alamat Tailscale yang dipakai | Satu izin baru di manifest dan satu dialog izin saat alamat rumah disimpan |
 | A-5 | FTP, SMB, root | Tidak ada di v1 | Menambah satu fase |
 
 ## Conflicts log

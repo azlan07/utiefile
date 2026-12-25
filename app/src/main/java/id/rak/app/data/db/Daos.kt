@@ -224,8 +224,8 @@ interface CloudDao {
     @Upsert
     suspend fun put(entries: List<CloudEntryEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun putNew(entries: List<CloudEntryEntity>)
+    @Query("SELECT * FROM cloud_entry WHERE id IN (:ids)")
+    fun observeAll(ids: List<String>): Flow<List<CloudEntryEntity>>
 
     @Query("DELETE FROM cloud_entry WHERE parentId = :folder AND fetchedAt < :before")
     suspend fun dropOlder(folder: String, before: Long)
@@ -275,6 +275,12 @@ interface TransferDao {
 
     @Query("DELETE FROM transfer WHERE id = :id")
     suspend fun drop(id: Long)
+
+    @Transaction
+    suspend fun replace(id: Long, by: List<TransferEntity>) {
+        drop(id)
+        add(by)
+    }
 
     @Query("DELETE FROM transfer WHERE batch = :batch")
     suspend fun dropBatch(batch: String)

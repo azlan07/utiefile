@@ -3,8 +3,11 @@ package id.rak.app.data.files
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +19,9 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-enum class OperationKind(val isCloud: Boolean = false) { Copy, Move, Extract, Compress, Upload(true), Download(true) }
+enum class OperationKind(val isCloud: Boolean = false) { Copy, Move, Extract, Compress, Upload(true), Download(true),
+    /** A look at a file that is elsewhere. */
+    Open(true) }
 
 /** What the user asked for, in the words of the progress sheet. */
 data class OperationSpec(val kind: OperationKind, val count: Int, val targetPath: String, val targetName: String)
@@ -70,13 +75,17 @@ class OperationManager(
     private val jobs = ConcurrentHashMap<Long, Job>()
     private val questions = ConcurrentHashMap<Long, CompletableDeferred<Answer>>()
 
-    fun submit(spec: OperationSpec, work: OperationWork): Long {
+    /** [onCancelled] is for what was put in place before [work] had its turn. */
+    fun submit(spec: OperationSpec, onCancelled: suspend () -> Unit = {}, work: OperationWork): Long {
         val id = ids.incrementAndGet()
         _operations.update { it + Operation(id, spec, Phase.Waiting) }
-        val job = scope.launch {
+        // Atomic: one that is cancelled before it had a chance to begin must say so too.
+        @OptIn(ExperimentalCoroutinesApi::class) val job = scope.launch(start = CoroutineStart.ATOMIC) {
             try {
+                ensureActive()
                 (if (spec.kind.isCloud) cloudTurn else turn).withLock { run(id, work) }
             } catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { onCancelled() }
                 setPhase(id, Phase.Cancelled)
                 throw cancelled
             }

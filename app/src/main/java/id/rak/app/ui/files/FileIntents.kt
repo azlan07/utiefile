@@ -33,6 +33,9 @@ class FileIntents(private val context: Context) {
         .setDataAndType(uri(entry), mimeTypeOf(entry))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
+    /** Another app from its beginning. */
+    fun launch(packageName: String): Intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: throw ActivityNotFoundException()
+
     fun share(entries: List<FileEntry>): Intent {
         val uris = entries.map(::uri)
         val send = if (uris.size == 1) {

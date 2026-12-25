@@ -1,6 +1,5 @@
 package id.rak.app.data.cloud.drive
 
-import id.rak.app.data.cloud.Rejection
 import id.rak.app.data.cloud.Remote
 import id.rak.app.data.cloud.Sent
 import id.rak.app.data.cloud.TransferQueue
@@ -11,23 +10,27 @@ import id.rak.app.data.db.TransferEntity
 import id.rak.app.data.files.Ask
 import id.rak.app.data.files.Conflict
 import id.rak.app.data.files.ConflictChoice
-import id.rak.app.data.files.Disk
+import id.rak.app.data.files.DeleteOutcome
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FileOperator
 import id.rak.app.data.files.NameError
 import id.rak.app.data.files.NameOutcome
 import id.rak.app.data.files.OperationKind
 import id.rak.app.data.files.OperationSpec
-import id.rak.app.data.files.TransferError
+import id.rak.app.data.files.PathChange
+import id.rak.app.data.files.RestoreOutcome
 import id.rak.app.data.files.checkName
 import id.rak.app.data.files.freeName
 import java.io.File
 import java.io.IOException
 import java.net.URLConnection
-import java.nio.file.Paths
+import java.nio.file.Files
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 const val DRIVE = "drive"
 const val DRIVE_ROOT = "root"
@@ -57,12 +60,20 @@ class DriveRepository(private val api: DriveApi, private val dao: CloudDao, priv
         dao.finish(folder, at)
     }
 
+    /** The paths of what was found, in Drive's order. See [these]. */
     @Throws(IOException::class)
-    suspend fun search(text: String): List<FileEntry> {
+    suspend fun search(text: String): List<String> {
         val at = now()
-        val found = api.search(text).map { it.toEntity(it.parents.firstOrNull().orEmpty(), at) }
-        dao.putNew(found) // a folder that is opened from here should know its name
-        return found.map { it.toEntry() }
+        // Remembered, because a folder that is opened from here should know its name. The parent stays what it is known by: the top has two ids.
+        val found = api.search(text).map { it.toEntity(dao.entry(it.id)?.parentId ?: it.parents.firstOrNull().orEmpty(), at) }
+        dao.put(found)
+        return found.map { drivePath(it.id) }
+    }
+
+    /** What stands behind [paths] now. Follows a new name, and loses what is deleted. */
+    fun these(paths: List<String>): Flow<List<FileEntry>> = dao.observeAll(paths.mapNotNull { it.driveId }).map { all ->
+        val known = all.associateBy { drivePath(it.id) }
+        paths.mapNotNull { known[it]?.toEntry() }
     }
 
     /** A shortcut is a thing of its own: it is renamed and deleted itself, but what is in it lies elsewhere. */
@@ -92,17 +103,33 @@ class DriveRepository(private val api: DriveApi, private val dao: CloudDao, priv
         return naming(parent, name, except = id) { clean -> api.rename(id, clean).also { put(it, parent) }.id }
     }
 
-    /** Names of what is still there. */
-    suspend fun trash(entries: List<FileEntry>): List<String> = entries.mapNotNull { entry ->
-        val id = entry.path.driveId ?: return@mapNotNull null
-        try {
-            api.trash(id)
+    /** Into Drive's own bin. */
+    suspend fun trash(entries: List<FileEntry>): DeleteOutcome {
+        val (gone, left) = entries.partition { entry -> trying { change(entry.path, inBin = true) } }
+        return DeleteOutcome(gone.map { it.path }, left.map { it.name })
+    }
+
+    /** Out of the bin again. [paths] are the ids of [trash]. */
+    suspend fun restore(paths: List<String>): RestoreOutcome {
+        val (back, left) = paths.partition { path -> trying { change(path, inBin = false) } }
+        return RestoreOutcome(back, left.map { binned[it.driveId]?.name.orEmpty() })
+    }
+
+    /** What went into the bin since Rak was started, to put it back in its place. */
+    private val binned = ConcurrentHashMap<String, CloudEntryEntity>()
+
+    private suspend fun change(path: String, inBin: Boolean) {
+        val id = path.driveId ?: return
+        api.setTrashed(id, inBin)
+        if (inBin) {
+            dao.entry(id)?.let { binned[id] = it }
             dao.drop(listOf(id))
-            null
-        } catch (_: IOException) {
-            entry.name
+        } else {
+            binned.remove(id)?.let { dao.put(listOf(it)) }
         }
     }
+
+    private suspend fun trying(act: suspend () -> Unit): Boolean = try { act(); true } catch (_: IOException) { false }
 
     suspend fun put(file: DriveFile, parent: String) = dao.put(listOf(file.toEntity(parent, now())))
 
@@ -129,57 +156,56 @@ val FileEntry.nameOnPhone get() = if (mimeType != null && isGoogleDocument(mimeT
 
 /** Moves files between the phone and Drive. */
 class DriveTransfers(
-    private val api: DriveApi, private val repository: DriveRepository, private val files: CloudDao, private val dao: TransferDao, private val operator: FileOperator, private val disk: Disk,
+    private val api: DriveApi, private val repository: DriveRepository, private val files: CloudDao, private val dao: TransferDao, private val operator: FileOperator,
 ) : Remote {
     override val service = DRIVE
 
-    /** [sources] may be folders. */
-    fun upload(queue: TransferQueue, sources: List<String>, folder: String, folderName: String) =
-        queue.submit(DRIVE, OperationSpec(OperationKind.Upload, sources.size, drivePath(folder), folderName)) { batch, _ ->
-            val rows = mutableListOf<TransferEntity>()
-            suspend fun visit(file: File, parent: String) {
-                if (!file.isDirectory) {
-                    rows += TransferEntity(
-                        batch = batch, service = DRIVE, upload = true, localPath = file.path, name = file.name, sizeBytes = file.length(), modifiedAt = file.lastModified(),
-                        remoteParent = parent, targetName = folderName,
-                    )
-                    return
-                }
-                val known = files.observe(parent).first().firstOrNull { it.name == file.name && it.mimeType == FOLDER_TYPE }
-                val made = known == null
-                val id = known?.id ?: patiently { repository.makeFolder(parent, file.name) }
-                // Names in there are needed to find out what is taken.
-                if (!made) patiently { repository.refresh(id) }
-                for (child in file.listFiles().orEmpty().sortedBy { it.name }) visit(child, id)
-            }
-            patiently { repository.refresh(folder) }
-            for (source in sources) visit(File(source), folder)
-            rows
-        }
+    /** Folders whose names were read for this batch, so that what is taken is known. */
+    private val read = ConcurrentHashMap.newKeySet<Pair<String, String>>()
 
-    fun download(queue: TransferQueue, entries: List<FileEntry>, dir: String, dirName: String) =
-        queue.submit(DRIVE, OperationSpec(OperationKind.Download, entries.size, dir, dirName)) { batch, onChange ->
-            val rows = mutableListOf<TransferEntity>()
-            suspend fun visit(entry: FileEntry, into: String) {
-                val id = entry.path.driveId ?: return
-                if (entry.isDirectory) {
-                    patiently { repository.refresh(id) }
-                    val folder = operator.receiveFolder(into, entry.name, onChange)
-                    for (child in repository.entries(id).first()) visit(child, folder)
-                } else {
-                    rows += TransferEntity(
-                        batch = batch, service = DRIVE, upload = false, localPath = into, name = entry.nameOnPhone, sizeBytes = entry.size, modifiedAt = entry.modifiedAt,
-                        remoteId = repository.realId(id), mimeType = entry.mimeType, targetName = dirName,
-                    )
-                }
-            }
-            val place = Paths.get(dir)
-            if (disk.isReadOnly(place)) throw Rejection(TransferError.ReadOnly)
-            for (entry in entries) visit(entry, dir)
-            val missing = rows.sumOf { it.sizeBytes } - disk.freeBytes(place)
-            if (missing > 0) throw Rejection(TransferError.NoSpace(missing))
-            rows
+    /** [sources] may be folders. */
+    suspend fun upload(queue: TransferQueue, sources: List<String>, folder: String, folderName: String): Long {
+        val items = withContext(Dispatchers.IO) { sources.map { upload(File(it), folder, folderName) } }
+        return queue.submit(DRIVE, OperationSpec(OperationKind.Upload, sources.size, drivePath(folder), folderName), items)
+    }
+
+    suspend fun download(queue: TransferQueue, entries: List<FileEntry>, dir: String, dirName: String): Long =
+        queue.submit(DRIVE, OperationSpec(OperationKind.Download, entries.size, dir, dirName), entries.map { download(it, dir, dirName) })
+
+    private fun upload(file: File, parent: String, targetName: String) = TransferEntity(
+        service = DRIVE, upload = true, localPath = file.path, name = file.name, sizeBytes = if (file.isDirectory) 0 else file.length(), modifiedAt = file.lastModified(),
+        remoteParent = parent, mimeType = FOLDER_TYPE.takeIf { file.isDirectory }, targetName = targetName,
+    )
+
+    private suspend fun download(entry: FileEntry, dir: String, targetName: String): TransferEntity {
+        val id = entry.path.driveId.orEmpty()
+        return TransferEntity(
+            service = DRIVE, upload = false, localPath = dir, name = entry.nameOnPhone, sizeBytes = entry.size, modifiedAt = entry.modifiedAt,
+            remoteId = if (entry.isDirectory) id else repository.realId(id), mimeType = if (entry.isDirectory) FOLDER_TYPE else entry.mimeType, targetName = targetName,
+        )
+    }
+
+    override fun isClosed(item: TransferEntity) = item.mimeType == FOLDER_TYPE
+
+    override suspend fun open(item: TransferEntity, onChange: suspend (PathChange) -> Unit): List<TransferEntity> {
+        if (!item.upload) {
+            val id = item.remoteId.orEmpty()
+            repository.refresh(id)
+            val folder = operator.receiveFolder(item.localPath, item.name, onChange)
+            return repository.entries(id).first().map { download(it, folder, item.targetName) }
         }
+        val parent = item.remoteParent ?: DRIVE_ROOT
+        readNames(item.batch, parent)
+        val known = files.observe(parent).first().firstOrNull { it.name == item.name && it.mimeType == FOLDER_TYPE }
+        val id = known?.id ?: repository.makeFolder(parent, item.name)
+        return withContext(Dispatchers.IO) { File(item.localPath).listFiles().orEmpty().sortedBy { it.name }.map { upload(it, id, item.targetName) } }
+    }
+
+    private suspend fun readNames(batch: String, folder: String) {
+        if (batch to folder in read) return
+        repository.refresh(folder)
+        read += batch to folder
+    }
 
     override suspend fun send(item: TransferEntity, file: File, ask: Ask, onBytes: (Long) -> Unit): Sent {
         val parent = item.remoteParent ?: DRIVE_ROOT
@@ -187,6 +213,7 @@ class DriveTransfers(
         var address = item.uploadUrl
         val fresh = address == null
         if (address == null) {
+            readNames(item.batch, parent)
             val siblings = files.observe(parent).first()
             val existing = siblings.firstOrNull { it.name == item.name && it.mimeType != FOLDER_TYPE && !isGoogleDocument(it.mimeType) && it.targetId == null }
             val choice = existing?.let { ask(Conflict(FileEntry(file.path, item.name, false, item.sizeBytes, item.modifiedAt), it.toEntry())) } ?: ConflictChoice.KeepBoth

@@ -86,8 +86,8 @@ class DriveApi(private val http: CloudHttp) {
 
     suspend fun rename(id: String, name: String): DriveFile = patch(id, buildJsonObject { put("name", name) }.toString())
 
-    /** Into Drive's own bin, where it stays for 30 days. */
-    suspend fun trash(id: String) { patch(id, buildJsonObject { put("trashed", true) }.toString()) }
+    /** In or out of Drive's own bin, where things stay for 30 days. */
+    suspend fun setTrashed(id: String, trashed: Boolean) { patch(id, buildJsonObject { put("trashed", trashed) }.toString()) }
 
     private suspend fun patch(id: String, body: String): DriveFile = change(Request.Builder().url(url("files/$id") { addQueryParameter("fields", FIELDS) }).patch(body.asJson()))
 

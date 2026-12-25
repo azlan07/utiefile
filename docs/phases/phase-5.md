@@ -56,7 +56,7 @@
 **Tests:** Unit dengan server palsu dan jam palsu; gambar layar untuk tiap sebab gagal.
 
 ## P5-T05 Pustaka Immich
-**Files:** `data/cloud/immich/ImmichRepository.kt`, `ui/immich/*.kt`
+**Files:** `data/cloud/immich/ImmichTransfers.kt`, `ui/immich/*.kt`
 
 **Spec**
 1. Garis waktu per bulan, album, lihat layar penuh, unduh, unggah dari layar File.

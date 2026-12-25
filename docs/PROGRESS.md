@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 4 selesai, berikutnya 5 · **Diperbarui:** 2026-12-25
+**Fase sekarang:** 5 selesai, berikutnya 6 · **Diperbarui:** 2026-12-25
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -33,7 +33,7 @@ Bukti fase 2: 231 uji lolos, lint tanpa error. APK `preview` dicoba di emulator 
 Bukti fase 3: 318 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): pustaka terisi sendiri, sampul di dalam file tampil, MP3, M4A, AAC, FLAC, OGG, OPUS, dan WAV berbunyi, musik lanjut dengan Rak di latar, notifikasi berisi sebelumnya, jeda, dan berikutnya, tombol media (jalur yang sama dengan headset) berfungsi, dan antrean kembali setelah Rak dimatikan. Di emulator lagu tersendat karena dekode berjalan tanpa akselerasi. Belum diuji di HP asli: AC-11-3 (headset dicabut), AC-11-4 (telepon masuk), layar kunci, dan kelancaran gerak.
 
 ## Fase 4: Kelengkapan
-- [x] P4-T01 Beranda; kotak Google Drive dan Immich (AC-02-4) menyusul di fase 5 (2026-12-25)
+- [x] P4-T01 Beranda; kotak Google Drive dan Immich (AC-02-4) masuk di fase 5 (2026-12-25)
 - [x] P4-T02 Pencarian (2026-12-25)
 - [x] P4-T03 Bersihkan (2026-12-25)
 - [x] P4-T04 ZIP (2026-12-25)
@@ -44,11 +44,11 @@ Bukti fase 3: 318 uji lolos, lint tanpa error. APK `preview` dicoba di emulator 
 Bukti fase 4: 452 uji lolos, lint tanpa error. APK `preview` dicoba di emulator Android 11 (2026-12-25): rak berisi ukuran asli, Bersihkan menemukan duplikat, pencarian, isi ZIP dan "Ekstrak semua", "Terakhir dibuka", lirik `.lrc` yang mengikuti waktu, dan pengatur waktu tidur. Playlist dan sakelar Pengaturan lolos di uji otomatis dan belum dicoba di emulator. Belum diuji di HP asli: "Installer lama" dengan aplikasi sungguhan, HP dengan puluhan ribu file, dan musik yang mengecil dengan layar mati.
 
 ## Fase 5: Drive dan Immich
-- [ ] P5-T01 Lapisan jaringan
-- [ ] P5-T02 Masuk Google Drive `ASK`
-- [ ] P5-T03 Jelajah dan transfer Drive
-- [ ] P5-T04 Sambungan Immich dan Tailscale
-- [ ] P5-T05 Pustaka Immich
+- [x] P5-T01 Lapisan jaringan (2026-12-25)
+- [ ] P5-T02 Masuk Google Drive `ASK`: kode, uji, dan `docs/SETUP-DRIVE.md` selesai (2026-12-25). Menunggu pemilik mendaftarkan proyek Google Cloud dan mencoba masuk di HP
+- [x] P5-T03 Jelajah dan transfer Drive, terhadap server palsu (2026-12-25)
+- [x] P5-T04 Sambungan Immich dan Tailscale, terhadap server palsu (2026-12-25)
+- [x] P5-T05 Pustaka Immich, terhadap server palsu versi 2.7 dan 4.0 (2026-12-25)
 
 ## Fase 6: Poles dan rilis
 - [ ] P6-T01 Gerak dan aksesibilitas

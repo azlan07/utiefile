@@ -72,6 +72,17 @@ class OperationManagerTest {
     }
 
     @Test
+    fun `cancelling at once, before anything has begun, ends it too`() = runTest {
+        val manager = manager()
+        var tidied = 0
+        val id = manager.submit(spec, onCancelled = { tidied++ }) { _, _, _ -> error("never runs") }
+        manager.cancel(id)
+        runCurrent()
+        assertEquals(listOf(Phase.Cancelled), manager.phases())
+        assertEquals(1, tidied)
+    }
+
+    @Test
     fun `refusals and surprises end as failed`() = runTest {
         val manager = manager()
         manager.submit(spec) { _, _, _ -> TransferOutcome.Rejected(TransferError.IntoItself) }

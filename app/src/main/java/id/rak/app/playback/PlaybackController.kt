@@ -94,11 +94,11 @@ class PlaybackController(
         controller = CompletableDeferred()
     }
 
-    /** [paths] become the queue. With [shuffled] the song at [start] is ignored and a random one begins. */
-    fun play(paths: List<String>, start: Int = 0, shuffled: Boolean = false) = command { player ->
+    /** [paths] become the queue. With [shuffled] the song at [start] is ignored and a random one begins. [titles] are for addresses that say nothing themselves. */
+    fun play(paths: List<String>, start: Int = 0, shuffled: Boolean = false, titles: List<String>? = null) = command { player ->
         if (paths.isEmpty()) return@command
         val songs = music.findAll(paths)
-        val items = paths.mapIndexed { position, path -> queueItem(files, path, songs[path], position) }
+        val items = paths.mapIndexed { position, path -> queueItem(files, path, songs[path], position, titles?.get(position)) }
         val order = if (shuffled) items.shuffled() else items
         player.setMediaItems(order, if (shuffled) 0 else start.coerceIn(items.indices), 0)
         player.shuffleModeEnabled = shuffled

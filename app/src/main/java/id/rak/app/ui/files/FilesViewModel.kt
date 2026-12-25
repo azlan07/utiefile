@@ -33,12 +33,18 @@ sealed interface FolderContent {
     data object Unreadable : FolderContent
     /** Android 11 and later keep Android/data and Android/obb to themselves, whatever the user allows. */
     data object KeptByAndroid : FolderContent
+    /** A folder in Drive that was never seen, and cannot be reached now. */
+    data object OutOfReach : FolderContent
     @Immutable data class Ready(val entries: List<FileEntry>) : FolderContent
 }
 
 /** One step of the path. [label] is set for a volume, folders show their own name. */
 @Immutable
 data class Crumb(val path: String, val name: String, val label: UiText? = null)
+
+/** How a folder in Drive stands. [seenAt] is set when what is shown may be old. */
+@Immutable
+data class DriveNote(val refreshing: Boolean = false, val needsSignIn: Boolean = false, val seenAt: Long? = null)
 
 @Immutable
 data class FilesUiState(
@@ -51,6 +57,8 @@ data class FilesUiState(
     val durations: Map<String, Long> = emptyMap(),
     /** Stands in place of the path when this is not a folder but a list from the whole phone. */
     val summary: UiText? = null,
+    /** Null on the phone. */
+    val drive: DriveNote? = null,
 ) {
     val here get() = crumbs.last()
 }

@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -76,7 +77,7 @@ class DriveTest {
         auth = DriveAuth(google, settings, drive.server.url)
         api = DriveApi(CloudHttp(listOf(auth)))
         repository = DriveRepository(api, database.cloud()) { now }
-        transfers = DriveTransfers(api, repository, database.cloud(), database.transfers(), fx.operator, fx.disk)
+        transfers = DriveTransfers(api, repository, database.cloud(), database.transfers(), fx.operator)
         restart()
     }
 
@@ -95,7 +96,7 @@ class DriveTest {
     private fun restart() {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         operations = OperationManager(scope, { }, { }, System::currentTimeMillis)
-        queue = TransferQueue(database.transfers(), operations, fx.operator, listOf(transfers), { _, _ -> hold }, auth::awaitSignIn)
+        queue = TransferQueue(database.transfers(), operations, fx.operator, fx.disk, listOf(transfers), { _, _ -> hold }, auth::awaitSignIn)
     }
 
     private suspend fun waitFor(id: Long? = null, what: (Phase) -> Boolean): Phase = withTimeout(20_000) {
@@ -108,7 +109,7 @@ class DriveTest {
 
     private fun local(name: String, text: String) = fx.file(fx.phone.resolve(name), text).toString()
 
-    private fun upload(vararg paths: String, to: String = DRIVE_ROOT) = transfers.upload(queue, paths.toList(), to, "Google Drive")
+    private suspend fun upload(vararg paths: String, to: String = DRIVE_ROOT) = transfers.upload(queue, paths.toList(), to, "Google Drive")
 
     private suspend fun entry(name: String, parent: String = DRIVE_ROOT): FileEntry { repository.refresh(parent); return repository.entries(parent).first().first { it.name == name } }
 
@@ -158,7 +159,7 @@ class DriveTest {
         assertEquals(listOf(folder to "Kuliah", sub to "Semester 1"), repository.trail(sub))
         repository.rename(folder, "Kampus")
         assertEquals("Kampus", repository.entries(DRIVE_ROOT).first().single().name)
-        assertEquals(emptyList<String>(), repository.trash(repository.entries(DRIVE_ROOT).first()))
+        assertEquals(emptyList<String>(), repository.trash(repository.entries(DRIVE_ROOT).first()).failed)
         assertTrue(drive.items.getValue(folder).trashed)
         assertEquals(emptyList<FileEntry>(), repository.entries(DRIVE_ROOT).first())
     }
@@ -179,7 +180,7 @@ class DriveTest {
     @Test
     fun `search finds names with quotes in them`() = runBlocking {
         drive.add("It's me.mp3", parent = "far away")
-        assertEquals(listOf("It's me.mp3"), repository.search("it's").map { it.name })
+        assertEquals(listOf("It's me.mp3"), repository.these(repository.search("it's")).first().map { it.name })
     }
 
     @Test // AC-18-2
@@ -312,6 +313,26 @@ class DriveTest {
         drive.failures += FakeResponse(403, """{"error":{"errors":[{"reason":"storageQuotaExceeded"}]}}""")
         assertEquals(Phase.Failed(TransferError.CloudFull), end(upload(local("c.txt", "c"), local("d.txt", "d"))))
         assertEquals(emptyList<Any>(), database.transfers().all())
+    }
+
+    @Test
+    fun `what was asked for without internet is not forgotten when Rak is ended`() = runBlocking {
+        hold.value = Hold.Offline
+        local("Kuliah/a.txt", "a")
+        upload(fx.phone.resolve("Kuliah").toString(), local("b.txt", "b"))
+        val second = upload(local("c.txt", "c"))
+        val third = upload(local("d.txt", "d"))
+        waitForHold(Hold.Offline)
+        operations.cancel(third) // while it still waits for its turn
+        end(third)
+        withTimeout(5_000) { while (database.transfers().all().any { it.name == "d.txt" }) delay(5) }
+        assertEquals(Phase.Waiting, operations.operations.value.first { it.id == second }.phase)
+        killAndRestart()
+        hold.value = null
+        queue.resume()
+        withTimeout(20_000) { operations.operations.first { all -> all.size == 2 && all.all { it.phase == Phase.Done(Summary(done = it.spec.count)) } } }
+        assertEquals(drive.named("Kuliah").single().id, drive.named("a.txt").single().parent)
+        assertEquals(listOf(1, 1, 0), listOf("b.txt", "c.txt", "d.txt").map { drive.named(it).size })
     }
 
     @Test

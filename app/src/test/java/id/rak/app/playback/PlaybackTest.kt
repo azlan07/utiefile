@@ -6,8 +6,14 @@ import android.os.Environment
 import android.os.Looper
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
+import id.rak.app.Outside
 import id.rak.app.RakApp
 import id.rak.app.TestAccess
+import id.rak.app.data.cloud.drive.FakeDrive
+import id.rak.app.data.cloud.drive.FakeGoogle
+import id.rak.app.data.cloud.immich.FakeNetworks
+import id.rak.app.data.prefs.SecretStore
+import javax.crypto.KeyGenerator
 import id.rak.app.data.files.PathChange
 import java.io.File
 import java.time.Duration
@@ -15,8 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +45,7 @@ import org.robolectric.annotation.Config
 class PlaybackTest {
     private val app = RuntimeEnvironment.getApplication() as RakApp
     private val container get() = app.container
+    private val drive = FakeDrive()
     private lateinit var folder: File
     private lateinit var service: ServiceController<PlaybackService>
     private lateinit var playback: PlaybackController
@@ -46,6 +53,15 @@ class PlaybackTest {
     @Before
     fun setUp() {
         TestAccess.freshInstall()
+        val key = KeyGenerator.getInstance("AES").generateKey()
+        app.outside = {
+            object : Outside(app) {
+                override val google = FakeGoogle()
+                override val driveAt = drive.server.url
+                override val networks = FakeNetworks()
+                override val secrets = SecretStore { key }
+            }
+        }
         folder = Environment.getExternalStorageDirectory().resolve("Musik").apply { mkdirs() }
         startService()
     }
@@ -54,6 +70,7 @@ class PlaybackTest {
     fun tearDown() {
         playback.stop()
         service.destroy()
+        drive.close()
     }
 
     private fun startService() {
@@ -236,6 +253,20 @@ class PlaybackTest {
         playback.play(listOf(broken))
         until("gives up") { names.size == 2 && !state.playing }
         listening.cancel()
+    }
+
+    @Test // AC-18-2, Drive
+    fun `songs in Drive are heard without being downloaded first`() {
+        val songs = listOf("Hujan", "Senja").map { drive.add("$it.wav", type = "audio/wav").apply { content = wav(600) } } // longer than what a player fetches ahead
+        waitFor { container.cloud.driveAuth.begin { "a@b.c" } }
+        playback.play(songs.map { container.cloud.driveApi.mediaUrl(it.id) }, titles = listOf("Hujan", "Senja"))
+        until("playing") { state.playing && playback.positionMs() > 0 }
+        assertEquals("Hujan", state.current!!.title)
+        playback.seekTo(0.9f)
+        until("seek") { state.playing && playback.positionMs() > 540_000 }
+        assertTrue(drive.server.requests.any { it["range"].orEmpty().startsWith("bytes=4") })
+        playback.next()
+        until("next") { state.playing && state.current!!.title == "Senja" }
     }
 
     @Test // AC-16-1

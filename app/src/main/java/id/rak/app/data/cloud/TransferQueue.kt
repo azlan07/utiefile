@@ -4,13 +4,13 @@ import id.rak.app.data.db.TransferDao
 import id.rak.app.data.db.TransferEntity
 import id.rak.app.data.files.Ask
 import id.rak.app.data.files.ConflictChoice
+import id.rak.app.data.files.Disk
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FileOperator
 import id.rak.app.data.files.Hold
 import id.rak.app.data.files.OperationKind
 import id.rak.app.data.files.OperationManager
 import id.rak.app.data.files.OperationSpec
-import id.rak.app.data.files.OperationWork
 import id.rak.app.data.files.PathChange
 import id.rak.app.data.files.Progress
 import id.rak.app.data.files.Summary
@@ -18,28 +18,23 @@ import id.rak.app.data.files.TransferError
 import id.rak.app.data.files.TransferOutcome
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Paths
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Runs network work that must not fail only because the network does. */
-interface Patience {
-    suspend fun <T> patiently(act: suspend () -> T): T
-}
-
-typealias Plan = suspend Patience.(batch: String, onChange: suspend (PathChange) -> Unit) -> List<TransferEntity>
-
-/** Thrown by a [Plan] that finds out it cannot work. */
+/** Something that makes all the rest of a transfer pointless. */
 class Rejection(val error: TransferError) : IOException()
 
 /**
@@ -50,22 +45,35 @@ class TransferQueue(
     private val dao: TransferDao,
     private val operations: OperationManager,
     private val operator: FileOperator,
+    private val disk: Disk,
     private val remotes: List<Remote>,
     /** Why transfers of this service have to wait right now, or null. */
     private val hold: (service: String, upload: Boolean) -> Flow<Hold?>,
     /** Returns when the owner has signed in again. */
     private val awaitSignIn: suspend () -> Unit,
+    /** Called when something is added that may have to outlive this process. */
+    private val onWaiting: () -> Unit = {},
 ) {
     private var resumed = false
     private val submitted = ConcurrentHashMap<Long, String>()
 
-    /** [plan] decides which files go where. It may use the network, and patiently. */
-    fun submit(service: String, spec: OperationSpec, plan: Plan): Long = start(service, spec) { ask, onProgress, onChange ->
+    /** [items] may be folders. They are safe in the database when this returns, whenever their turn comes. */
+    suspend fun submit(service: String, spec: OperationSpec, items: List<TransferEntity>): Long {
         val batch = UUID.randomUUID().toString()
-        run(batch, service, spec.kind == OperationKind.Upload, ask, onProgress, onChange) { patience ->
-            patience.plan(batch, onChange).also { dao.add(it) }
-        }
+        dao.add(items.map { it.copy(batch = batch) })
+        onWaiting()
+        return start(service, spec, batch)
     }
+
+    /** For something the owner is waiting for right now. It is not taken up again after a restart. */
+    fun once(service: String, spec: OperationSpec, size: Long, act: suspend (onBytes: (Long) -> Unit) -> Unit): Long = operations.submit(spec) { _, onProgress, _ ->
+        var shown = Progress(0, size, 0, 1, spec.targetName)
+        val show = { progress: Progress -> shown = progress; onProgress(progress) }
+        val patience = Waiting(hold(service, false)) { reason -> show(shown.copy(hold = reason)) }
+        show(shown)
+        patience.patiently { act { bytes -> show(shown.copy(bytes = bytes.coerceAtMost(size))) } }
+        TransferOutcome.Finished(Summary(done = 1))
+    }.also { submitted[it] = service }
 
     /** Goes on with what was left when Rak was ended. Once per process. */
     suspend fun resume() {
@@ -74,7 +82,7 @@ class TransferQueue(
         for ((batch, items) in dao.all().groupBy { it.batch }) {
             val first = items.first()
             val spec = OperationSpec(if (first.upload) OperationKind.Upload else OperationKind.Download, items.size, first.localPath, first.targetName)
-            start(first.service, spec) { ask, onProgress, onChange -> run(batch, first.service, first.upload, ask, onProgress, onChange) { } }
+            start(first.service, spec, batch)
         }
     }
 
@@ -84,18 +92,24 @@ class TransferQueue(
         dao.dropService(service)
     }
 
-    private fun start(service: String, spec: OperationSpec, work: OperationWork): Long = operations.submit(spec, work).also { submitted[it] = service }
+    private fun start(service: String, spec: OperationSpec, batch: String): Long = operations.submit(spec, onCancelled = { dao.dropBatch(batch) }) { ask, onProgress, onChange ->
+        run(batch, service, spec.kind == OperationKind.Upload, ask, onProgress, onChange)
+    }.also { submitted[it] = service }
 
-    private suspend fun run(
-        batch: String, service: String, upload: Boolean, ask: Ask, onProgress: (Progress) -> Unit, onChange: suspend (PathChange) -> Unit, prepare: suspend (Patience) -> Unit,
-    ): TransferOutcome {
+    private suspend fun run(batch: String, service: String, upload: Boolean, ask: Ask, onProgress: (Progress) -> Unit, onChange: suspend (PathChange) -> Unit): TransferOutcome {
         val remote = remotes.first { it.service == service }
         var shown = Progress(0, 0, 0, 0, "")
         fun show(progress: Progress) { shown = progress; onProgress(progress) }
         val patience = Waiting(hold(service, upload)) { reason -> show(shown.copy(hold = reason)) }
         try {
-            prepare(patience)
+            if (!upload) dao.of(batch).map { it.localPath }.toSet().forEach { makePlace(it, onChange) }
+            while (true) {
+                val closed = dao.of(batch).firstOrNull(remote::isClosed) ?: break
+                val inside = patience.patiently { remote.open(closed, onChange) }
+                dao.replace(closed.id, inside.map { it.copy(id = 0, batch = batch) })
+            }
             val items = dao.of(batch)
+            if (!upload) checkSpace(items)
             val total = items.sumOf { it.sizeBytes }
             var before = 0L
             var done = 0
@@ -126,13 +140,28 @@ class TransferQueue(
         } catch (rejection: Rejection) {
             dao.dropBatch(batch)
             return TransferOutcome.Rejected(rejection.error)
-        } catch (error: Exception) { // cancelled by the owner, or a plan that fell through; the end of the process does not come by here
+        } catch (error: Exception) { // cancelled by the owner, or a folder that cannot be opened or made; the end of the process does not come by here
             withContext(NonCancellable) { dao.dropBatch(batch) }
             throw error
         }
     }
 
-    private suspend fun send(remote: Remote, item: TransferEntity, ask: Ask, patience: Patience, onBytes: (Long) -> Unit): Sent {
+    /** Some phones start without a Download folder. */
+    private suspend fun makePlace(path: String, onChange: suspend (PathChange) -> Unit) {
+        val place = Paths.get(path)
+        if (disk.isReadOnly(place)) throw Rejection(TransferError.ReadOnly)
+        if (Files.isDirectory(place)) return
+        val parent = path.substringBeforeLast('/')
+        if (disk.volumeOf(place) != place) makePlace(parent, onChange)
+        operator.receiveFolder(parent, path.substringAfterLast('/'), onChange)
+    }
+
+    private fun checkSpace(items: List<TransferEntity>) = items.groupBy { disk.volumeOf(Paths.get(it.localPath)) }.forEach { (volume, there) ->
+        val missing = there.sumOf { it.sizeBytes } - (volume?.let(disk::freeBytes) ?: return@forEach)
+        if (missing > 0) throw Rejection(TransferError.NoSpace(missing))
+    }
+
+    private suspend fun send(remote: Remote, item: TransferEntity, ask: Ask, patience: Waiting, onBytes: (Long) -> Unit): Sent {
         val file = File(item.localPath)
         if (!file.isFile) throw LocalFailure(IOException("Gone"))
         // Changed since: what has arrived so far belongs to another file.
@@ -142,16 +171,17 @@ class TransferQueue(
         return patience.patiently { remote.send(dao.find(item.id) ?: item, file, once, onBytes) }
     }
 
-    private suspend fun receive(remote: Remote, item: TransferEntity, ask: Ask, patience: Patience, onBytes: (Long) -> Unit, onChange: suspend (PathChange) -> Unit): Sent {
+    private suspend fun receive(remote: Remote, item: TransferEntity, ask: Ask, patience: Waiting, onBytes: (Long) -> Unit, onChange: suspend (PathChange) -> Unit): Sent {
         val incoming = FileEntry("", item.name, isDirectory = false, item.sizeBytes, item.modifiedAt)
         val path = operator.receive(item.localPath, incoming, ask, onChange) { part -> patience.patiently { remote.fetch(item, part, onBytes) } }
         return if (path == null) Sent.Skipped else Sent.Done
     }
 
-    private inner class Waiting(private val hold: Flow<Hold?>, private val show: (Hold?) -> Unit) : Patience {
+    /** Runs network work that must not fail only because the network does. */
+    private inner class Waiting(private val hold: Flow<Hold?>, private val show: (Hold?) -> Unit) {
         private var pause = FIRST_PAUSE
 
-        override suspend fun <T> patiently(act: suspend () -> T): T {
+        suspend fun <T> patiently(act: suspend () -> T): T {
             while (true) {
                 hold.first()?.let { reason ->
                     show(reason)

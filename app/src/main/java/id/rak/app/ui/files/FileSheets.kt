@@ -42,6 +42,9 @@ import androidx.compose.ui.unit.dp
 import id.rak.app.R
 import id.rak.app.core.FileKind
 import id.rak.app.core.Formatters
+import id.rak.app.data.cloud.drive.driveId
+import id.rak.app.data.cloud.drive.isInDrive
+import id.rak.app.data.cloud.immich.isForImmich
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FolderView
 import id.rak.app.data.files.Measure
@@ -132,13 +135,15 @@ internal fun InfoSheet(entries: List<FileEntry>, measure: suspend (List<FileEntr
     RakSheet(single?.name ?: countOf(entries).text(), onDismiss) {
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (single != null) InfoLine(R.string.info_type, single.typeName())
-            InfoLine(R.string.info_size, total?.let { Formatters.size(it.bytes) } ?: stringResource(R.string.info_counting))
-            if (entries.any { it.isDirectory }) {
+            val inDrive = entries.any { it.isInDrive }
+            // Drive does not say how much is in a folder, and its own documents have no size.
+            if (!inDrive || entries.none { it.isDirectory || it.size == 0L }) InfoLine(R.string.info_size, total?.let { Formatters.size(it.bytes) } ?: stringResource(R.string.info_counting))
+            if (!inDrive && entries.any { it.isDirectory }) {
                 InfoLine(R.string.info_contents, total?.let { stringResource(R.string.count_files, it.files) } ?: stringResource(R.string.info_counting))
             }
             if (single != null) {
                 InfoLine(R.string.info_modified, Formatters.dateTime(single.modifiedAt))
-                InfoLine(R.string.info_location, single.path.substringBeforeLast('/'))
+                InfoLine(R.string.info_location, if (inDrive) stringResource(R.string.drive) else single.path.substringBeforeLast('/'))
             }
         }
     }
@@ -168,7 +173,11 @@ internal val FileKind.label get() = when (this) {
 
 /** Draws whichever sheet the actions ask for. */
 @Composable
-fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNotify: () -> Unit, showInFolder: (path: String) -> Unit, addToPlaylist: (List<FileEntry>) -> Unit, measure: suspend (List<FileEntry>) -> Measure) {
+fun FileSheets(
+    state: FileActionsState, actions: FileActionsViewModel, askToNotify: () -> Unit, showInFolder: (path: String) -> Unit, addToPlaylist: (List<FileEntry>) -> Unit,
+    /** Opens the phone's files to choose what goes to Drive. */
+    uploadTo: (Destination) -> Unit, uploadToImmich: (List<FileEntry>) -> Unit, measure: suspend (List<FileEntry>) -> Measure,
+) {
     val dismiss = actions::hideSheet
     @Composable
     fun NameOf(title: Int, start: String, confirm: Int, isDirectory: Boolean) =
@@ -177,7 +186,9 @@ fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNoti
         is FileSheet.Create -> RakSheet(stringResource(R.string.action_make), dismiss) {
             Column(Modifier.padding(top = 8.dp)) {
                 SheetAction(stringResource(R.string.create_folder), R.drawable.ic_create_new_folder, { actions.show(FileSheet.NewFolder(sheet.dir)) })
-                SheetAction(stringResource(R.string.create_text), R.drawable.ic_note_add, { actions.show(FileSheet.NewTextFile(sheet.dir)) })
+                val drive = sheet.dir.driveId
+                if (drive == null) SheetAction(stringResource(R.string.create_text), R.drawable.ic_note_add, { actions.show(FileSheet.NewTextFile(sheet.dir)) })
+                else SheetAction(stringResource(R.string.create_upload), R.drawable.ic_upload, { uploadTo(Destination.Drive(drive, sheet.name)) })
             }
         }
         is FileSheet.NewFolder -> NameOf(R.string.create_folder, "", R.string.action_make, isDirectory = true)
@@ -186,15 +197,17 @@ fun FileSheets(state: FileActionsState, actions: FileActionsViewModel, askToNoti
         is FileSheet.More -> RakSheet(countOf(sheet.entries).text(), dismiss) {
             Column(Modifier.padding(top = 8.dp)) {
                 val single = sheet.entries.singleOrNull()
+                val onPhone = sheet.entries.none { it.isInDrive }
                 if (sheet.elsewhere && single != null) {
                     SheetAction(stringResource(R.string.action_show_in_folder), R.drawable.ic_folder_open, { dismiss(); actions.clearSelection(); showInFolder(single.path) })
                 }
-                if (sheet.entries.any { it.isSong || it.isDirectory }) {
+                if (onPhone && sheet.entries.any { it.isSong || it.isDirectory }) {
                     SheetAction(stringResource(R.string.playlist_add), R.drawable.ic_playlist_add, { dismiss(); actions.clearSelection(); addToPlaylist(sheet.entries) })
                 }
+                if (onPhone && sheet.entries.any { it.isForImmich }) SheetAction(stringResource(R.string.immich_upload), R.drawable.ic_upload, { uploadToImmich(sheet.entries) })
                 SheetAction(stringResource(R.string.action_rename), R.drawable.ic_edit, { single?.let { actions.show(FileSheet.Rename(it)) } }, enabled = single != null)
-                if (single?.extension == "zip") SheetAction(stringResource(R.string.zip_extract_here), R.drawable.ic_folder_zip, { askToNotify(); actions.extract(single.path) })
-                SheetAction(stringResource(R.string.zip_create), R.drawable.ic_folder_zip, {
+                if (onPhone && single?.extension == "zip") SheetAction(stringResource(R.string.zip_extract_here), R.drawable.ic_folder_zip, { askToNotify(); actions.extract(single.path) })
+                if (onPhone) SheetAction(stringResource(R.string.zip_create), R.drawable.ic_folder_zip, {
                     // One file gives its name, several the name of their folder.
                     val name = single?.let { if (it.isDirectory) it.name else it.name.substringBeforeLast('.').ifEmpty { it.name } }
                     actions.show(FileSheet.NewZip(sheet.entries, "${name ?: sheet.entries.first().path.substringBeforeLast('/').substringAfterLast('/')}.zip"))

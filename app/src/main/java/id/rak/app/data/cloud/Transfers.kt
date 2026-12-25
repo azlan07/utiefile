@@ -2,6 +2,7 @@ package id.rak.app.data.cloud
 
 import id.rak.app.data.db.TransferEntity
 import id.rak.app.data.files.Ask
+import id.rak.app.data.files.PathChange
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -27,9 +28,15 @@ class SignInNeeded : IOException("Sign in needed")
 /** [Already] is a file that the other side had before. */
 enum class Sent { Done, Already, Skipped }
 
-/** A service that files can go to and come from. Both functions may be called again after a broken connection and go on from there. */
+/** A service that files can go to and come from. Everything may be called again after a broken connection and goes on from there. */
 interface Remote {
     val service: String
+
+    /** Whether [item] stands for something that has to be looked into first, like a folder. */
+    fun isClosed(item: TransferEntity): Boolean
+
+    /** What a closed [item] stands for. A folder is made on the other side for its files, which come back with their place in it. */
+    suspend fun open(item: TransferEntity, onChange: suspend (PathChange) -> Unit): List<TransferEntity>
 
     suspend fun send(item: TransferEntity, file: File, ask: Ask, onBytes: (sent: Long) -> Unit): Sent
 

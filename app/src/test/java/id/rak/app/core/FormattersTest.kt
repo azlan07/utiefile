@@ -27,6 +27,14 @@ class FormattersTest {
     fun `terabytes are the largest unit`() = assertEquals("1,5 TB", Formatters.size(1_500_000_000_000))
 
     @Test
+    fun `counts and months read like in Indonesia`() {
+        assertEquals("20.002", Formatters.count(20_002))
+        assertEquals("311", Formatters.count(311))
+        assertEquals("Desember 2025", Formatters.month("2025-12-01"))
+        assertEquals("apa ini", Formatters.month("apa ini"))
+    }
+
+    @Test
     fun `dates read like a person says them`() {
         val zone = java.time.ZoneId.of("Asia/Jakarta")
         fun at(text: String) = java.time.LocalDateTime.parse(text).atZone(zone).toInstant().toEpochMilli()

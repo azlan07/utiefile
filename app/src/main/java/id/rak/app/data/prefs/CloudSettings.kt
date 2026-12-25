@@ -53,6 +53,9 @@ class CloudSettings(private val store: DataStore<Preferences>, private val secre
         return secrets.unlock(locked).also { unlocked = locked to it }
     }
 
+    /** The last letters of the key, to tell one from another. Empty when it is so short that they would give half of it away. */
+    val immichKeyEnd: Flow<String?> = data.map { it[KEY] }.distinctUntilChanged().map { locked -> if (locked == null) null else immichKey()?.let { if (it.length >= 16) it.takeLast(4) else "" } }
+
     suspend fun setAddresses(tailscale: String?, home: String?) = save { it.put(TAILSCALE, tailscale); it.put(HOME, home) }
 
     suspend fun setImmichKey(key: String): Boolean {

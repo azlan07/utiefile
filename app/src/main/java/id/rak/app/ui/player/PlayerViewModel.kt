@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import id.rak.app.data.cloud.drive.DRIVE_HOST
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -42,6 +43,7 @@ data class PlayerSong(val id: String, val path: String, val title: String, val a
     val artwork: Artwork = song?.artwork ?: Artwork.of(path.substringBeforeLast('/'))
     /** False for something another app handed over, which has no place on this phone. */
     val isFile get() = "://" !in path
+    val isInDrive get() = path.startsWith("https://$DRIVE_HOST/")
     val folder get() = path.substringBeforeLast('/')
 }
 

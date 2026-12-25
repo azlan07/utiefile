@@ -62,9 +62,11 @@ import androidx.compose.ui.unit.dp
 import id.rak.app.R
 import id.rak.app.core.FileKind
 import id.rak.app.core.Formatters
+import id.rak.app.data.cloud.drive.isInDrive
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FolderView
 import id.rak.app.data.files.SortBy
+import id.rak.app.ui.components.CornerButton
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileCell
 import id.rak.app.ui.components.FileRow
@@ -110,6 +112,9 @@ class FolderActions(
     /** Plays every song in this folder, in the order shown or shuffled. */
     val playFolder: (shuffled: Boolean) -> Unit = {},
     val search: (() -> Unit)? = null,
+    /** Only in Drive. */
+    val refresh: () -> Unit = {},
+    val signIn: () -> Unit = {},
 )
 
 /** [show] is a file to scroll to and to point out once. */
@@ -130,15 +135,19 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
                 }
             }
             LocationRow(state, onCrumb = actions.goTo, onSort = { sorting = true })
-            Box(Modifier.weight(1f)) {
+            state.drive?.let { DriveBanner(it, actions) }
+            Refreshable(state.drive, actions.refresh, Modifier.weight(1f)) {
                 when (state.content) {
                     FolderContent.Loading -> LoadingRows()
                     FolderContent.Missing -> FolderMessage(R.string.folder_missing_title, R.string.folder_missing_body)
                     FolderContent.Unreadable -> FolderMessage(R.string.folder_unreadable_title, R.string.folder_unreadable_body)
                     FolderContent.KeptByAndroid -> FolderMessage(R.string.folder_android_title, R.string.folder_android_body)
+                    FolderContent.OutOfReach -> EmptyState(
+                        stringResource(R.string.drive_unreachable_title), stringResource(R.string.drive_unreachable_body), action = stringResource(R.string.action_try_again), onAction = actions.refresh,
+                    )
                     is FolderContent.Ready -> when {
                         entries.isEmpty() && state.summary != null -> FolderMessage(R.string.group_empty_title, R.string.group_empty_body)
-                        entries.isEmpty() -> FolderMessage(R.string.folder_empty_title, R.string.folder_empty_body)
+                        entries.isEmpty() -> FolderMessage(R.string.folder_empty_title, if (state.drive == null) R.string.folder_empty_body else R.string.drive_empty_body)
                         state.view.grid -> FileGrid(entries, selection, actions, show, playable = state.summary == null)
                         else -> FileList(entries, selection, actions, show, state.durations, playable = state.summary == null)
                     }
@@ -146,7 +155,7 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
             }
         }
         if (!selecting && !picking && state.summary == null && state.content is FolderContent.Ready) {
-            CreateButton(actions.create, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp))
+            CornerButton(R.drawable.ic_add, stringResource(if (state.drive == null) R.string.action_create else R.string.drive_create), actions.create, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp))
         }
     }
     if (sorting) SortSheet(state.view, actions.sortBy, onDismiss = { sorting = false })
@@ -161,7 +170,7 @@ private fun FolderHeader(state: FilesUiState, entries: List<FileEntry>, actions:
                 IconButton(actions.back, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
             }
             Spacer(Modifier.weight(1f).height(48.dp))
-            actions.search?.let { IconButton(it, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search_hint)) } }
+            actions.search?.let { IconButton(it, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_search), stringResource(if (state.drive == null) R.string.search_hint else R.string.drive_search)) } }
             IconButton(actions.toggleGrid, Modifier.size(48.dp)) {
                 if (state.view.grid) Icon(painterResource(R.drawable.ic_view_list), stringResource(R.string.action_list))
                 else Icon(painterResource(R.drawable.ic_grid_view), stringResource(R.string.action_grid))
@@ -170,8 +179,12 @@ private fun FolderHeader(state: FilesUiState, entries: List<FileEntry>, actions:
                 IconButton({ menu = true }, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.action_folder_menu)) }
                 DropdownMenu(menu, { menu = false }, shape = RakShape.box, containerColor = LocalRakColors.current.surface) {
                     if (entries.isNotEmpty()) MenuItem(R.string.action_select_all, R.drawable.ic_select_all) { menu = false; actions.select(entries) }
-                    MenuItem(R.string.menu_show_hidden, if (state.showHidden) R.drawable.ic_check_box else R.drawable.ic_check_box_outline_blank) { menu = false; actions.toggleHidden() }
-                    MenuItem(R.string.trash_title, R.drawable.ic_delete) { menu = false; actions.openTrash() }
+                    if (state.drive != null) {
+                        MenuItem(R.string.action_refresh, R.drawable.ic_refresh) { menu = false; actions.refresh() }
+                    } else {
+                        MenuItem(R.string.menu_show_hidden, if (state.showHidden) R.drawable.ic_check_box else R.drawable.ic_check_box_outline_blank) { menu = false; actions.toggleHidden() }
+                        MenuItem(R.string.trash_title, R.drawable.ic_delete) { menu = false; actions.openTrash() }
+                    }
                 }
             }
         }
@@ -358,18 +371,10 @@ private fun Modifier.selectGesture(
 /** "31,2 MB, 21 Des", "8,7 MB, 3:38" or "12 item". Counting happens per visible row, a folder with thousands of folders stays fast. */
 @Composable
 private fun metaOf(entry: FileEntry, duration: Long?, childCount: suspend (FileEntry) -> Int?): String {
+    if (entry.isInDrive) return driveMetaOf(entry)
     if (!entry.isDirectory) return "${Formatters.size(entry.size)}, ${duration?.let(Formatters::duration) ?: Formatters.date(entry.modifiedAt)}"
     val count by produceState<Int?>(null, entry.path, entry.modifiedAt) { value = childCount(entry) }
     return count?.let { stringResource(R.string.count_items, it) } ?: Formatters.date(entry.modifiedAt)
-}
-
-@Composable
-private fun CreateButton(onClick: () -> Unit, modifier: Modifier) {
-    val colors = LocalRakColors.current
-    Box(
-        modifier.size(60.dp).clip(RakShape.fab).background(colors.ink).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Icon(painterResource(R.drawable.ic_add), stringResource(R.string.action_create), tint = colors.ground) }
 }
 
 @Composable

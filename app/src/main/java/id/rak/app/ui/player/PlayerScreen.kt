@@ -231,7 +231,7 @@ private fun TopBar(state: PlayerUiState, sheet: PlayerSheet, actions: PlayerActi
     Row(modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(sheet::close, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_keyboard_arrow_down), stringResource(R.string.player_close)) }
         val source = @Composable {
-            Text(stringResource(if (song.isFile) R.string.player_from_folder else R.string.player_from_other_app), style = RakType.rowMeta, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
+            Text(stringResource(if (song.isFile) R.string.player_from_folder else if (song.isInDrive) R.string.player_from_drive else R.string.player_from_other_app), style = RakType.rowMeta, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
         }
         if (song.isFile) {
             Column(
@@ -369,7 +369,7 @@ private class Grown(private val top: Float, private val radius: Float) : Shape {
 
 /** The player is dark in every theme, so clock and battery have to be light on it. */
 @Composable
-private fun LightSystemBarIcons(on: Boolean) {
+internal fun LightSystemBarIcons(on: Boolean) {
     val window = LocalActivity.current?.window ?: return
     val view = LocalView.current
     DisposableEffect(on) {

@@ -86,7 +86,7 @@ fun SearchScreen(text: String, filter: SearchFilter, state: SearchUiState, selec
     val selecting = selection.isNotEmpty()
     BackHandler(selecting, actions.clearSelection)
     Column(Modifier.fillMaxSize().imePadding()) {
-        if (selecting) SelectionHeader(selection.values, onClear = actions.clearSelection, onAll = { actions.select(state.files) }) else SearchField(text, actions)
+        if (selecting) SelectionHeader(selection.values, onClear = actions.clearSelection, onAll = { actions.select(state.files) }) else SearchField(text, stringResource(R.string.search_hint), actions)
         SegmentRow(
             SearchFilter.entries.map { stringResource(it.label) }, filter.ordinal, { actions.filterBy(SearchFilter.entries[it]) },
             Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
@@ -139,9 +139,8 @@ private fun Heading(label: Int) = Text(
 )
 
 @Composable
-private fun SearchField(text: String, actions: SearchActions) {
+internal fun SearchField(text: String, hint: String, actions: SearchActions) {
     val colors = LocalRakColors.current
-    val hint = stringResource(R.string.search_hint)
     val focus = remember { FocusRequester() }
     var asked by rememberSaveable { mutableStateOf(false) } // coming back from a result must not raise the keyboard again
     LaunchedEffect(Unit) { if (!asked) { asked = true; focus.requestFocus() } }

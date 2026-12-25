@@ -105,10 +105,10 @@ data class CloudFolderEntity(@PrimaryKey val id: String, val fetchedAt: Long)
 data class TransferEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** Files that were sent off together. */
-    val batch: String,
+    val batch: String = "",
     val service: String,
     val upload: Boolean,
-    /** The file to send, or the folder to put it in. */
+    /** The file or folder to send, or the folder to put it in. */
     val localPath: String,
     val name: String,
     val sizeBytes: Long,

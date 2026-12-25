@@ -60,8 +60,9 @@ internal class FileOpener(
     private val nav: NavHostController, private val lifecycle: Lifecycle, private val scope: CoroutineScope, private val recents: RecentFiles,
     private val player: PlayerHost, private val actions: FileActionsViewModel, private val intents: FileIntents,
 ) {
-    /** [songs] become the queue when [file] is one of them. */
+    /** [songs] become the queue when [file] is one of them. While files are picked for an upload, a tap picks. */
     fun open(file: FileEntry, songs: List<String> = listOf(file.path)) {
+        if (!file.isDirectory && actions.state.value.destination != null) return actions.toggle(file)
         if (file.isDirectory || file.extension == "zip") {
             // A second tap during the transition would open it twice. Not launchSingleTop: that would replace this folder, because all folders share one destination.
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
@@ -69,12 +70,14 @@ internal class FileOpener(
         } else if (file.isSong) {
             player.play(songs, songs.indexOf(file.path).coerceAtLeast(0), open = true)
         } else if (!intents.start { intents.view(file) }) {
-            actions.notify(if (file.extension.isEmpty()) UiText(R.string.open_no_app_unknown) else UiText(R.string.open_no_app, file.extension.uppercase()))
+            actions.notify(noAppFor(file))
             return
         }
         if (!file.isDirectory) scope.launch { recents.opened(file.path) }
     }
 }
+
+internal fun noAppFor(file: FileEntry) = if (file.extension.isEmpty()) UiText(R.string.open_no_app_unknown) else UiText(R.string.open_no_app, file.extension.uppercase())
 
 @Composable
 internal fun rememberFileOpener(nav: NavHostController, container: AppContainer, player: PlayerHost, actions: FileActionsViewModel, intents: FileIntents): FileOpener {
@@ -107,7 +110,7 @@ internal fun Folder(
     val back = dropUnlessResumed { nav.popBackStack() }
     val songs = remember(content) { (content as? FolderContent.Ready)?.entries.orEmpty().filter { it.isSong }.map { it.path } }
     FolderScreen(
-        state, files.selection, picking = files.clipboard != null,
+        state, files.selection, picking = files.clipboard != null || files.destination != null,
         FolderActions(
             open = { file -> opener.open(file, songs) },
             goTo = { target -> nav.goTo(target, isRoot = target == container.volumes.primaryPath) },
@@ -130,7 +133,7 @@ internal fun GroupList(group: FileGroup, nav: NavHostController, container: AppC
     val content = state.content
     LaunchedEffect(content) { if (content is FolderContent.Ready) actions.keepOnly(content.entries) }
     FolderScreen(
-        state, files.selection, picking = files.clipboard != null,
+        state, files.selection, picking = files.clipboard != null || files.destination != null,
         FolderActions(
             open = { opener.open(it) }, back = dropUnlessResumed { nav.popBackStack() },
             sortBy = viewModel::sortBy, toggleGrid = viewModel::toggleGrid, toggleHidden = viewModel::toggleHidden,

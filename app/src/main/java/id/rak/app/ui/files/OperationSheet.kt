@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.rak.app.R
 import id.rak.app.core.Formatters
+import id.rak.app.data.cloud.drive.isInDrive
 import id.rak.app.data.files.Conflict
 import id.rak.app.data.files.ConflictChoice
 import id.rak.app.data.files.FileEntry
@@ -85,7 +86,7 @@ internal fun ColumnScope.OperationContent(operation: Operation, onAnswer: (Confl
             val reason = when (operation.spec.kind) {
                 OperationKind.Extract -> R.string.operation_partly_extract
                 OperationKind.Compress -> R.string.operation_partly_compress
-                OperationKind.Upload, OperationKind.Download -> R.string.operation_partly_cloud
+                OperationKind.Upload, OperationKind.Download, OperationKind.Open -> R.string.operation_partly_cloud
                 else -> R.string.operation_partly_body
             }
             Text(stringResource(reason), Modifier.padding(top = 8.dp), style = RakType.body, color = muted)
@@ -185,6 +186,7 @@ private fun Side(label: Int, entry: FileEntry, modifier: Modifier) = Column(modi
 
 /** Deep inside a merged folder the question is about that folder, not about the one that was picked. */
 private fun folderOf(conflict: Conflict, spec: OperationSpec): String {
+    if (conflict.existing.isInDrive) return spec.targetName // its path says nothing about the folder
     val folder = conflict.existing.path.substringBeforeLast('/')
     return if (folder == spec.targetPath) spec.targetName else folder.substringAfterLast('/')
 }

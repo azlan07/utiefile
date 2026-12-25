@@ -8,4 +8,8 @@
     <root-path
         name="storage"
         path="storage/" />
+    <!-- Files of Google Drive that were fetched for a look. -->
+    <cache-path
+        name="view"
+        path="view/" />
 </paths>

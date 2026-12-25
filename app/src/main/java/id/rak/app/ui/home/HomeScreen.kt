@@ -58,6 +58,8 @@ class HomeActions(
     val openKind: (FileKind) -> Unit = {},
     val openFolder: (path: String?) -> Unit = {},
     val openTrash: () -> Unit = {},
+    val openDrive: () -> Unit = {},
+    val openImmich: () -> Unit = {},
     val clean: () -> Unit = {},
     val openFile: (FileEntry) -> Unit = {},
     val grantFiles: (() -> Unit)? = null,
@@ -109,7 +111,7 @@ internal fun HomeContent(state: HomeUiState?, actions: HomeActions) {
             }
         }
         if (actions.grantFiles == null) {
-            Places(state, actions.openFolder, actions.openTrash)
+            Places(state, actions)
             Recents(state?.recents.orEmpty(), actions.openFile)
         }
     }
@@ -157,7 +159,7 @@ private fun Recents(files: List<FileEntry>, onOpen: (FileEntry) -> Unit) {
 }
 
 @Composable
-private fun Places(state: HomeUiState?, openFolder: (String?) -> Unit, openTrash: () -> Unit) {
+private fun Places(state: HomeUiState?, actions: HomeActions) {
     Text(
         stringResource(R.string.home_places),
         Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp, bottom = 12.dp).semantics { heading() }, style = RakType.section,
@@ -165,14 +167,17 @@ private fun Places(state: HomeUiState?, openFolder: (String?) -> Unit, openTrash
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = RakSpace.edge),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 3,
+        maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f || state?.cards.isNullOrEmpty()) 2 else 3, // without a card there are four
     ) {
         val free = @Composable { space: Space -> stringResource(R.string.place_free, Formatters.size(space.free)) }
-        PlaceBox(stringResource(R.string.place_internal), state?.space?.let { free(it) }.orEmpty()) { openFolder(null) }
+        PlaceBox(stringResource(R.string.place_internal), state?.space?.let { free(it) }.orEmpty()) { actions.openFolder(null) }
         val volumes = state?.cards.orEmpty().map { it.volume }
-        for (card in state?.cards.orEmpty()) PlaceBox(card.volume.label(volumes).text(), free(card.space)) { openFolder(card.volume.path) }
+        for (card in state?.cards.orEmpty()) PlaceBox(card.volume.label(volumes).text(), free(card.space)) { actions.openFolder(card.volume.path) }
+        val linked = @Composable { on: Boolean -> stringResource(if (on) R.string.service_connected else R.string.service_connect) }
+        PlaceBox(stringResource(R.string.drive), linked(state?.drive == true), actions.openDrive)
+        PlaceBox(stringResource(R.string.immich), linked(state?.immich == true), actions.openImmich)
         val trash = state?.trashBytes ?: 0
-        PlaceBox(stringResource(R.string.trash_title), if (trash == 0L) stringResource(R.string.place_trash_empty) else Formatters.size(trash), openTrash)
+        PlaceBox(stringResource(R.string.trash_title), if (trash == 0L) stringResource(R.string.place_trash_empty) else Formatters.size(trash), actions.openTrash)
     }
 }
 

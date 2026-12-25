@@ -23,11 +23,11 @@ Kecocokan Gradle, AGP, dan Kotlin terbukti di P1-T01, KSP dan Room di fase 2.
 - `androidx.room:room-runtime`, `room-compiler` (KSP): data.
 - `androidx.datastore:datastore-preferences`: pengaturan.
 - `androidx.profileinstaller:profileinstaller` 1.4.1: buka lebih cepat.
-- `io.coil-kt.coil3:coil-compose`, `coil-video` 3.7.0: thumbnail. Modul jaringan baru masuk di fase 5.
+- `io.coil-kt.coil3:coil-compose`, `coil-video` 3.7.0: thumbnail. Modul jaringan ada di baris fase 5.
 - `org.jetbrains.kotlinx:kotlinx-coroutines-android` 1.11.0.
 - Uji: JUnit4, `org.robolectric:robolectric` 4.18.1, `io.github.takahirom.roborazzi` 1.83.0, `compose-ui-test-junit4`, `kotlinx-coroutines-test`, `room-testing`.
 
-- Fase 5: `com.google.android.gms:play-services-auth` 22.0.0 (izin Drive), `com.squareup.okhttp3:okhttp` (HTTP), `androidx.media3:media3-datasource-okhttp` (putar audio Drive), `coil-network-okhttp` (thumbnail Immich), `org.jetbrains.kotlinx:kotlinx-serialization-json`. Versi OkHttp dan serialization ditetapkan di P5-T01. Tanpa SDK Drive dan tanpa SDK Tailscale.
+- Fase 5: `com.google.android.gms:play-services-auth` 22.0.0 (izin Drive), `com.squareup.okhttp3:okhttp` 5.5.1 (HTTP), `androidx.media3:media3-datasource-okhttp` (putar audio Drive), `coil-network-okhttp` (thumbnail Immich), `org.jetbrains.kotlinx:kotlinx-serialization-json` 1.13.0. Tanpa SDK Drive dan tanpa SDK Tailscale.
 
 ZIP memakai `java.util.zip`. Ikon disalin sebagai vector, tanpa paket ikon.
 
@@ -40,7 +40,8 @@ ZIP memakai `java.util.zip`. Ikon disalin sebagai vector, tanpa paket ikon.
  MusicScreen       MusicVM        MusicRepository           MediaStore -> Room
  PlayerScreen      PlayerVM       PlaybackController        MediaController -> PlaybackService (ExoPlayer)
  FilesScreen       FilesVM        DriveRepository           CloudHttp -> Drive API v3
- ImmichScreen      ImmichVM       ImmichRepository          CloudHttp -> Immich API
+ ImmichScreen      ImmichVM       ImmichApi                 CloudHttp -> Immich API
+ FileSheets        FileActionsVM  CloudFiles, TransferQueue Drive, Immich, dan FileOperator
                                   ImmichConnector           ConnectivityManager, Tailscale (broadcast)
 ```
 Semua dirakit di `AppContainer`, dibuat sekali di `RakApp : Application`.
@@ -51,22 +52,22 @@ app/src/main/
   AndroidManifest.xml
   res/font/archivo.ttf  res/values/strings.xml  res/drawable/ic_*.xml
   java/id/rak/app/
-    RakApp.kt  AppContainer.kt  MainActivity.kt
+    RakApp.kt  AppContainer.kt  CloudContainer.kt  MainActivity.kt
     core/       FileKind.kt  Formatters.kt  NaturalOrder.kt  Permissions.kt
     data/db/    RakDatabase.kt  Entities.kt  Daos.kt
     data/files/ FileRepository.kt  FileOperator.kt  Disk.kt  Names.kt  TrashRepository.kt
                 OperationManager.kt  OperationService.kt  MediaIndex.kt  ZipTool.kt  FileSearch.kt
-                FileCatalog.kt  MediaStoreFiles.kt  RecentFiles.kt
+                FileCatalog.kt  MediaStoreFiles.kt  RecentFiles.kt  ViewCache.kt
     data/storage/ StorageRepository.kt  Volumes.kt  Usage.kt  UsageRepository.kt  JunkScanner.kt  Cleaner.kt  ApkVersions.kt
     data/music/ MediaStoreAudio.kt  MusicRepository.kt  WaveformExtractor.kt  Covers.kt  CoverColors.kt  LrcParser.kt  PlaylistRepository.kt
-    data/prefs/ SettingsRepository.kt  SecretStore.kt
-    data/cloud/ CloudHttp.kt  UrlPolicy.kt  TransferQueue.kt
+    data/prefs/ SettingsRepository.kt  CloudSettings.kt  SecretStore.kt
+    data/cloud/ CloudHttp.kt  UrlPolicy.kt  NetworkMonitor.kt  Transfers.kt  TransferQueue.kt  TransferJob.kt  CloudFiles.kt
     data/cloud/drive/   DriveAuth.kt  DriveApi.kt  DriveRepository.kt
-    data/cloud/immich/  ImmichApi.kt  ImmichRepository.kt  ImmichConnector.kt  TailscaleBridge.kt
+    data/cloud/immich/  ImmichApi.kt  ImmichConnector.kt  ImmichTransfers.kt  TailscaleBridge.kt
     playback/   PlaybackService.kt  PlaybackController.kt  QueueStore.kt  QueueFiles.kt  QueueItems.kt  ExternalAudio.kt  SleepTimer.kt
     ui/theme/   Color.kt  Type.kt  Shape.kt  Motion.kt  RakTheme.kt
     ui/components/ (daftar di DESIGN §3)
-    ui/shell/   RakShell.kt  FileScreens.kt  PlayerHost.kt  Routes.kt
+    ui/shell/   RakShell.kt  FileScreens.kt  CloudScreens.kt  PlayerHost.kt  Routes.kt
     ui/{permission,home,files,search,clean,music,player,settings,immich}/
 app/src/test/java/id/rak/app/   uji unit, Robolectric, Roborazzi
 app/src/test/screenshots/       gambar acuan
@@ -102,6 +103,15 @@ Pindah dalam satu volume memakai `Files.move(ATOMIC_MOVE)`. Jika gagal karena be
 2. `UsageRepository` (rak), `Cleaner` (Bersihkan), daftar per jenis, dan pencarian semuanya membaca katalog itu.
 3. Duplikat: kelompokkan per ukuran, bandingkan 64 KB pertama, lalu seluruh isi. Berjalan hanya saat layar Bersihkan terbuka.
 
+**Unggah dan unduh**
+1. `TransferQueue.submit(...)` mencatat tiap file atau folder di tabel `transfer` lebih dulu, baru mendaftarkan operasinya. Permintaan yang dibuat tanpa internet pun tidak hilang saat Android menutup Rak.
+2. Saat gilirannya tiba, folder dibuka jadi daftar isinya (`Remote.open`), lalu file dikirim satu per satu. Sambungan putus ditunggu; hanya penolakan yang jelas dihitung gagal.
+3. Unggahan Drive memakai alamat *resumable* yang disimpan di `uploadUrl`, jadi lanjut dari byte terakhir. Unduhan ditulis lewat `FileOperator.receive`, dengan aturan bentrok dan file setengah jadi yang sama seperti salin.
+4. Selama ada yang menunggu, `TransferJob` membangunkan Rak begitu jaringan kembali.
+5. "Hanya lewat Wi-Fi", tidak ada internet, dan "masuk lagi" adalah `Hold`: operasi diam dan menyebut alasannya.
+
+**File Drive dibuka di aplikasi lain** lewat salinan di `cacheDir/view` (`ViewCache`, maksimal 500 MB, yang terlama dibuang). Audio diputar langsung lewat `OkHttpDataSource`; lagu Drive tidak ikut dipulihkan ke antrean setelah Rak ditutup.
+
 **Tidur**
 `SleepTimer` hidup di proses, `PlaybackService` memberinya pemutar. Untuk menit: volume turun 5 detik setelah waktunya habis, lalu jeda. Untuk "akhir lagu ini": volume turun di 5 detik terakhir dan `pauseAtEndOfMediaItems` menghentikan tepat di akhir lagu.
 
@@ -113,10 +123,10 @@ Izin ditambahkan saat fiturnya dibuat, bukan sekaligus. `ManifestTest` menyimpan
 Fase 5 menambah `INTERNET`, `ACCESS_NETWORK_STATE`, dan `<queries><package android:name="com.tailscale.ipn"/></queries>`. `usesCleartextTraffic="true"` diperlukan karena Android tidak bisa membatasi `http://` per rentang IP; batasnya ditegakkan oleh `UrlPolicy` (PRD §7.6).
 
 ## 6a. Drive, Immich, dan Tailscale
-**Drive** (REST v3, dicek terhadap dokumentasi di P5-T02)
+**Drive** (REST v3, dicek terhadap discovery document revisi 20261215 dan sumber google-api-client 2.9.4)
 1. `Identity.getAuthorizationClient(activity).authorize()` dengan cakupan `https://www.googleapis.com/auth/drive`. Hasilnya token akses satu jam; panggilan yang sama memberi token baru tanpa interaksi.
 2. Cakupan `drive.file` tidak cukup: hanya memperlihatkan file yang dibuat atau dipilih lewat Rak.
-3. Cakupan penuh berstatus *restricted*. Dipakai lewat proyek Google Cloud milik pemilik dengan tipe pengguna **Personal**, yang menurut Google tidak butuh verifikasi dan tidak kedaluwarsa tiap 7 hari. Langkahnya di P5-T02.
+3. Cakupan penuh berstatus *restricted*. Dipakai lewat proyek Google Cloud milik pemilik dengan tipe pengguna **Personal**, yang menurut Google tidak butuh verifikasi dan tidak kedaluwarsa tiap 7 hari. Langkahnya di `docs/SETUP-DRIVE.md`.
 
 **Immich** (spesifikasi OpenAPI v2.7.5 dan v4.0.1 sudah dibandingkan)
 | Kebutuhan | Endpoint di bawah `/api` | Izin |
@@ -127,7 +137,8 @@ Fase 5 menambah `INTERNET`, `ACCESS_NETWORK_STATE`, dan `<queries><package andro
 | Gambar | `GET /assets/{id}/thumbnail?size=thumbnail` atau `preview` | `asset.view` |
 | Unduh | `GET /assets/{id}/original` | `asset.download` |
 | Album | `GET /albums`, isi lewat `/timeline/bucket?albumId=` | `album.read` |
-| Unggah | `POST /assets` (multipart), header `x-immich-checksum` SHA-1 | `asset.upload` |
+| Unggah | `POST /assets/bulk-upload-check` dengan SHA-1, lalu `POST /assets` (multipart), header `x-immich-checksum` | `asset.upload` |
+| Masuk album | `PUT /albums/{id}/assets` | `albumAsset.create` |
 
 Perbedaan versi: 2.x mewajibkan `deviceAssetId` dan `deviceId` saat unggah, 4.x sudah menghapusnya. Rak membaca `/server/version` dan hanya mengirimnya ke server 2.x.
 
@@ -138,6 +149,8 @@ context.sendBroadcast(Intent("com.tailscale.ipn.CONNECT_VPN")
     .setClassName("com.tailscale.ipn", "com.tailscale.ipn.IPNReceiver"))
 ```
 Status "VPN aktif" dibaca dari `NetworkCapabilities.TRANSPORT_VPN`. Rak tidak bisa membedakan Tailscale dari VPN lain, jadi hasil ping tetap penentunya. Penyiapan pertama (masuk akun, izin VPN) dilakukan pengguna di aplikasi Tailscale.
+
+**Android 17.** Aplikasi dengan `targetSdk` 37 butuh izin `ACCESS_LOCAL_NETWORK` untuk menghubungi perangkat di Wi-Fi yang sama. Izin itu belum diminta (A-9), jadi di Android 17 alamat rumah tidak dicoba dan halaman setelan menjelaskannya. Alamat Tailscale tidak terpengaruh.
 
 ## 7. Konvensi
 Ukuran memakai basis 1000 dan koma desimal (`Formatters.size`). Tanggal: "hari ini", "kemarin", lalu `21 Des`. Log hanya di build debug dan tidak memuat isi file.

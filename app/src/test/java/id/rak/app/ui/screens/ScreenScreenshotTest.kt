@@ -3,15 +3,12 @@ package id.rak.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import com.github.takahirom.roborazzi.captureRoboImage
 import id.rak.app.MusicSamples
 import id.rak.app.R
 import id.rak.app.core.FileKind
@@ -42,7 +39,6 @@ import id.rak.app.ui.clean.DuplicatesActions
 import id.rak.app.ui.clean.DuplicatesScreen
 import id.rak.app.ui.components.ActionBar
 import id.rak.app.ui.components.BarAction
-import id.rak.app.ui.components.Dock
 import id.rak.app.ui.components.DockTab
 import id.rak.app.ui.components.MessageBar
 import id.rak.app.ui.components.PasteBar
@@ -81,14 +77,12 @@ import id.rak.app.ui.search.SearchScreen
 import id.rak.app.ui.search.SearchUiState
 import id.rak.app.ui.settings.SettingsContent
 import id.rak.app.ui.theme.LocalRakColors
-import id.rak.app.ui.theme.RakTheme
 import id.rak.app.ui.theme.ThemeMode
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -104,18 +98,8 @@ class ScreenScreenshotTest(private val look: String) {
     /** Without this the pictures would still be loading, or not, when the screenshot is taken. */
     @Before fun noPictures() = MusicSamples.withoutPictures()
 
-    private fun capture(name: String, tab: DockTab? = null, bar: (@Composable () -> Unit)? = null, screen: @Composable () -> Unit) {
-        if (look == "font200") RuntimeEnvironment.setFontScale(2f)
-        compose.setContent {
-            RakTheme(if (look == "dark") ThemeMode.Dark else ThemeMode.Light) {
-                Column(Modifier.fillMaxSize().background(LocalRakColors.current.ground)) {
-                    Box(Modifier.weight(1f)) { screen() }
-                    if (tab != null) Dock(tab, {}, player = null, instead = bar)
-                }
-            }
-        }
-        compose.onRoot().captureRoboImage("src/test/screenshots/${name}_$look.png")
-    }
+    private fun capture(name: String, tab: DockTab? = null, bar: (@Composable () -> Unit)? = null, screen: @Composable () -> Unit) =
+        compose.capture(look, name, tab, bar, screen = screen)
 
     @Test fun permission() = capture("permission") { PermissionScreen(blocked = false, {}, {}) }
 

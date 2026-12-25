@@ -39,6 +39,8 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import id.rak.app.AppContainer
+import okhttp3.Call
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import id.rak.app.MainActivity
 import id.rak.app.R
 import id.rak.app.RakApp
@@ -71,7 +73,7 @@ class PlaybackService : MediaSessionService() {
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).setChannelName(R.string.channel_playback).build().apply { setSmallIcon(R.drawable.ic_music_note_fill) },
         )
-        player = buildPlayer(this, container.queueFiles)
+        player = buildPlayer(this, container.queueFiles) { container.cloud.http.client }
         val open = Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PLAYER)
         session = MediaSession.Builder(this, player)
             .setCallback(Callback())
@@ -169,6 +171,9 @@ class PlaybackService : MediaSessionService() {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) counted = null
+            // Wi-Fi must not fall asleep under a song that comes over it.
+            val streams = mediaItem?.let { container.queueFiles.pathOf(it.mediaId) }?.startsWith("https://") == true
+            player.setWakeMode(if (streams) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
             savePlace(scope)
             count()
         }
@@ -244,8 +249,10 @@ class PlaybackService : MediaSessionService() {
 
     companion object {
         /** Audio only: the parts for video, subtitles and streaming protocols stay out of the APK. */
-        internal fun buildPlayer(context: Context, files: QueueFiles): ExoPlayer {
-            val sources = ResolvingDataSource.Factory(DefaultDataSource.Factory(context)) { spec ->
+        internal fun buildPlayer(context: Context, files: QueueFiles, web: () -> Call.Factory): ExoPlayer {
+            // Songs from Drive take the one way out that there is. It is built when the first of them is played.
+            val outside = OkHttpDataSource.Factory { request -> web().newCall(request) }
+            val sources = ResolvingDataSource.Factory(DefaultDataSource.Factory(context, outside)) { spec ->
                 if (spec.uri.scheme != ENTRY_SCHEME) return@Factory spec
                 val path = files.pathOf(spec.uri.authority.orEmpty()) ?: throw FileNotFoundException()
                 spec.withUri(if ("://" in path) Uri.parse(path) else Uri.fromFile(File(path)))

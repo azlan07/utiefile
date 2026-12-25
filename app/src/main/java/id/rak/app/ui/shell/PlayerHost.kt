@@ -80,6 +80,15 @@ class PlayerHost internal constructor(
         }
     }
 
+    /** Straight from Drive, song after song. */
+    fun playStreams(addresses: List<String>, titles: List<String>, start: Int, shuffled: Boolean = false) {
+        askToNotify()
+        scope.launch {
+            container.playback.play(addresses, start, shuffled, titles).join()
+            sheet.open()
+        }
+    }
+
     fun playExternal(address: String, title: String?) {
         askToNotify()
         scope.launch {

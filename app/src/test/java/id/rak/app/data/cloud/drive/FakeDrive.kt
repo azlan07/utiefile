@@ -59,7 +59,7 @@ class FakeDrive : AutoCloseable {
                 val body = Json.parseToJsonElement(request.text).jsonObject
                 val item = items[id] ?: return FakeResponse(404, "{}")
                 if ("name" in body) item.name = body.text("name")
-                if ("trashed" in body) item.trashed = true
+                if ("trashed" in body) item.trashed = body.text("trashed").toBoolean()
                 FakeResponse(200, json(item))
             }
             request.path.endsWith("/export") -> FakeResponse(200, "PDF ${items.getValue(id).name}".toByteArray())

@@ -33,19 +33,25 @@ CREATE TABLE recent_file (path TEXT PRIMARY KEY, openedAt INTEGER NOT NULL);
 CREATE TABLE folder_view (path TEXT PRIMARY KEY, sort TEXT NOT NULL, descending INTEGER NOT NULL, grid INTEGER NOT NULL);
 CREATE TABLE queue_item (position INTEGER PRIMARY KEY, path TEXT NOT NULL, originalPosition INTEGER NOT NULL); -- urutan sebelum diacak
 ```
-Tabel fase 5:
+Tabel fase 5 (skema versi 2, migrasi 1 ke 2 hanya menambah tabel):
 ```sql
 CREATE TABLE cloud_entry (            -- cache daftar Drive, boleh dihapus kapan saja
   id TEXT PRIMARY KEY, parentId TEXT NOT NULL, name TEXT NOT NULL, mimeType TEXT NOT NULL,
-  sizeBytes INTEGER, modifiedAt INTEGER, md5 TEXT, fetchedAt INTEGER NOT NULL
+  targetId TEXT,                      -- tujuan sebuah pintasan
+  sizeBytes INTEGER, modifiedAt INTEGER NOT NULL,
+  fetchedAt INTEGER NOT NULL          -- pembacaan folder yang menemukannya; yang lebih lama berarti sudah tidak ada
 );
 CREATE INDEX idx_cloud_parent ON cloud_entry(parentId);
+CREATE TABLE cloud_folder (id TEXT PRIMARY KEY, fetchedAt INTEGER NOT NULL); -- kapan terakhir dibaca sampai habis
 CREATE TABLE transfer (               -- antrean unggah dan unduh, bertahan setelah aplikasi ditutup
-  id TEXT PRIMARY KEY, service TEXT NOT NULL, direction TEXT NOT NULL,
-  localPath TEXT NOT NULL, remoteId TEXT, remoteParent TEXT, uploadUrl TEXT,
-  bytesDone INTEGER NOT NULL DEFAULT 0, bytesTotal INTEGER NOT NULL, state TEXT NOT NULL, error TEXT
+  id INTEGER PRIMARY KEY AUTOINCREMENT, batch TEXT NOT NULL, service TEXT NOT NULL, upload INTEGER NOT NULL,
+  localPath TEXT NOT NULL, name TEXT NOT NULL, sizeBytes INTEGER NOT NULL, modifiedAt INTEGER NOT NULL,
+  remoteId TEXT, remoteParent TEXT, mimeType TEXT,
+  uploadUrl TEXT,                     -- alamat unggahan Drive yang bisa dilanjutkan
+  targetName TEXT NOT NULL
 );
 ```
+Baris `transfer` hilang begitu filenya sampai, dilewati, atau ditolak. Baris folder diganti dengan isinya saat dibuka.
 
 Lagu aktif, posisi, acak, ulangi, dan semua pengaturan disimpan di DataStore.
 
@@ -56,3 +62,4 @@ Lagu aktif, posisi, acak, ulangi, dan semua pengaturan disimpan di DataStore.
 4. Urutan hapus: tulis baris `trash`, pindahkan file, dan hapus barisnya jika pemindahan gagal.
 5. File di Sampah: `<volume>/.RakTrash/<id>/<nama asli>`, dengan `.nomedia` di `.RakTrash`. File di Sampah tanpa baris (misalnya setelah Rak dipasang ulang) dicatat lagi saat aplikasi dibuka; pulihnya ke akar volume.
 6. Setiap perubahan skema punya migrasi dan uji migrasi. `fallbackToDestructiveMigration` dilarang.
+7. Kunci API Immich tidak pernah masuk database. Ia disimpan terenkripsi di DataStore (`SecretStore`).

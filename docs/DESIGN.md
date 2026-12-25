@@ -121,6 +121,10 @@ Jika skala animasi sistem 0, semua perpindahan diganti pudar 100 ms. Tidak ada a
 | `PlayAllButton` | `ui/components/PlayAllButton.kt` | Tinggi 56 dp, dua bagian: putar dan acak (72 dp), jarak 4 dp |
 | `LyricsPane` | `ui/player/LyricsPane.kt` | Menggantikan sampul. Baris sekarang putih penuh di tengah, lainnya 62%. Digulir jari: berhenti mengikuti 3 detik. Ketuk baris untuk lompat |
 | `Reorder` | `ui/components/Reorder.kt` | Seret pegangan untuk mengubah urutan, daftar ikut bergulir di tepi |
+| `CornerButton` | `ui/components/CornerButton.kt` | Satu tombol tambah di kanan bawah, 60 dp, `ink` |
+| `StatusCard` | `ui/settings/StatusCard.kt` | Keadaan sambungan. Baik: latar `selected`. Perlu tindakan: latar `ink` dengan satu tombol |
+| `DriveBanner` | `ui/files/DriveNotes.kt` | "Terakhir diperbarui ..." atau "Masuk lagi" di atas daftar Drive |
+| `ShotViewer` | `ui/immich/ShotViewer.kt` | Foto Immich satu layar penuh, selalu hitam: geser, cubit, ketuk dua kali. Menutupi dok |
 | `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
 
 Ikon: Material Symbols Rounded, 24 dp, disimpan sebagai vector drawable (hanya yang dipakai).
@@ -147,9 +151,10 @@ Tinggi tetap per jenis supaya ritmenya seperti rak asli dan **bukan data**: 180,
 | Musik | Pustaka musik, Album | `music`, `songs/{tab}?key=` |
 | Pemutar, antrean | Sedang diputar, Antrean | lapisan di atas dok |
 | Pengaturan | Pengaturan | `settings` |
-| Google Drive | Google Drive | `files?source=drive&id=` |
-| Immich | Immich | `immich?tab=` |
-| Setelan Immich | Sambungan Immich | `settings/immich` |
+| Google Drive | Google Drive | `drive?id=`, `drive/search` |
+| Setelan Drive | (tidak ada di mockup) | `settings/drive` |
+| Immich | Immich | `immich`, `immich/album?id=&name=` |
+| Setelan Immich | Sambungan Immich | `settings/immich?fix=` |
 
 Setiap layar punya keadaan: memuat (kerangka, muncul setelah 200 ms), kosong, galat, dan tanpa izin.
 

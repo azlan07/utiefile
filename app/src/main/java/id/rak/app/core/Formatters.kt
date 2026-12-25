@@ -57,8 +57,18 @@ object Formatters {
         return if (hours > 0) "$hours:${two(minutes.toInt())}:$rest" else "$minutes:$rest"
     }
 
+    /** "8.412" */
+    fun count(number: Int): String = number.toString().reversed().chunked(3).joinToString(".").reversed()
+
+    /** "Desember 2025" for "2025-12-01" with whatever may follow. */
+    fun month(key: String): String {
+        val name = key.drop(5).take(2).toIntOrNull()?.let { longMonths.getOrNull(it - 1) } ?: return key
+        return "$name ${key.take(4)}"
+    }
+
     private fun two(number: Int) = number.toString().padStart(2, '0')
 
     private val months = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")
+    private val longMonths = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
     private val THOUSAND = BigDecimal(1000)
 }

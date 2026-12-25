@@ -13,7 +13,7 @@ Dokumen dengan prioritas tertinggi. Ancaman utama: file pengguna hilang, dan sej
 | ZIP bom | Berhenti jika hasil ekstrak melebihi ruang bebas atau 100.000 entri |
 | Tautan simbolik | Tidak diikuti saat menghapus, menyalin, dan menghitung ukuran |
 | Data bocor | Internet hanya untuk host yang dihubungkan pengguna (§5), tanpa log isi file, `allowBackup="false"` |
-| Aplikasi lain menyalahgunakan | Hanya `MainActivity` dan `PlaybackService` yang `exported`; `FileProvider` tidak `exported`, izin baca sementara per file |
+| Aplikasi lain menyalahgunakan | Dari komponen Rak hanya `MainActivity` yang `exported`; `FileProvider` tidak `exported`, izin baca sementara per file |
 
 ## 2. Folder terlindung
 Operasi hapus, pindah, dan ganti nama ditolak untuk: akar volume, `Android`, `Android/data`, `Android/obb`, dan `.RakTrash`.
@@ -39,5 +39,6 @@ Operasi hapus, pindah, dan ganti nama ditolak untuk: akar volume, `Android`, `An
 | Hak seminimal mungkin | Kunci API Immich cukup: `user.read`, `asset.read`, `asset.view`, `asset.download`, `asset.upload`, `album.read`, `albumAsset.create` |
 | `http://` terbatas | Aturan PRD §7.6, diperiksa saat menyimpan dan lagi sebelum tiap permintaan |
 | Log | Header, URL lengkap, dan nama file cloud tidak pernah ditulis ke log |
+| Salinan dari Drive | File yang dibuka di aplikasi lain disalin ke `cacheDir/view`, dibagikan per file, dan dihapus saat Drive diputuskan |
 
 **Risiko yang diterima:** alamat rumah memakai `http://`. Di Wi-Fi asing, perangkat lain bisa punya IP yang sama dan berpura-pura jadi Immich, lalu menerima kunci API. Karena itu alamat Tailscale selalu didahulukan, halaman pengaturan menjelaskan risikonya, dan alamat rumah boleh dikosongkan.

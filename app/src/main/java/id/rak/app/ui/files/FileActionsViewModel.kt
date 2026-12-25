@@ -4,6 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.rak.app.R
+import id.rak.app.data.cloud.CloudFiles
+import id.rak.app.data.cloud.drive.driveId
+import id.rak.app.data.cloud.drive.isInDrive
+import id.rak.app.data.cloud.immich.isForImmich
 import id.rak.app.data.files.Conflict
 import id.rak.app.data.files.ConflictChoice
 import id.rak.app.data.files.FileEntry
@@ -30,10 +34,19 @@ import kotlinx.coroutines.launch
 
 /** Picked with "Salin" or "Pindah", waiting for a destination. */
 @Immutable
-data class Clipboard(val entries: List<FileEntry>, val move: Boolean)
+data class Clipboard(val entries: List<FileEntry>, val move: Boolean) {
+    val isInDrive get() = entries.any { it.isInDrive }
+}
+
+/** Where the files that are picked next will go. Asked for in Drive or Immich, picked among the files of the phone. */
+sealed interface Destination {
+    data class Drive(val folder: String, val name: String) : Destination
+    data object Immich : Destination
+}
 
 sealed interface FileSheet {
-    data class Create(val dir: String) : FileSheet
+    /** [name] is what [dir] is called. */
+    data class Create(val dir: String, val name: String = "") : FileSheet
     data class NewFolder(val dir: String) : FileSheet
     data class NewTextFile(val dir: String) : FileSheet
     data class Rename(val entry: FileEntry) : FileSheet
@@ -52,6 +65,7 @@ data class Notice(val id: Long, val text: UiText, val undo: List<String> = empty
 data class FileActionsState(
     val selection: Map<String, FileEntry> = emptyMap(),
     val clipboard: Clipboard? = null,
+    val destination: Destination? = null,
     val sheet: FileSheet? = null,
     val nameError: NameError? = null,
     val notice: Notice? = null,
@@ -69,6 +83,7 @@ class FileActionsViewModel(
     /** "Memori internal" for a storage root, otherwise the name of the folder. */
     private val shownName: (dir: String) -> String = { it.substringAfterLast('/') },
     private val usesTrash: suspend () -> Boolean = { true },
+    private val cloud: () -> CloudFiles = { error("No cloud") },
 ) : ViewModel() {
     private val _state = MutableStateFlow(FileActionsState())
     val state: StateFlow<FileActionsState> = _state.asStateFlow()
@@ -101,13 +116,46 @@ class FileActionsViewModel(
 
     fun dropClipboard() = _state.update { it.copy(clipboard = null) }
 
+    /** From phone to Drive this is an upload, from Drive to phone a download. */
     fun pasteInto(dir: String, dirName: String) {
         val clipboard = _state.value.clipboard ?: return
         dropClipboard()
+        val drive = dir.driveId
+        if (clipboard.isInDrive || drive != null) {
+            viewModelScope.launch { cloud().run { if (drive == null) download(clipboard.entries, dir, dirName) else upload(clipboard.entries, drive, nameOf(drive)) } }
+            return
+        }
         val spec = OperationSpec(if (clipboard.move) OperationKind.Move else OperationKind.Copy, clipboard.entries.size, dir, dirName)
         operations.submit(spec) { ask, onProgress, onChange ->
             operator.transfer(TransferRequest(clipboard.entries.map { it.path }, dir, clipboard.move), ask, onProgress, onChange)
         }
+    }
+
+    fun pickFor(destination: Destination) = _state.update { it.copy(destination = destination, clipboard = null, selection = emptyMap(), sheet = null) }
+
+    fun dropDestination() = _state.update { it.copy(destination = null, selection = emptyMap()) }
+
+    /** Sends the selection to where it was picked for. */
+    fun sendToDestination() {
+        val entries = _state.value.selection.values.toList()
+        when (val to = _state.value.destination) {
+            is Destination.Drive -> viewModelScope.launch { cloud().upload(entries, to.folder, to.name) }
+            Destination.Immich -> uploadToImmich(entries)
+            null -> return
+        }
+        dropDestination()
+    }
+
+    fun uploadToImmich(entries: List<FileEntry>) {
+        val shots = entries.filter { it.isForImmich }
+        if (shots.isEmpty()) return notify(UiText(R.string.immich_only_pictures))
+        _state.update { it.copy(sheet = null, selection = emptyMap()) }
+        viewModelScope.launch { cloud().uploadToImmich(shots) }
+    }
+
+    fun download(entries: List<FileEntry>) {
+        _state.update { it.copy(sheet = null, selection = emptyMap()) }
+        viewModelScope.launch { cloud().download(entries) }
     }
 
     fun show(sheet: FileSheet) = _state.update { it.copy(sheet = sheet, nameError = null) }
@@ -126,9 +174,9 @@ class FileActionsViewModel(
         }
         viewModelScope.launch {
             val outcome = when (sheet) {
-                is FileSheet.NewFolder -> operator.createFolder(sheet.dir, name)
+                is FileSheet.NewFolder -> sheet.dir.driveId?.let { cloud().createFolder(it, name) } ?: operator.createFolder(sheet.dir, name)
                 is FileSheet.NewTextFile -> operator.createTextFile(sheet.dir, withTextSuffix(name))
-                is FileSheet.Rename -> if (name.trim() == sheet.entry.name) NameOutcome.Done(sheet.entry.path) else operator.rename(sheet.entry.path, name)
+                is FileSheet.Rename -> if (name.trim() == sheet.entry.name) NameOutcome.Done(sheet.entry.path) else sheet.entry.path.driveId?.let { cloud().rename(it, name) } ?: operator.rename(sheet.entry.path, name)
                 else -> return@launch
             }
             val error = outcome.errorOrNull()
@@ -143,6 +191,7 @@ class FileActionsViewModel(
 
     fun delete(entries: List<FileEntry>) {
         if (entries.isEmpty()) return
+        if (entries.first().isInDrive) return deleteInDrive(entries)
         viewModelScope.launch {
             if (!usesTrash()) return@launch show(FileSheet.DeleteForever(entries))
             clearSelection()
@@ -152,6 +201,14 @@ class FileActionsViewModel(
             } else {
                 notify(UiText(R.string.trash_failed, outcome.failed.first(), outcome.failed.size), outcome.ids)
             }
+        }
+    }
+
+    private fun deleteInDrive(entries: List<FileEntry>) {
+        clearSelection()
+        viewModelScope.launch {
+            val outcome = cloud().trash(entries)
+            notify(if (outcome.failed.isEmpty()) UiText(R.string.drive_trashed, countOf(entries)) else UiText(R.string.trash_failed, outcome.failed.first(), outcome.failed.size), outcome.ids)
         }
     }
 
@@ -185,7 +242,7 @@ class FileActionsViewModel(
     fun undo(notice: Notice) {
         dismissNotice(notice)
         viewModelScope.launch {
-            val outcome = trash.restore(notice.undo)
+            val outcome = if (notice.undo.first().driveId != null) cloud().restore(notice.undo) else trash.restore(notice.undo)
             if (outcome.failed.isNotEmpty()) notify(UiText(R.string.trash_restore_failed, outcome.failed.first()))
         }
     }
@@ -236,7 +293,7 @@ class FileActionsViewModel(
 
     private fun showOperations(all: List<Operation>) {
         for (operation in all) resultOf(operation)?.let { text ->
-            notify(text)
+            if (operation.spec.kind != OperationKind.Open || operation.phase !is Phase.Done) notify(text) // the file itself is the result
             operations.dismiss(operation.id)
         }
         val shown = all.filter { resultOf(it) == null }.foremost()
@@ -247,6 +304,7 @@ class FileActionsViewModel(
     private fun resultOf(operation: Operation): UiText? = when (val phase = operation.phase) {
         is Phase.Done -> when {
             phase.summary.failed.isNotEmpty() -> null
+            phase.summary.already > 0 -> if (phase.summary.done == 0) UiText(R.string.immich_already, phase.summary.already) else UiText(R.string.immich_some_already, phase.summary.done, phase.summary.already)
             phase.summary.done == 0 -> UiText(R.string.operation_all_skipped)
             else -> operation.spec.doneText(phase.summary.done)
         }

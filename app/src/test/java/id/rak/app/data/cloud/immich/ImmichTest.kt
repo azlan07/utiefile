@@ -55,11 +55,11 @@ class ImmichTest {
         val http: CloudHttp by lazy { CloudHttp(listOf(connector)) }
         val api: ImmichApi by lazy { ImmichApi(http) }
         val connector = ImmichConnector(settings, networks, FakeTailscale(isInstalled = false), { url, timeout -> http.probe(url, timeout) }, { api.check() }) { System.nanoTime() / 1_000_000 }
-        val transfers by lazy { ImmichTransfers(api, settings, connector::version, fx.operator, fx.disk) { fx.phone.toString() } }
-        val queue by lazy { TransferQueue(database.transfers(), operations, fx.operator, listOf(transfers), { _, _ -> hold }, { }) }
+        val transfers by lazy { ImmichTransfers(api, settings, connector::version) { fx.phone.toString() } }
+        val queue by lazy { TransferQueue(database.transfers(), operations, fx.operator, fx.disk, listOf(transfers), { _, _ -> hold }, { }) }
         init { runBlocking { settings.setAddresses(null, address); settings.setImmichKey("kunci") } }
 
-        fun upload(vararg names: String) = transfers.upload(queue, names.map { entryOf(fx.phone.resolve(it)) })
+        suspend fun upload(vararg names: String) = transfers.upload(queue, names.map { entryOf(fx.phone.resolve(it)) })
     }
 
     @Before

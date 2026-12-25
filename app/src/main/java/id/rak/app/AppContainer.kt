@@ -42,12 +42,13 @@ import id.rak.app.playback.SleepTimer
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Everything that lives as long as the process. Built by hand: the app is small enough without a DI framework. */
-class AppContainer(private val context: Context) {
+class AppContainer(private val context: Context, outside: Outside) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val permissions = Permissions(context)
     val storage = StorageRepository(context)
@@ -89,6 +90,8 @@ class AppContainer(private val context: Context) {
     }
     val playback by lazy { PlaybackController(music, queueFiles, scope) { PlaybackController.connect(context) } }
 
+    val cloud by lazy { CloudContainer(context, outside, database, operations, operator, disk) { volumes.primaryPath } }
+
     /** Every change Rak makes to a file ends up here, whoever made it. The player comes first: it must never look for a file that has moved on. */
     private suspend fun filesChanged(changes: List<PathChange>) {
         queueFiles.onPathsChanged(changes)
@@ -99,16 +102,13 @@ class AppContainer(private val context: Context) {
         mediaIndex.update(changes)
     }
 
-    private var tidied = false
+    private var tidied: Job? = null
 
     /** Once per process, as soon as files may be touched and before the first operation can start. */
-    fun tidyUp() {
-        if (tidied) return
-        tidied = true
+    fun tidyUp(): Job = tidied ?: scope.launch {
         TrashCleanupJob.schedule(context)
-        scope.launch {
-            withContext(Dispatchers.IO) { disk.clearParts() }
-            trash.cleanUp()
-        }
-    }
+        withContext(Dispatchers.IO) { disk.clearParts() }
+        trash.cleanUp()
+        cloud.resumeTransfers() // not before the leftovers are gone
+    }.also { tidied = it }
 }

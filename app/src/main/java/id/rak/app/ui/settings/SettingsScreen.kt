@@ -1,12 +1,15 @@
 package id.rak.app.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +23,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,12 +47,16 @@ import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
 import id.rak.app.ui.theme.ThemeMode
 
+/** Whether the owner has connected them, and the way to their pages. */
+@Immutable
+data class Services(val drive: Boolean = false, val immich: Boolean = false, val openDrive: () -> Unit = {}, val openImmich: () -> Unit = {})
+
 @Composable
-fun SettingsScreen(repository: SettingsRepository, onBack: () -> Unit) {
+fun SettingsScreen(repository: SettingsRepository, services: Services, onBack: () -> Unit) {
     val viewModel = viewModel { SettingsViewModel(repository) }
     val settings by viewModel.state.collectAsStateWithLifecycle()
     val notSaved by viewModel.notSaved.collectAsStateWithLifecycle()
-    SettingsContent(settings, onBack, viewModel::save, notSaved)
+    SettingsContent(settings, onBack, viewModel::save, notSaved, services)
 }
 
 @Composable
@@ -57,16 +65,9 @@ internal fun SettingsContent(
     onBack: () -> Unit,
     save: (suspend SettingsRepository.() -> Boolean) -> Unit,
     notSaved: Boolean = false,
+    services: Services = Services(),
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(top = 12.dp, bottom = 24.dp)) {
-        IconButton(onBack, Modifier.padding(start = 12.dp).size(48.dp)) {
-            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-        }
-        Text(
-            stringResource(R.string.settings_title),
-            Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 4.dp).semantics { heading() },
-            style = RakType.displayTitle,
-        )
+    SettingsPage(stringResource(R.string.settings_title), onBack) {
         if (settings != null) {
             Section(R.string.settings_theme)
             SegmentRow(
@@ -87,6 +88,9 @@ internal fun SettingsContent(
             SwitchRow(stringResource(R.string.settings_short), stringResource(R.string.settings_short_body), settings.skipShort) { save { setSkipShort(it) } }
             SwitchRow(stringResource(R.string.settings_cover_colors), stringResource(R.string.settings_cover_colors_body), settings.coverColors) { save { setCoverColors(it) } }
             SwitchRow(stringResource(R.string.settings_unplug), stringResource(R.string.settings_unplug_body), settings.pauseOnUnplug) { save { setPauseOnUnplug(it) } }
+            Section(R.string.settings_services)
+            LinkRow(stringResource(R.string.drive), stringResource(if (services.drive) R.string.service_connected else R.string.service_connect), services.openDrive)
+            LinkRow(stringResource(R.string.immich), stringResource(if (services.immich) R.string.service_connected else R.string.service_connect), services.openImmich)
         }
         if (notSaved) {
             Text(
@@ -104,13 +108,37 @@ internal fun SettingsContent(
     }
 }
 
+/** One line that leads to a page or a choice. */
 @Composable
-private fun Section(title: Int) = Text(
+internal fun LinkRow(title: String, body: String, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 72.dp).padding(horizontal = RakSpace.edge, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    val muted = LocalRakColors.current.inkMuted
+    Column(Modifier.weight(1f)) {
+        Text(title, style = RakType.rowTitle)
+        Text(body, style = RakType.rowMeta, color = muted)
+    }
+    Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = muted)
+}
+
+/** A page below the settings: back, a title, and short content that scrolls. */
+@Composable
+internal fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding().padding(top = 12.dp, bottom = 24.dp)) {
+        IconButton(onBack, Modifier.padding(start = 12.dp).size(48.dp)) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
+        Text(title, Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 4.dp).semantics { heading() }, style = RakType.displayTitle)
+        content()
+    }
+}
+
+@Composable
+internal fun Section(title: Int) = Text(
     stringResource(title), Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp, bottom = 12.dp).semantics { heading() }, style = RakType.section,
 )
 
 @Composable
-private fun SwitchRow(title: String, body: String, on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, body: String, on: Boolean, onChange: (Boolean) -> Unit) {
     val colors = LocalRakColors.current
     Row(
         Modifier

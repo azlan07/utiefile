@@ -68,6 +68,7 @@ internal val RakTypography = Typography(
     titleMedium = RakType.section,
     bodyLarge = RakType.body,
     bodyMedium = RakType.rowMeta,
+    bodySmall = RakType.rowMeta,
     labelLarge = RakType.button,
     labelMedium = RakType.segment,
 )

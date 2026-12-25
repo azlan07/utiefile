@@ -9,9 +9,7 @@ import id.rak.app.data.cloud.Sent
 import id.rak.app.data.cloud.TransferQueue
 import id.rak.app.data.db.TransferEntity
 import id.rak.app.data.files.Ask
-import id.rak.app.data.files.Disk
 import id.rak.app.data.files.FileEntry
-import id.rak.app.data.files.FileOperator
 import id.rak.app.data.files.OperationKind
 import id.rak.app.data.files.OperationSpec
 import id.rak.app.data.files.PathChange
@@ -20,7 +18,6 @@ import id.rak.app.data.prefs.CloudSettings
 import java.io.File
 import java.io.IOException
 import java.net.URLConnection
-import java.nio.file.Paths
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -35,43 +32,37 @@ val FileEntry.isForImmich get() = !isDirectory && (kind == FileKind.Photo || kin
 
 /** Photos and videos between the phone and Immich. */
 class ImmichTransfers(
-    private val api: ImmichApi, private val settings: CloudSettings, private val version: suspend () -> ImmichVersion, private val operator: FileOperator, private val disk: Disk,
+    private val api: ImmichApi, private val settings: CloudSettings, private val version: suspend () -> ImmichVersion,
     /** The storage of the phone itself. */
     private val phone: () -> String,
 ) : Remote {
     override val service = IMMICH
 
-    fun upload(queue: TransferQueue, sources: List<FileEntry>) {
+    suspend fun upload(queue: TransferQueue, sources: List<FileEntry>): Long {
         val shots = sources.filter { it.isForImmich }
-        queue.submit(IMMICH, OperationSpec(OperationKind.Upload, shots.size, "immich:", "Immich")) { batch, _ ->
-            val album = settings.immich.first().albumId
-            shots.map {
-                TransferEntity(
-                    batch = batch, service = IMMICH, upload = true, localPath = it.path, name = it.name, sizeBytes = it.size, modifiedAt = it.modifiedAt, remoteParent = album, targetName = "Immich",
-                )
-            }
-        }
+        val album = settings.immich.first().albumId
+        return queue.submit(
+            IMMICH, OperationSpec(OperationKind.Upload, shots.size, "immich:", "Immich"),
+            shots.map { TransferEntity(service = IMMICH, upload = true, localPath = it.path, name = it.name, sizeBytes = it.size, modifiedAt = it.modifiedAt, remoteParent = album, targetName = "Immich") },
+        )
     }
 
     /** The originals, into Pictures/Immich. */
-    fun download(queue: TransferQueue, shots: List<Shot>) {
-        val pictures = "${phone()}/Pictures"
-        queue.submit(IMMICH, OperationSpec(OperationKind.Download, shots.size, "$pictures/$FOLDER", FOLDER)) { batch, onChange ->
-            val originals = shots.map { shot -> shot to patiently { refusing { api.original(shot.id) } } }
-            val missing = originals.sumOf { (_, original) -> original.size } - disk.freeBytes(Paths.get(phone()))
-            if (missing > 0) throw Rejection(TransferError.NoSpace(missing))
-            val folder = place(pictures, onChange)
-            originals.map { (shot, original) ->
-                TransferEntity(
-                    batch = batch, service = IMMICH, upload = false, localPath = folder, name = original.name, sizeBytes = original.size, modifiedAt = original.modifiedAt,
-                    remoteId = shot.id, targetName = FOLDER,
-                )
-            }
-        }
+    suspend fun download(queue: TransferQueue, shots: List<Shot>): Long {
+        val folder = "${phone()}/Pictures/$FOLDER"
+        return queue.submit(
+            IMMICH, OperationSpec(OperationKind.Download, shots.size, folder, FOLDER),
+            shots.map { TransferEntity(service = IMMICH, upload = false, localPath = folder, name = "", sizeBytes = 0, modifiedAt = it.takenAt, remoteId = it.id, targetName = FOLDER) },
+        )
     }
 
-    private suspend fun place(pictures: String, onChange: suspend (PathChange) -> Unit): String =
-        operator.receiveFolder(operator.receiveFolder(phone(), pictures.substringAfterLast('/'), onChange), FOLDER, onChange)
+    /** The timeline does not tell how an original is called. */
+    override fun isClosed(item: TransferEntity) = !item.upload && item.name.isEmpty()
+
+    override suspend fun open(item: TransferEntity, onChange: suspend (PathChange) -> Unit): List<TransferEntity> = refusing {
+        val original = api.original(item.remoteId.orEmpty())
+        listOf(item.copy(name = original.name.ifBlank { item.remoteId.orEmpty() }, sizeBytes = original.size, modifiedAt = original.modifiedAt))
+    }
 
     override suspend fun send(item: TransferEntity, file: File, ask: Ask, onBytes: (Long) -> Unit): Sent = refusing {
         val checksum = sha1(file)

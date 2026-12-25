@@ -1,0 +1,56 @@
+# Menyiapkan Google Drive untuk Rak
+
+Google hanya memberi akses Drive ke aplikasi yang terdaftar. Karena Rak aplikasi milikmu sendiri, pendaftarannya memakai proyek Google Cloud milikmu juga. Cukup sekali, gratis, sekitar 10 menit, dan paling enak dari komputer.
+
+> Nama menu di Google Cloud kadang berubah. Langkah di bawah ditulis dari dokumentasi Google (Desember 2026) dan **belum dicoba di konsol sungguhan**. Kalau ada menu yang beda, cari yang artinya sama.
+
+## 1. Buat proyek
+1. Buka <https://console.cloud.google.com> dan masuk dengan akun Google yang Drive-nya mau dibuka di Rak.
+2. Klik pemilih proyek di kiri atas, lalu **New project**. Nama bebas, misalnya `Rak`.
+3. Pastikan proyek itu yang sedang terpilih.
+
+## 2. Nyalakan Drive API
+1. Menu **APIs & Services**, lalu **Library**.
+2. Cari **Google Drive API**, buka, klik **Enable**.
+
+Tanpa langkah ini masuk akun tetap berhasil, tetapi isi Drive tidak pernah tampil.
+
+## 3. Kenalkan aplikasinya
+1. Buka **Google Auth Platform** (dulu bernama "OAuth consent screen"), klik **Get started**.
+2. Nama aplikasi: `Rak`. Email dukungan: emailmu.
+3. Jenis pengguna (**Audience**):
+   - **Personal**, kalau pilihannya ada. Ini untuk aplikasi yang hanya kamu pakai sendiri: tidak perlu diverifikasi Google.
+   - Kalau tidak ada, pilih **External**, lalu tambahkan emailmu di **Test users**.
+4. Simpan.
+
+Dengan External berstatus *Testing*, izinnya habis setiap 7 hari dan Rak akan menampilkan "Masuk lagi". Supaya tidak begitu, ubah status ke **In production** lewat **Publish app**. Google lalu menampilkan peringatan "belum diverifikasi" saat masuk; lanjutkan lewat **Advanced**, karena aplikasinya memang milikmu.
+
+## 4. Daftarkan APK Rak
+1. Masih di Google Auth Platform, buka **Clients**, klik **Create client**.
+2. Jenis aplikasi: **Android**.
+3. Isi persis seperti ini, lalu simpan:
+
+| Kolom | Untuk APK yang dikirim selama pengembangan |
+|---|---|
+| Package name | `id.rak.app.debug` |
+| SHA-1 | `9A:80:40:4C:B5:8F:CD:A9:DF:77:BF:41:04:3A:99:8C:30:D8:C2:E8` |
+
+Tidak ada berkas yang perlu diunduh atau dikirim balik. Google mengenali Rak dari nama paket dan tanda tangan APK-nya. APK rilis punya nama paket dan SHA-1 sendiri, jadi butuh satu client Android lagi di proyek yang sama; datanya ditambahkan di sini saat APK rilis dibuat (fase 6).
+
+## 5. Masuk dari Rak
+1. Di Beranda ketuk kotak **Google Drive**, lalu **Masuk dengan Google**.
+2. Pilih akunmu dan izinkan akses Drive.
+3. Kotaknya berubah jadi "Terhubung".
+
+Client yang baru dibuat bisa butuh beberapa menit sampai beberapa jam sebelum dikenali.
+
+## Kalau gagal
+| Rak menampilkan | Artinya |
+|---|---|
+| Google belum mengenal Rak | Nama paket atau SHA-1 di langkah 4 tidak cocok, atau client-nya baru saja dibuat |
+| HP ini tidak punya layanan Google Play | Masuk Google memang butuh layanan itu |
+| Google minta kamu masuk lagi | Izin dicabut atau habis. Lihat catatan 7 hari di langkah 3 |
+| Masuk berhasil, folder tidak tampil | Drive API belum dinyalakan (langkah 2) |
+
+## Mencabut akses
+Di Rak: Pengaturan, Google Drive, **Putuskan Google Drive**. Izin dicabut di Google dan daftar Drive di HP dihapus. Bisa juga lewat <https://myaccount.google.com/connections>.

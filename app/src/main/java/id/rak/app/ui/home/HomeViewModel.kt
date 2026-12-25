@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -37,6 +38,9 @@ data class HomeUiState(
     val shelf: Map<FileKind, Long>? = null,
     val freeable: Long? = null,
     val recents: List<FileEntry> = emptyList(),
+    /** Connected by the owner, whether or not they answer right now. */
+    val drive: Boolean = false,
+    val immich: Boolean = false,
 )
 
 private class Known(val readable: Map<FileKind, Long>?, val junk: JunkReport?, val recents: List<FileEntry>)
@@ -44,6 +48,8 @@ private class Known(val readable: Map<FileKind, Long>?, val junk: JunkReport?, v
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
     private val storage: StorageRepository, private val volumes: Volumes, trash: TrashRepository, usage: UsageRepository, private val recents: RecentFiles, cleaner: Cleaner,
+    /** Google Drive and Immich, in this order. */
+    services: Flow<Pair<Boolean, Boolean>> = flowOf(false to false),
 ) : ViewModel() {
     private val measured = MutableStateFlow<HomeUiState?>(null)
     private val mayRead = MutableStateFlow(false)
@@ -54,10 +60,10 @@ class HomeViewModel(
     }
 
     /** Null until the first numbers are in. */
-    val state: StateFlow<HomeUiState?> = combine(measured, trash.entries, known) { home, deleted, known ->
+    val state: StateFlow<HomeUiState?> = combine(measured, trash.entries, known, services) { home, deleted, known, (drive, immich) ->
         val trashBytes = deleted.sumOf { it.sizeBytes }
         home?.copy(
-            trashBytes = trashBytes, recents = known.recents, freeable = known.junk?.let { it.freeable + trashBytes },
+            trashBytes = trashBytes, drive = drive, immich = immich, recents = known.recents, freeable = known.junk?.let { it.freeable + trashBytes },
             shelf = known.readable?.let { readable -> home.space?.let { usageOf(it.used, readable) } },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
