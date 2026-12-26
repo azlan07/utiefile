@@ -120,7 +120,7 @@ class ScreenScreenshotTest(private val look: String) {
 
     @Test fun filesWithoutAccess() = capture("files_no_access", DockTab.Files) { FilesAccessScreen(blocked = false, {}) }
 
-    private val now = System.currentTimeMillis()
+    private val now = TODAY
     private val day = 24 * 60 * 60 * 1000L
     private val internal = Volume("/s/0", false, "")
     private val card = Volume("/s/1", true, "")

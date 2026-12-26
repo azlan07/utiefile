@@ -1,5 +1,6 @@
 package id.rak.app.core
 
+import androidx.annotation.VisibleForTesting
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -28,12 +29,15 @@ object Formatters {
         return if (bytes > 0 && rounded.signum() == 0) "<0,1" else rounded.stripTrailingZeros().toPlainString().replace('.', ',')
     }
 
+    /** Decides what is today. Screenshots stop it, or they would be out of date tomorrow. */
+    @VisibleForTesting internal var clock: () -> Long = System::currentTimeMillis
+
     /** "hari ini", "kemarin", "21 Des", and with the year when it is not this one. */
-    fun date(millis: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String =
+    fun date(millis: Long, now: Long = clock(), zone: ZoneId = ZoneId.systemDefault()): String =
         date(Instant.ofEpochMilli(millis).atZone(zone), Instant.ofEpochMilli(now).atZone(zone).toLocalDate())
 
     /** The same with the time: "hari ini 09.14". */
-    fun dateTime(millis: Long, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String {
+    fun dateTime(millis: Long, now: Long = clock(), zone: ZoneId = ZoneId.systemDefault()): String {
         val at = Instant.ofEpochMilli(millis).atZone(zone)
         return "${date(at, Instant.ofEpochMilli(now).atZone(zone).toLocalDate())} ${two(at.hour)}.${two(at.minute)}"
     }

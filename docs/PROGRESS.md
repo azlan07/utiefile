@@ -62,6 +62,7 @@ Bukti fase 6: 645 uji lolos, lint tanpa error. APK rilis 3,6 MB, tanda tangan da
 Yang ditemukan dan dibetulkan di fase ini:
 - Rak tertutup sendiri saat server Immich menjawab lambat (ADR-041). APK fase 5 masih punya masalah ini.
 - Ketukan pada baris lirik melompat ke waktu yang salah kalau panjang lagu belum terbaca.
+- Setelah Rak dibuka ulang, lagu yang dipulihkan tidak bisa digeser sebelum diputar.
 - Tombol dan gelombang pemutar dibangun ulang setiap detik.
 
 | Ukuran | Sebelum | Sesudah | Diukur di |

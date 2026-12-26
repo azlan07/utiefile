@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.session.MediaController
@@ -149,10 +150,17 @@ class PlaybackController(
 
     fun seekTo(fraction: Float) = command { player ->
         val duration = _state.value.durationMs
-        if (duration > 0) player.seekTo((fraction * duration).toLong())
+        if (duration > 0) player.goTo((fraction * duration).toLong())
     }
 
-    fun seekToTime(millis: Long) = command { it.seekTo(millis) }
+    fun seekToTime(millis: Long) = command { it.goTo(millis) }
+
+    /** Until its file has been opened a song does not count as seekable and a plain seek is dropped without a word. A place to start from is always taken. */
+    private fun MediaController.goTo(millis: Long) {
+        val song = currentMediaItemIndex
+        val unopened = !currentTimeline.isEmpty && currentTimeline.getWindow(song, Timeline.Window()).isPlaceholder
+        if (unopened) seekTo(song, millis) else seekTo(millis)
+    }
 
     fun toggleShuffle() = command { it.shuffleModeEnabled = !it.shuffleModeEnabled }
 

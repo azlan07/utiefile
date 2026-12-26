@@ -61,7 +61,7 @@ fun TrashScreen(
     onBack: () -> Unit,
     onRestore: (List<String>) -> Unit,
     onDeleteForever: (List<String>) -> Unit,
-    now: Long = remember { System.currentTimeMillis() },
+    now: Long = remember { Formatters.clock() },
 ) {
     var picked by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var deleting by rememberSaveable { mutableStateOf(emptyList<String>()) }

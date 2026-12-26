@@ -149,8 +149,10 @@ class PlaybackTest {
         assertTrue("${playback.positionMs()}", playback.positionMs() in 23_000..25_000)
         assertFalse(state.playing)
         assertEquals(Repeat.All, state.repeat)
+        playback.seekToTime(48_000)
+        until("seek before anything is played") { playback.positionMs() == 48_000L }
         playback.toggle()
-        until("continues") { state.playing && playback.positionMs() > 24_000 }
+        until("continues") { state.playing && playback.positionMs() > 48_000 }
     }
 
     @Test
