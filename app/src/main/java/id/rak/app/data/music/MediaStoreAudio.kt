@@ -52,7 +52,7 @@ class MediaStoreAudio(private val context: Context) : AudioSource {
     companion object {
         private const val TRASH = ".RakTrash"
         private val COLLECTION: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Media.getContentUri("external") else Media.EXTERNAL_CONTENT_URI
-        @Suppress("DEPRECATION") // Rak has access to all files, so paths are what it works with
+        @Suppress("DEPRECATION") // utiefile has access to all files, so paths are what it works with
         private val COLUMNS = arrayOf(
             Media._ID, Media.DATA, Media.TITLE, Media.ARTIST, Media.ALBUM, Media.ALBUM_ID, Media.TRACK, Media.DURATION, Media.SIZE, Media.DATE_ADDED, Media.DATE_MODIFIED,
         )

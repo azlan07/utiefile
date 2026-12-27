@@ -1,4 +1,4 @@
-# Testing: Rak
+# Testing: utiefile
 
 ## 1. Strategi
 | Tingkat | Alat | Cakupan |
@@ -19,7 +19,7 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 6. Sampah: hapus lalu pulihkan mengembalikan isi yang sama persis; berumur 31 hari terhapus, 29 hari tidak.
 7. ZIP `../../x` dan `/etc/x`: ditolak, file lain tetap terekstrak.
 8. Urutan alami: `file2`, `file10`; "Édith" ditemukan dengan kata "edith".
-9. Rak: contoh PRD §7.1 menghasilkan aplikasi 12,7 GB; lebar contoh DESIGN §4 ±1 dp.
+9. utiefile: contoh PRD §7.1 menghasilkan aplikasi 12,7 GB; lebar contoh DESIGN §4 ±1 dp.
 10. Ganti nama lagu di playlist: lagu tetap di playlist dan pemutaran lanjut. (Pemutaran: fase 3; playlist: fase 4.)
 11. LRC: `[01:02.50]teks` menjadi 62.500 ms; beberapa stempel dalam satu baris didukung.
 12. Warna: 200 sampul acak, kontras teks putih ≥ 7:1 dan aksen ≥ 4,5:1.
@@ -37,7 +37,7 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 - [ ] Geser cepat di folder dengan ribuan foto.
 - [ ] Buka dan tutup pemutar dengan gerakan tarik.
 - [ ] Fase 5: Immich terbuka lewat Tailscale di data seluler, dan tetap terbuka setelah pindah ke Wi-Fi rumah.
-- [ ] Fase 5: Tailscale dimatikan, lalu Rak menyambungkannya sendiri.
+- [ ] Fase 5: Tailscale dimatikan, lalu utiefile menyambungkannya sendiri.
 - [ ] Fase 5: masuk Google Drive, unggah 200 MB, putuskan jaringan di tengah, lalu lanjut.
 
 ## 4. Perintah

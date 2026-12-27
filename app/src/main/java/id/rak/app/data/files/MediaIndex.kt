@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Tells Android's media index what moved, so that galleries, other players and Rak's own library follow. */
+/** Tells Android's media index what moved, so that galleries, other players and utiefile's own library follow. */
 class MediaIndex(private val context: Context) {
 
     suspend fun update(changes: List<PathChange>) = withContext(Dispatchers.IO) {

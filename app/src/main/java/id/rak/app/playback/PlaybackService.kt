@@ -16,6 +16,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.RenderersFactory
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -42,6 +43,8 @@ import id.rak.app.AppContainer
 import okhttp3.Call
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import id.rak.app.MainActivity
+import id.rak.app.playback.sound.SoundProcessor
+import id.rak.app.playback.sound.SoundSink
 import id.rak.app.R
 import id.rak.app.RakApp
 import java.io.File
@@ -63,6 +66,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var container: AppContainer
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
+    private val sound = SoundProcessor()
 
     @VisibleForTesting internal var pausesOnUnplug: Boolean? = null
         private set
@@ -73,7 +77,7 @@ class PlaybackService : MediaSessionService() {
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).setChannelName(R.string.channel_playback).build().apply { setSmallIcon(R.drawable.ic_music_note_fill) },
         )
-        player = buildPlayer(this, container.queueFiles) { container.cloud.http.client }
+        player = buildPlayer(this, container.queueFiles, sound) { container.cloud.http.client }
         val open = Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_PLAYER)
         session = MediaSession.Builder(this, player)
             .setCallback(Callback())
@@ -83,6 +87,7 @@ class PlaybackService : MediaSessionService() {
         container.sleepTimer.sleeper = FadingPlayer(player)
         scope.launch { container.queueFiles.changes.collect(::onFilesChanged) }
         scope.launch { restore() }
+        scope.launch { container.sound.state.collect { if (it != null) sound.settings = it } }
         scope.launch {
             container.settings.settings.map { it.pauseOnUnplug }.distinctUntilChanged().collect {
                 pausesOnUnplug = it
@@ -151,7 +156,7 @@ class PlaybackService : MediaSessionService() {
         override fun onAddMediaItems(session: MediaSession, controller: MediaSession.ControllerInfo, items: List<MediaItem>): ListenableFuture<List<MediaItem>> =
             Futures.immediateFuture(items.mapNotNull { item -> container.queueFiles.pathOf(item.mediaId)?.let { item.buildUpon().setUri(entryUri(item.mediaId, it)).build() } })
 
-        /** A headset button while Rak is not running. */
+        /** A headset button while utiefile is not running. */
         override fun onPlaybackResumption(session: MediaSession, controller: MediaSession.ControllerInfo, isForPlayback: Boolean): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val result = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
             scope.launch { resumable()?.let(result::set) ?: result.setException(UnsupportedOperationException("Nothing to resume")) }
@@ -249,7 +254,7 @@ class PlaybackService : MediaSessionService() {
 
     companion object {
         /** Audio only: the parts for video, subtitles and streaming protocols stay out of the APK. */
-        internal fun buildPlayer(context: Context, files: QueueFiles, web: () -> Call.Factory): ExoPlayer {
+        internal fun buildPlayer(context: Context, files: QueueFiles, sound: SoundProcessor, web: () -> Call.Factory): ExoPlayer {
             // Songs from Drive take the one way out that there is. It is built when the first of them is played.
             val outside = OkHttpDataSource.Factory { request -> web().newCall(request) }
             val sources = ResolvingDataSource.Factory(DefaultDataSource.Factory(context, outside)) { spec ->
@@ -257,7 +262,10 @@ class PlaybackService : MediaSessionService() {
                 val path = files.pathOf(spec.uri.authority.orEmpty()) ?: throw FileNotFoundException()
                 spec.withUri(if ("://" in path) Uri.parse(path) else Uri.fromFile(File(path)))
             }
-            val audioOnly = RenderersFactory { handler, _, audioListener, _, _ -> arrayOf(MediaCodecAudioRenderer(context, MediaCodecSelector.DEFAULT, handler, audioListener)) }
+            val audioOnly = RenderersFactory { handler, _, audioListener, _, _ ->
+                val speaker = SoundSink(DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(sound)).build(), sound)
+                arrayOf(MediaCodecAudioRenderer(context, MediaCodecSelector.DEFAULT, handler, audioListener, speaker))
+            }
             return ExoPlayer.Builder(context, audioOnly, ProgressiveMediaSource.Factory(sources, extractors))
                 .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
                 .setHandleAudioBecomingNoisy(true)

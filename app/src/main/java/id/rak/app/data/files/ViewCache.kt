@@ -4,7 +4,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Copies of files from elsewhere, for a look in other apps. Not the owner's files: Android may clear them at any time, and Rak does when they get too many. */
+/** Copies of files from elsewhere, for a look in other apps. Not the owner's files: Android may clear them at any time, and utiefile does when they get too many. */
 class ViewCache(private val dir: File, private val limitBytes: Long = 500_000_000) {
 
     /** Where the copy of this version of a file belongs. The folder is there, the file only if it was fetched before. */

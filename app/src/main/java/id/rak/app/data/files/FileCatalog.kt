@@ -32,7 +32,7 @@ interface FileIndex {
     val changes: Flow<Unit>
 }
 
-/** Every file and folder at one moment, without Rak's Trash. Not a data class: comparing 50,000 entries takes time. */
+/** Every file and folder at one moment, without utiefile's Trash. Not a data class: comparing 50,000 entries takes time. */
 class Catalog(val entries: List<FileEntry>)
 
 /**
@@ -52,7 +52,7 @@ class FileCatalog(
     /** Null until the first answer. */
     val state: StateFlow<Catalog?> = load().flowOn(io).stateIn(scope, SharingStarted.WhileSubscribed(KEEP_MILLIS, replayExpirationMillis = 0), null)
 
-    /** Everything Rak does to a file is told here, so that lists follow without waiting for Android's scanner. */
+    /** Everything utiefile does to a file is told here, so that lists follow without waiting for Android's scanner. */
     suspend fun onPathsChanged(changes: List<PathChange>) = ownChanges.emit(changes)
 
     private sealed interface Event {
@@ -75,7 +75,7 @@ class FileCatalog(
         var current = known
         var onlyOnDisk = emptyList<FileEntry>()
         var onlyInIndex = emptySet<String>()
-        // The index and the walk may both have looked before Rak changed something. Until they catch up, the disk decides.
+        // The index and the walk may both have looked before utiefile changed something. Until they catch up, the disk decides.
         val touched = ArrayDeque<Pair<Long, String>>()
         var walking = true
 

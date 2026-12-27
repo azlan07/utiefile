@@ -1,4 +1,4 @@
-# Database: Rak
+# Database: utiefile
 
 Room, file `rak.db`. Database hanya menyimpan indeks dan catatan; file asli tetap sumber kebenaran, kecuali playlist, Disukai, dan catatan Sampah.
 
@@ -56,10 +56,10 @@ Baris `transfer` hilang begitu filenya sampai, dilewati, atau ditolak. Baris fol
 Lagu aktif, posisi, acak, ulangi, dan semua pengaturan disimpan di DataStore.
 
 ## Invarian
-1. Memindahkan atau mengganti nama lagu lewat Rak mengubah `song.path`, tidak membuat baris baru. Playlist dan Disukai ikut terjaga.
+1. Memindahkan atau mengganti nama lagu lewat utiefile mengubah `song.path`, tidak membuat baris baru. Playlist dan Disukai ikut terjaga.
 2. Lagu yang hilang ditandai `missing = 1` dan disembunyikan, baru dihapus dari database setelah 30 hari.
 3. Lagu `missing` dengan `sizeBytes`, `durationMs`, dan nama file yang sama dengan lagu baru dianggap pindah, dan jalurnya diperbarui.
 4. Urutan hapus: tulis baris `trash`, pindahkan file, dan hapus barisnya jika pemindahan gagal.
-5. File di Sampah: `<volume>/.RakTrash/<id>/<nama asli>`, dengan `.nomedia` di `.RakTrash`. File di Sampah tanpa baris (misalnya setelah Rak dipasang ulang) dicatat lagi saat aplikasi dibuka; pulihnya ke akar volume.
+5. File di Sampah: `<volume>/.RakTrash/<id>/<nama asli>`, dengan `.nomedia` di `.RakTrash`. File di Sampah tanpa baris (misalnya setelah utiefile dipasang ulang) dicatat lagi saat aplikasi dibuka; pulihnya ke akar volume.
 6. Setiap perubahan skema punya migrasi dan uji migrasi. `fallbackToDestructiveMigration` dilarang.
 7. Kunci API Immich tidak pernah masuk database. Ia disimpan terenkripsi di DataStore (`SecretStore`).

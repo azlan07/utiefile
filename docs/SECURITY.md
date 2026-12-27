@@ -1,4 +1,4 @@
-# Security: Rak
+# Security: utiefile
 
 Dokumen dengan prioritas tertinggi. Ancaman utama: file pengguna hilang, dan sejak fase 5, kredensial cloud bocor.
 
@@ -13,7 +13,7 @@ Dokumen dengan prioritas tertinggi. Ancaman utama: file pengguna hilang, dan sej
 | ZIP bom | Berhenti jika hasil ekstrak melebihi ruang bebas atau 100.000 entri |
 | Tautan simbolik | Tidak diikuti saat menghapus, menyalin, dan menghitung ukuran |
 | Data bocor | Internet hanya untuk host yang dihubungkan pengguna (§5), tanpa log isi file, `allowBackup="false"` |
-| Aplikasi lain menyalahgunakan | Dari komponen Rak hanya `MainActivity` yang `exported`. Yang datang dari pustaka dijaga izin sistem, kecuali `MediaButtonReceiver` milik Media3 yang memang harus terbuka untuk tombol headset; `FileProvider` tidak `exported`, izin baca sementara per file |
+| Aplikasi lain menyalahgunakan | Dari komponen utiefile hanya `MainActivity` yang `exported`. Yang datang dari pustaka dijaga izin sistem, kecuali `MediaButtonReceiver` milik Media3 yang memang harus terbuka untuk tombol headset; `FileProvider` tidak `exported`, izin baca sementara per file |
 
 ## 2. Folder terlindung
 Operasi hapus, pindah, dan ganti nama ditolak untuk: akar volume, `Android`, `Android/data`, `Android/obb`, dan `.RakTrash`.

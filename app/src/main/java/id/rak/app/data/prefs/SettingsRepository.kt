@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import id.rak.app.playback.sound.SoundSettings
 import id.rak.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -24,10 +25,11 @@ data class Settings(
     val skipShort: Boolean = true,
     /** Off: deleting is for good, after a question. */
     val useTrash: Boolean = true,
-    /** Off: the player always has Rak's own colours. */
+    /** Off: the player always has utiefile's own colours. */
     val coverColors: Boolean = true,
     /** Also when a Bluetooth speaker or headset goes away. */
     val pauseOnUnplug: Boolean = true,
+    val sound: SoundSettings = SoundSettings(),
 )
 
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -44,6 +46,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                 useTrash = prefs[USE_TRASH] ?: true,
                 coverColors = prefs[COVER_COLORS] ?: true,
                 pauseOnUnplug = prefs[PAUSE_ON_UNPLUG] ?: true,
+                sound = SoundSettings(prefs[EQUALIZER] ?: false, SoundSettings.read(prefs[GAINS]), prefs[EVEN] ?: false),
             )
         }
 
@@ -60,6 +63,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setCoverColors(on: Boolean) = save { it[COVER_COLORS] = on }
 
     suspend fun setPauseOnUnplug(on: Boolean) = save { it[PAUSE_ON_UNPLUG] = on }
+
+    suspend fun setSound(sound: SoundSettings) = save {
+        it[EQUALIZER] = sound.equalizer
+        it[GAINS] = sound.gains.joinToString(",")
+        it[EVEN] = sound.even
+    }
 
     suspend fun setOnboarded() = save { it[ONBOARDED] = true }
 
@@ -79,6 +88,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val USE_TRASH = booleanPreferencesKey("use_trash")
         val COVER_COLORS = booleanPreferencesKey("cover_colors")
         val PAUSE_ON_UNPLUG = booleanPreferencesKey("pause_on_unplug")
+        val EQUALIZER = booleanPreferencesKey("equalizer")
+        val GAINS = stringPreferencesKey("equalizer_gains")
+        val EVEN = booleanPreferencesKey("even_volume")
         val ONBOARDED = booleanPreferencesKey("onboarded")
     }
 }

@@ -16,6 +16,7 @@ object Routes {
     const val TRASH = "trash"
     const val CLEAN = "clean"
     const val DUPLICATES = "duplicates"
+    const val SOUND = "settings/sound"
     const val DRIVE_SETTINGS = "settings/drive"
     const val DRIVE_SEARCH = "drive/search"
     const val IMMICH = "immich"

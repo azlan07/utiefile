@@ -51,7 +51,7 @@ class PlaylistRepositoryTest {
     }
 
     @Test // AC-14-2
-    fun `a song that Rak moves stays in its playlists`() = runBlocking {
+    fun `a song that utiefile moves stays in its playlists`() = runBlocking {
         index("/m/a", "/m/b")
         playlists.create("Pagi", ids("/m/a", "/m/b"))
         music.onPathsChanged(listOf(PathChange("/m", "/musik")))

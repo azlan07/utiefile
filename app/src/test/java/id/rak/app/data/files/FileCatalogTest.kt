@@ -74,7 +74,7 @@ class FileCatalogTest {
     }
 
     @Test
-    fun `what Rak changes shows at once, whatever the index says`() = runBlocking {
+    fun `what utiefile changes shows at once, whatever the index says`() = runBlocking {
         file("Foto/a.jpg"); file("Foto/b.jpg")
         index.rows = listOf(row("Foto/a.jpg"), row("Foto/b.jpg"))
         val watching = launch { catalog.state.collect { } }

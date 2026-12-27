@@ -42,7 +42,7 @@ class MediaStoreFiles(private val context: Context, private val roots: () -> Lis
 
     private companion object {
         val COLLECTION: Uri = MediaStore.Files.getContentUri("external")
-        @Suppress("DEPRECATION") // Rak has access to all files, so paths are what it works with
+        @Suppress("DEPRECATION") // utiefile has access to all files, so paths are what it works with
         val COLUMNS = arrayOf(FileColumns.DATA, FileColumns.SIZE, FileColumns.DATE_MODIFIED, FileColumns.MIME_TYPE)
     }
 }

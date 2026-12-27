@@ -39,6 +39,7 @@ import id.rak.app.playback.PlaybackController
 import id.rak.app.playback.QueueFiles
 import id.rak.app.playback.QueueStore
 import id.rak.app.playback.SleepTimer
+import id.rak.app.playback.sound.SoundControl
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +85,7 @@ class AppContainer(private val context: Context, outside: Outside) {
     val coverColors = CoverColors(context) { SingletonImageLoader.get(context) }
     val queueFiles = QueueFiles()
     val sleepTimer = SleepTimer(scope, SystemClock::elapsedRealtime)
+    val sound by lazy { SoundControl(settings, scope) }
     val queueStore by lazy {
         val place = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) { context.preferencesDataStoreFile("playback") }
         QueueStore(database.queue(), place, fileExists)
@@ -92,7 +94,7 @@ class AppContainer(private val context: Context, outside: Outside) {
 
     val cloud by lazy { CloudContainer(context, outside, database, operations, operator, disk) { volumes.primaryPath } }
 
-    /** Every change Rak makes to a file ends up here, whoever made it. The player comes first: it must never look for a file that has moved on. */
+    /** Every change utiefile makes to a file ends up here, whoever made it. The player comes first: it must never look for a file that has moved on. */
     private suspend fun filesChanged(changes: List<PathChange>) {
         queueFiles.onPathsChanged(changes)
         queueStore.onPathsChanged(changes)

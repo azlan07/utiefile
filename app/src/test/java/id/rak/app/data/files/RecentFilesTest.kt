@@ -45,7 +45,7 @@ class RecentFilesTest {
     }
 
     @Test
-    fun `renaming and moving in Rak keeps the place, also for a folder above, whose name may hold any letter`() = runBlocking {
+    fun `renaming and moving in utiefile keeps the place, also for a folder above, whose name may hold any letter`() = runBlocking {
         val a = file("dir_1%/a"); val b = file("dirX1%/b")
         recents.opened(a); recents.opened(b)
         File(folder.root, "dir_1%").renameTo(File(folder.root, "baru"))

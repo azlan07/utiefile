@@ -48,9 +48,9 @@ import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
 import id.rak.app.ui.theme.ThemeMode
 
-/** Whether the owner has connected them, and the way to their pages. */
+/** Whether the owner has connected them, and the way to their pages and to that of the sound. */
 @Immutable
-data class Services(val drive: Boolean = false, val immich: Boolean = false, val openDrive: () -> Unit = {}, val openImmich: () -> Unit = {})
+data class Services(val drive: Boolean = false, val immich: Boolean = false, val openDrive: () -> Unit = {}, val openImmich: () -> Unit = {}, val openSound: () -> Unit = {})
 
 @Composable
 fun SettingsScreen(repository: SettingsRepository, services: Services, onBack: () -> Unit) {
@@ -89,6 +89,7 @@ internal fun SettingsContent(
             SwitchRow(stringResource(R.string.settings_short), stringResource(R.string.settings_short_body), settings.skipShort) { save { setSkipShort(it) } }
             SwitchRow(stringResource(R.string.settings_cover_colors), stringResource(R.string.settings_cover_colors_body), settings.coverColors) { save { setCoverColors(it) } }
             SwitchRow(stringResource(R.string.settings_unplug), stringResource(R.string.settings_unplug_body), settings.pauseOnUnplug) { save { setPauseOnUnplug(it) } }
+            LinkRow(stringResource(R.string.sound_title), stringResource(if (settings.sound.equalizer) R.string.sound_link_on else R.string.sound_link_off), services.openSound)
             Section(R.string.settings_services)
             LinkRow(stringResource(R.string.drive), stringResource(if (services.drive) R.string.service_connected else R.string.service_connect), services.openDrive)
             LinkRow(stringResource(R.string.immich), stringResource(if (services.immich) R.string.service_connected else R.string.service_connect), services.openImmich)
@@ -106,6 +107,7 @@ internal fun SettingsContent(
             style = RakType.rowMeta,
             color = LocalRakColors.current.inkMuted,
         )
+        Text(stringResource(R.string.settings_credit), Modifier.padding(horizontal = RakSpace.edge), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted)
     }
 }
 

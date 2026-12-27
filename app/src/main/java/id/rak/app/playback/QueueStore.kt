@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 
-/** The queue as it was left, so that opening Rak tomorrow continues where it stopped (AC-11-5). */
+/** The queue as it was left, so that opening utiefile tomorrow continues where it stopped (AC-11-5). */
 class QueueStore(private val dao: QueueDao, private val store: DataStore<Preferences>, private val exists: (String) -> Boolean) {
     private val lock = Mutex()
 

@@ -39,7 +39,7 @@ class FileRepositoryTest {
     }
 
     @Test
-    fun `Rak's own Trash folder never shows up`() {
+    fun `utiefile's own Trash folder never shows up`() {
         root.resolve(".RakTrash").mkdir()
         root.resolve(".nomedia").createNewFile()
         assertEquals(listOf(".nomedia"), entries().map { it.name })

@@ -110,7 +110,7 @@ class DriveAuth(private val google: GoogleAccess, private val settings: CloudSet
     }
 }
 
-/** Google Play services do the asking. Rak never sees a password. */
+/** Google Play services do the asking. utiefile never sees a password. */
 class PlayGoogleAccess(context: Context) : GoogleAccess {
     private val client = Identity.getAuthorizationClient(context)
     private val scopes = listOf(Scope("https://www.googleapis.com/auth/drive"))

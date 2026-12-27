@@ -39,7 +39,7 @@ class Rejection(val error: TransferError) : IOException()
 
 /**
  * Uploads and downloads. Every file is a row in the database until it has arrived, so nothing gets lost when Android ends
- * Rak. A broken connection is waited out; only a clear no from the server or the phone counts as failed.
+ * utiefile. A broken connection is waited out; only a clear no from the server or the phone counts as failed.
  */
 class TransferQueue(
     private val dao: TransferDao,
@@ -75,7 +75,7 @@ class TransferQueue(
         TransferOutcome.Finished(Summary(done = 1))
     }.also { submitted[it] = service }
 
-    /** Goes on with what was left when Rak was ended. Once per process. */
+    /** Goes on with what was left when utiefile was ended. Once per process. */
     suspend fun resume() {
         if (resumed) return
         resumed = true

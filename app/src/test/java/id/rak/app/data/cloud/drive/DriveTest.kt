@@ -84,7 +84,7 @@ class DriveTest {
     @After
     fun tearDown() { scope.cancel(); drive.close(); database.close() }
 
-    /** Android ends Rak in the middle of something, and the owner opens it again. A process that ends does not tidy up, a scope that is cancelled does. */
+    /** Android ends utiefile in the middle of something, and the owner opens it again. A process that ends does not tidy up, a scope that is cancelled does. */
     private suspend fun killAndRestart() {
         val rows = database.transfers().all()
         scope.coroutineContext.job.cancelAndJoin()
@@ -194,7 +194,7 @@ class DriveTest {
     }
 
     @Test // AC-18-2
-    fun `an upload goes on after Rak was ended`() = runBlocking {
+    fun `an upload goes on after utiefile was ended`() = runBlocking {
         val path = local("film.bin", "x".repeat(300_000))
         drive.server.cutBodyAfter = 100_000
         drive.server.partial.let { before -> drive.server.partial = { before!!(it); drive.server.dead = true } }
@@ -316,7 +316,7 @@ class DriveTest {
     }
 
     @Test
-    fun `what was asked for without internet is not forgotten when Rak is ended`() = runBlocking {
+    fun `what was asked for without internet is not forgotten when utiefile is ended`() = runBlocking {
         hold.value = Hold.Offline
         local("Kuliah/a.txt", "a")
         upload(fx.phone.resolve("Kuliah").toString(), local("b.txt", "b"))

@@ -81,7 +81,7 @@
             </intent-filter>
         </service>
 
-        <!-- Lets a headset button continue the last queue while Rak is not running. -->
+        <!-- Lets a headset button continue the last queue while utiefile is not running. -->
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
             android:exported="true">

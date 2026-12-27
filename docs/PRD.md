@@ -1,4 +1,4 @@
-# PRD: Rak
+# PRD: utiefile
 
 Versi 0.2 · 2026-12-24 · Status: disetujui pemilik, ditambah Google Drive dan Immich
 
@@ -7,11 +7,11 @@ Versi 0.2 · 2026-12-24 · Status: disetujui pemilik, ditambah Google Drive dan 
 
 **Masalah:** file manager dan pemutar musik lokal biasanya dua aplikasi terpisah. File manager yang lengkap cenderung rumit, yang sederhana cenderung terbatas, dan lagu yang ditemukan di folder harus dibuka lagi lewat aplikasi lain.
 
-**Solusi:** Rak menggabungkan keduanya dalam tiga tab (Beranda, File, Musik) dengan satu dok pemutar yang selalu ada. Folder bisa langsung diputar, dan lagu yang sedang diputar bisa langsung dilacak ke filenya.
+**Solusi:** utiefile menggabungkan keduanya dalam tiga tab (Beranda, File, Musik) dengan satu dok pemutar yang selalu ada. Folder bisa langsung diputar, dan lagu yang sedang diputar bisa langsung dilacak ke filenya.
 
 **Mockup:** https://claude.ai/artifact/6ase8NGdwzv4NceVwCNhHr · **Riset:** `docs/RESEARCH.md`
 
-"Rak" adalah nama kerja. Ganti nama hanya menyentuh `app_name`, `applicationId`, dan ikon.
+Dibuat oleh utiedev. Sampai 1.0.0 (25 Desember 2026) aplikasi ini bernama "Rak"; `applicationId`, paket kode, dan folder `.RakTrash` tetap memakai nama lama (ADR-042).
 
 ## 2. Tujuan, bukan-tujuan, ukuran
 **Tujuan**
@@ -23,12 +23,12 @@ Versi 0.2 · 2026-12-24 · Status: disetujui pemilik, ditambah Google Drive dan 
 
 **Bukan-tujuan v1 (jangan dibangun)**
 - Internet untuk hal selain Google Drive dan Immich: FTP, SMB, layanan streaming, lirik daring, analitik, iklan.
-- Cadangan foto otomatis ke Immich dan sinkron dua arah. Aplikasi resmi Immich sudah melakukannya; Rak hanya mengunggah yang dipilih pengguna.
+- Cadangan foto otomatis ke Immich dan sinkron dua arah. Aplikasi resmi Immich sudah melakukannya; utiefile hanya mengunggah yang dipilih pengguna.
 - Mesin VPN sendiri. Sambungan tailnet tetap diurus aplikasi Tailscale.
 - Akses root, serta isi `Android/data` dan `Android/obb` milik aplikasi lain (dibatasi sistem).
 - Pemutar video bawaan dan penyunting foto. File dibuka lewat aplikasi lain.
-- Mengubah tag lagu, equalizer buatan sendiri, Android Auto, Wear OS, widget.
-- Akun Rak, sinkronisasi antar perangkat, atau versi iOS.
+- Mengubah tag lagu, Android Auto, Wear OS, widget.
+- Akun utiefile, sinkronisasi antar perangkat, atau versi iOS.
 
 | Ukuran | Target | Cara ukur |
 |---|---|---|
@@ -39,7 +39,7 @@ Versi 0.2 · 2026-12-24 · Status: disetujui pemilik, ditambah Google Drive dan 
 | Pindai 2.000 lagu pertama kali | ≤ 5 detik | log waktu di build debug |
 
 ## 3. Pengguna
-Satu peran: pemilik HP. Rak tidak punya akun maupun server sendiri. Data hanya keluar dari HP ke Google Drive atau server Immich yang dihubungkan pemilik.
+Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data hanya keluar dari HP ke Google Drive atau server Immich yang dihubungkan pemilik.
 
 ## 4. Istilah (pakai persis ini di kode dan UI)
 | UI | Kode | Arti |
@@ -76,6 +76,9 @@ Satu peran: pemilik HP. Rak tidak punya akun maupun server sendiri. Data hanya k
 | FR-18 | Google Drive | Must | 5 |
 | FR-19 | Immich: lihat, unduh, unggah | Must | 5 |
 | FR-20 | Sambungan Immich dan Tailscale | Must | 5 |
+| FR-21 | Suara: equalizer dan volume rata | Should | 7 |
+| FR-22 | Kirim lewat Wi-Fi | Should | 7 |
+| FR-23 | Folder terkunci | Should | 7 |
 
 ## 6. Kebutuhan fungsional
 
@@ -177,12 +180,12 @@ Satu peran: pemilik HP. Rak tidak punya akun maupun server sendiri. Data hanya k
   - AC-13-3: "Buka lokasi file" di pemutar membuka foldernya dengan file itu disorot.
   - AC-13-4: mengganti nama atau memindahkan lagu yang sedang diputar tidak menghentikan pemutaran.
   - AC-13-5: menghapus lagu yang sedang diputar melompat ke lagu berikutnya.
-  - AC-13-6: Rak muncul sebagai pilihan saat aplikasi lain membuka file audio.
+  - AC-13-6: utiefile muncul sebagai pilihan saat aplikasi lain membuka file audio.
 
 ### FR-14 Playlist dan Disukai
 - **Penerimaan:**
   - AC-14-1: playlist bisa dibuat, diganti nama, dihapus, dan diurutkan ulang.
-  - AC-14-2: lagu yang filenya dipindah lewat Rak tetap ada di playlist.
+  - AC-14-2: lagu yang filenya dipindah lewat utiefile tetap ada di playlist.
 
 ### FR-15 Lirik lokal
 - **Penerimaan:**
@@ -233,11 +236,50 @@ Satu peran: pemilik HP. Rak tidak punya akun maupun server sendiri. Data hanya k
   6. Unggah: "Hanya lewat Wi-Fi" dan album tujuan.
   7. "Uji sambungan" dan "Putuskan".
 - **Penerimaan:**
-  - AC-20-1: dengan dua alamat terisi, Rak memakai aturan §7.5 dan pindah alamat sendiri saat jaringan berubah.
-  - AC-20-2: Tailscale mati dan sakelar otomatis hidup: Rak meminta Tailscale tersambung, lalu mencoba lagi sampai 15 detik.
+  - AC-20-1: dengan dua alamat terisi, utiefile memakai aturan §7.5 dan pindah alamat sendiri saat jaringan berubah.
+  - AC-20-2: Tailscale mati dan sakelar otomatis hidup: utiefile meminta Tailscale tersambung, lalu mencoba lagi sampai 15 detik.
   - AC-20-3: setiap sebab gagal di §7.5 menampilkan teks dan tombol yang berbeda.
   - AC-20-4: alamat `http://` ke server di luar jaringan pribadi ditolak saat disimpan (§7.6).
   - AC-20-5: kunci API tidak pernah tampil utuh setelah disimpan dan tidak ada di log.
+
+### FR-21 Suara: equalizer dan volume rata
+- **Aturan:**
+  - Lima pita: 60 Hz, 230 Hz, 910 Hz, 3,6 kHz, 14 kHz, masing-masing -12 sampai +12 dB, langkah 1 dB. Preset: Datar, Bass, Vokal, Treble, Rock, Akustik.
+  - Dibuka dari pemutar (lembar) dan Pengaturan (halaman). Berlaku langsung saat lagu berjalan.
+  - Volume rata memakai tag ReplayGain (`REPLAYGAIN_TRACK_GAIN`, lalu `REPLAYGAIN_ALBUM_GAIN`, atau `R128_TRACK_GAIN`). Lagu tanpa tag tidak diubah.
+- **Penerimaan:**
+  - AC-21-1: menaikkan pita 60 Hz sebesar 6 dB membuat nada 60 Hz lebih keras daripada nada 3,6 kHz sebesar 5 sampai 7 dB, tanpa sampel yang terpotong.
+  - AC-21-2: dengan semuanya mati, suara keluar sama persis bit demi bit.
+  - AC-21-3: lagu bertag -6 dB keluar 6 dB lebih pelan sejak sampel pertamanya; tag positif tidak pernah melewati puncak lagu.
+  - AC-21-4: pilihan tersimpan setelah aplikasi ditutup.
+
+### FR-22 Kirim lewat Wi-Fi
+- **Aturan:**
+  - Dari menu "Lainnya" pada file dan folder terpilih. Layar menampilkan kode QR dan alamat `http://<ip>:<port>/<kode>/`. Penerima cukup memakai browser di jaringan yang sama atau di hotspot HP ini.
+  - Server hidup hanya selama layar kirim terbuka. Kode acak baru tiap kali.
+  - Folder dikirim sebagai ZIP yang dibuat sambil jalan. Lebih dari satu item: ada "Unduh semua".
+- **Penerimaan:**
+  - AC-22-1: tanpa kode yang benar, semua alamat menjawab 404 dan tidak ada file yang terbaca.
+  - AC-22-2: jalur dari permintaan tidak pernah dipakai untuk mencari file; hanya nomor urut dari daftar yang dikirim.
+  - AC-22-3: unduhan yang terputus bisa dilanjutkan (`Range`).
+  - AC-22-4: kode QR terbaca pembaca QR umum untuk alamat sampai 100 huruf.
+  - AC-22-5: keluar dari layar memutus semua sambungan.
+  - AC-22-6: tanpa Wi-Fi atau hotspot, layar menjelaskannya dan lanjut sendiri begitu ada.
+
+### FR-23 Folder terkunci
+- **Aturan:**
+  - File dikunci dari menu "Lainnya". Isinya dienkripsi, lalu file aslinya dihapus setelah salinan terkuncinya dibaca ulang dan cocok.
+  - Dibuka dengan sidik jari, wajah, atau PIN HP. Kata sandi (minimal 8 huruf) dibuat di awal dan selalu bisa membuka, juga setelah aplikasi dipasang ulang.
+  - Terkunci lagi saat keluar dari layarnya, atau 60 detik setelah aplikasi ditinggalkan.
+  - Bisa: lihat foto di dalam aplikasi, buka file lain di aplikasi lain lewat salinan sementara, kembalikan, hapus permanen, ganti kata sandi, buat cadangan, pulihkan cadangan.
+- **Penerimaan:**
+  - AC-23-1: nama, isi, dan folder asal tidak terbaca dari berkas terkunci tanpa kunci.
+  - AC-23-2: berkas yang diubah satu byte atau dipotong ditolak, tidak pernah dikembalikan setengah.
+  - AC-23-3: gagal atau batal di tengah jalan: file asli tetap ada, tanpa sisa.
+  - AC-23-4: dikembalikan ke folder asal dengan nama, isi, dan tanggal yang sama; nama yang sudah terpakai mengikuti §7.2.
+  - AC-23-5: kata sandi salah ditolak; mengganti kata sandi tidak menulis ulang isinya.
+  - AC-23-6: cadangan bisa dipulihkan di HP lain dengan kata sandinya.
+  - AC-23-7: layar tidak bisa difoto dan tidak tampil di daftar aplikasi terkini.
 
 ## 7. Aturan (acuan utama)
 

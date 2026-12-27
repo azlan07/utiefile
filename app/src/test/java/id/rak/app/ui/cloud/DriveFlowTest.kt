@@ -71,7 +71,7 @@ class DriveFlowTest {
         fx.google.grant = { Grant.Refused(SignInTrouble.NotSetUp) }
         compose.press("Google Drive")
         compose.tap("Masuk dengan Google")
-        compose.wait("Google belum mengenal Rak. Daftarkan dulu di Google Cloud, langkahnya ada di panduan SETUP-DRIVE.")
+        compose.wait("Google belum mengenal utiefile. Daftarkan dulu di Google Cloud, langkahnya ada di panduan SETUP-DRIVE.")
     }
 
     @Test
@@ -133,7 +133,7 @@ class DriveFlowTest {
     }
 
     @Test // PRD §7.6
-    fun `an upload without internet waits, says so, and asks Android to wake Rak`() {
+    fun `an upload without internet waits, says so, and asks Android to wake utiefile`() {
         connect()
         fx.networks.become(online = false, wifi = false)
         compose.tapIcon("Buat folder atau unggah")

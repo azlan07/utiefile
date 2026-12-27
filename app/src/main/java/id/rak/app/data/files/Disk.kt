@@ -24,12 +24,12 @@ open class Disk(private val roots: () -> List<String>, private val readOnlyRoots
 
     fun volumes(): List<Path> = roots().map { Paths.get(it) }.filter { Files.isDirectory(it) }
 
-    /** The storage root that holds [path], or null for a place Rak has no business in. */
+    /** The storage root that holds [path], or null for a place utiefile has no business in. */
     fun volumeOf(path: Path): Path? = roots().map { Paths.get(it) }.filter { path.startsWith(it) }.maxByOrNull { it.nameCount }
 
     fun isReadOnly(path: Path): Boolean = readOnlyRoots().any { path.startsWith(it) }
 
-    /** SECURITY §2: storage roots, Android's own folders and Rak's Trash. Shared storage ignores case, so does this. */
+    /** SECURITY §2: storage roots, Android's own folders and utiefile's Trash. Shared storage ignores case, so does this. */
     fun isProtected(path: Path): Boolean {
         val volume = volumeOf(path) ?: return true
         if (path == volume) return true

@@ -115,7 +115,7 @@ class DriveRepository(private val api: DriveApi, private val dao: CloudDao, priv
         return RestoreOutcome(back, left.map { binned[it.driveId]?.name.orEmpty() })
     }
 
-    /** What went into the bin since Rak was started, to put it back in its place. */
+    /** What went into the bin since utiefile was started, to put it back in its place. */
     private val binned = ConcurrentHashMap<String, CloudEntryEntity>()
 
     private suspend fun change(path: String, inBin: Boolean) {

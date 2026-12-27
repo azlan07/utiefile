@@ -1,13 +1,14 @@
-# Roadmap: Rak
+# Roadmap: utiefile
 
 | Fase | Nama | Hasil | Tergantung | Spek |
 |---|---|---|---|---|
-| 1 | Fondasi | APK kosong bertema Rak, izin, tiga tab | - | `docs/phases/phase-1.md` |
+| 1 | Fondasi | APK kosong bertema utiefile, izin, tiga tab | - | `docs/phases/phase-1.md` |
 | 2 | File inti | File manager yang bisa dipakai harian | 1 | `docs/phases/phase-2.md` |
 | 3 | Musik inti | Pemutar latar belakang yang terhubung ke file | 2 | `docs/phases/phase-3.md` |
-| 4 | Kelengkapan | Rak, cari, bersihkan, ZIP, playlist, lirik, pengaturan | 3 | `docs/phases/phase-4.md` |
+| 4 | Kelengkapan | Rak penyimpanan, cari, bersihkan, ZIP, playlist, lirik, pengaturan | 3 | `docs/phases/phase-4.md` |
 | 5 | Drive dan Immich | Google Drive dan Immich, termasuk lewat Tailscale | 4 | `docs/phases/phase-5.md` |
 | 6 | Poles dan rilis | APK rilis bertanda tangan | 5 | `docs/phases/phase-6.md` |
+| 7 | Suara, kirim, folder terkunci | Tiga fitur baru, nama utiefile, versi 0.0.1 beta | 6 | `docs/phases/phase-7.md` |
 
 ## Gerbang
 | Gerbang | Setelah | Syarat |

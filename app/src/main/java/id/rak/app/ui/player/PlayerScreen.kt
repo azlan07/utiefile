@@ -140,6 +140,7 @@ class PlayerActions(
     val openQueue: () -> Unit = {},
     val toggleLyrics: () -> Unit = {},
     val openSleep: () -> Unit = {},
+    val openSound: () -> Unit = {},
     val openMenu: (PlayerSong) -> Unit = {},
 )
 
@@ -353,6 +354,7 @@ private fun Extras(state: PlayerUiState, actions: PlayerActions, lyrics: Boolean
             state.repeat != Repeat.Off, accent, actions.cycleRepeat,
         )
         ExtraButton(R.drawable.ic_lyrics, stringResource(R.string.lyrics_title), stringResource(if (lyrics) R.string.state_on else R.string.state_off), lyrics, accent, actions.toggleLyrics)
+        ExtraButton(R.drawable.ic_equalizer, stringResource(R.string.sound_title), stringResource(if (state.tuned) R.string.state_on else R.string.state_off), state.tuned, accent, actions.openSound)
         ExtraButton(R.drawable.ic_bedtime, stringResource(R.string.sleep_title), stringResource(if (state.sleeping) R.string.state_on else R.string.state_off), state.sleeping, accent, actions.openSleep)
         ExtraButton(R.drawable.ic_queue_music, stringResource(R.string.queue_title), null, on = false, accent, actions.openQueue)
     }

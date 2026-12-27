@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Rak</string>
+    <string name="app_name">utiefile</string>
 
     <string name="tab_home">Beranda</string>
     <string name="tab_files">File</string>
@@ -24,7 +24,7 @@
     <string name="kind_document">Dokumen</string>
 
     <string name="permission_title">Semua file dan musikmu, dalam satu rak</string>
-    <string name="permission_body_1">Rak perlu izin mengelola file supaya bisa menampilkan, memindahkan, dan memutar isi HP ini.</string>
+    <string name="permission_body_1">utiefile perlu izin mengelola file supaya bisa menampilkan, memindahkan, dan memutar isi HP ini.</string>
     <string name="permission_body_2">File kamu tetap di HP ini, kecuali kamu sendiri yang menghubungkan Google Drive atau Immich.</string>
     <string name="permission_blocked">Android tidak menampilkan permintaan izin lagi. Tombol ini membuka setelan aplikasi, lalu nyalakan izinnya di sana.</string>
 
@@ -87,7 +87,7 @@
     <string name="zip_empty_title">Tidak ada isinya</string>
     <string name="zip_empty_body">Folder ini kosong di dalam ZIP.</string>
     <string name="zip_encrypted_title">ZIP ini memakai kata sandi dan belum bisa dibuka</string>
-    <string name="zip_encrypted_body">Rak belum mendukung ZIP dengan kata sandi. File aslinya tetap utuh.</string>
+    <string name="zip_encrypted_body">utiefile belum mendukung ZIP dengan kata sandi. File aslinya tetap utuh.</string>
     <string name="zip_broken_title">ZIP ini tidak bisa dibaca</string>
     <string name="zip_extract_first">Ekstrak dulu ZIP ini untuk membuka filenya.</string>
 
@@ -146,13 +146,13 @@
     <string name="error_too_many_files">ZIP ini berisi lebih dari 100.000 file. Itu terlalu banyak untuk diekstrak di HP.</string>
     <string name="error_write_failed">Hasilnya gagal ditulis ke penyimpanan. File aslinya tidak berubah.</string>
     <string name="error_cloud_full">Ruang di akun Google penuh. Kosongkan dulu di Drive, lalu coba lagi.</string>
-    <string name="error_unknown">Ada yang tidak beres dan Rak berhenti sebelum selesai. File yang belum dipindah tetap di tempat asalnya.</string>
-    <string name="operation_question">%1$s sudah ada. Buka Rak untuk memilih.</string>
+    <string name="error_unknown">Ada yang tidak beres dan utiefile berhenti sebelum selesai. File yang belum dipindah tetap di tempat asalnya.</string>
+    <string name="operation_question">%1$s sudah ada. Buka utiefile untuk memilih.</string>
     <string name="operation_percent">%1$d%%</string>
     <string name="action_cancel_operation">Batalkan</string>
 
     <string name="files_access_title">File belum bisa dibuka</string>
-    <string name="files_access_body">Beri izin mengelola file supaya Rak bisa menampilkan isi HP ini.</string>
+    <string name="files_access_body">Beri izin mengelola file supaya utiefile bisa menampilkan isi HP ini.</string>
     <string name="folder_empty_title">Folder ini masih kosong</string>
     <string name="folder_empty_body">Pindahkan file ke sini, atau buat folder baru dengan tombol tambah.</string>
     <string name="folder_missing_title">Folder ini sudah tidak ada</string>
@@ -237,7 +237,7 @@
     <string name="trash_delete_forever">Hapus permanen</string>
     <string name="trash_empty_action">Kosongkan</string>
     <string name="trash_confirm_title">Hapus %1$s selamanya?</string>
-    <string name="trash_confirm_body">Setelah ini file tidak bisa dikembalikan lagi, juga tidak oleh Rak.</string>
+    <string name="trash_confirm_body">Setelah ini file tidak bisa dikembalikan lagi, juga tidak oleh utiefile.</string>
     <string name="trash_restored">%1$s item dipulihkan ke tempat asalnya</string>
     <string name="trash_deleted">%1$s item dihapus permanen</string>
     <string name="trash_delete_failed">%1$s belum bisa dihapus permanen.</string>
@@ -326,7 +326,7 @@
     <string name="lyrics_title">Lirik</string>
     <string name="lyrics_none_title">Belum ada lirik</string>
     <string name="lyrics_none_body">Taruh file %1$s di folder yang sama dengan lagunya, lalu buka lagi lirik ini.</string>
-    <string name="lyrics_other_app">Lagu ini dibuka dari aplikasi lain, jadi Rak tidak bisa mencari file liriknya.</string>
+    <string name="lyrics_other_app">Lagu ini dibuka dari aplikasi lain, jadi utiefile tidak bisa mencari file liriknya.</string>
     <string name="lyrics_play_from_here">Putar dari baris ini</string>
     <string name="sleep_title">Pengatur waktu tidur</string>
     <string name="sleep_body">Musik mengecil pelan-pelan, lalu dijeda.</string>
@@ -344,7 +344,7 @@
     <string name="queue_remove">Keluarkan dari antrean</string>
     <string name="channel_playback">Pemutar musik</string>
     <string name="music_access_title">Musik belum bisa dibaca</string>
-    <string name="music_access_body">Beri izin musik supaya Rak bisa menemukan lagu di HP ini.</string>
+    <string name="music_access_body">Beri izin musik supaya utiefile bisa menemukan lagu di HP ini.</string>
 
     <string name="settings_title">Pengaturan</string>
     <string name="settings_theme">Tema</string>
@@ -361,7 +361,8 @@
     <string name="settings_unplug">Jeda saat headset dicabut</string>
     <string name="settings_unplug_body">Juga saat Bluetooth terputus</string>
     <string name="settings_not_saved">Pilihan ini belum tersimpan. Penyimpanan HP mungkin penuh, kosongkan sedikit lalu coba lagi.</string>
-    <string name="settings_version">Rak %1$s</string>
+    <string name="settings_version">utiefile %1$s</string>
+    <string name="settings_credit">Dibuat oleh utiedev</string>
     <string name="theme_system">Ikut sistem</string>
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>
@@ -376,17 +377,17 @@
 
     <!-- Google Drive -->
     <string name="drive">Google Drive</string>
-    <string name="drive_intro">Buka, unduh, dan unggah file Drive langsung dari Rak.</string>
-    <string name="drive_intro_access">Kamu masuk lewat layar Google sendiri. Rak tidak pernah melihat kata sandimu, dan file cuma berjalan antara HP ini dan Google.</string>
+    <string name="drive_intro">Buka, unduh, dan unggah file Drive langsung dari utiefile.</string>
+    <string name="drive_intro_access">Kamu masuk lewat layar Google sendiri. utiefile tidak pernah melihat kata sandimu, dan file cuma berjalan antara HP ini dan Google.</string>
     <string name="drive_sign_in">Masuk dengan Google</string>
     <string name="drive_waiting">Menunggu Google…</string>
     <string name="drive_open">Buka Google Drive</string>
     <string name="drive_disconnect">Putuskan Google Drive</string>
     <string name="drive_disconnect_title">Putuskan Google Drive?</string>
-    <string name="drive_disconnect_body">Izin Rak di akun Google dicabut dan daftar file Drive dihapus dari HP ini. File di Drive tetap ada. Transfer yang belum selesai dibatalkan.</string>
+    <string name="drive_disconnect_body">Izin utiefile di akun Google dicabut dan daftar file Drive dihapus dari HP ini. File di Drive tetap ada. Transfer yang belum selesai dibatalkan.</string>
     <string name="drive_not_revoked">Google belum bisa dihubungi, jadi izinnya mungkin masih tercatat. Cek di setelan akun Google, bagian aplikasi pihak ketiga.</string>
     <string name="drive_no_play_services">HP ini tidak punya Layanan Google Play, jadi Drive tidak bisa dihubungkan.</string>
-    <string name="drive_not_set_up">Google belum mengenal Rak. Daftarkan dulu di Google Cloud, langkahnya ada di panduan SETUP-DRIVE.</string>
+    <string name="drive_not_set_up">Google belum mengenal utiefile. Daftarkan dulu di Google Cloud, langkahnya ada di panduan SETUP-DRIVE.</string>
     <string name="drive_offline">Google tidak bisa dihubungi. Cek internet, lalu coba lagi.</string>
     <string name="drive_cancelled">Belum jadi masuk. Coba lagi kalau sudah siap.</string>
     <string name="drive_refused">Google menolak tanpa menyebut sebabnya. Coba lagi sebentar lagi.</string>
@@ -421,7 +422,7 @@
     <!-- Immich -->
     <string name="immich">Immich</string>
     <string name="immich_settings_title">Sambungan Immich</string>
-    <string name="immich_intro">Buka foto di server Immich kamu sendiri. Isi alamat server dan kunci API, lalu Rak mencari jalurnya: lewat Tailscale di mana saja, atau langsung di Wi-Fi rumah.</string>
+    <string name="immich_intro">Buka foto di server Immich kamu sendiri. Isi alamat server dan kunci API, lalu utiefile mencari jalurnya: lewat Tailscale di mana saja, atau langsung di Wi-Fi rumah.</string>
     <string name="immich_server">Server</string>
     <string name="immich_address_tailscale">Alamat Tailscale</string>
     <string name="immich_address_tailscale_hint">Contoh: http://nas.tailnet-kamu.ts.net:2283</string>
@@ -433,7 +434,7 @@
     <string name="immich_key_kept_short">Kunci tersimpan</string>
     <string name="immich_key_guide">Cara membuat kunci</string>
     <string name="immich_key_guide_title">Membuat kunci API</string>
-    <string name="immich_key_guide_body">Buka Immich di browser, masuk ke Account Settings, lalu API Keys, dan buat kunci baru. Centang izin ini saja, lalu salin kuncinya ke Rak:</string>
+    <string name="immich_key_guide_body">Buka Immich di browser, masuk ke Account Settings, lalu API Keys, dan buat kunci baru. Centang izin ini saja, lalu salin kuncinya ke utiefile:</string>
     <string name="immich_save">Simpan dan uji</string>
     <string name="immich_open">Buka pustaka</string>
     <string name="immich_test_again">Uji lagi</string>
@@ -470,7 +471,7 @@
     <string name="link_tailscale_title">Tersambung lewat Tailscale</string>
     <string name="link_home_title">Tersambung lewat alamat rumah</string>
     <string name="link_waking_title">Menyalakan Tailscale</string>
-    <string name="link_waking_body">Rak menunggu VPN aktif, paling lama 15 detik.</string>
+    <string name="link_waking_body">utiefile menunggu VPN aktif, paling lama 15 detik.</string>
     <string name="link_trying_title">Mencari server</string>
     <string name="link_trying_body">Alamat Tailscale dulu, lalu alamat rumah.</string>
     <string name="link_answer">Menjawab dalam %1$s ms</string>
@@ -493,7 +494,7 @@
     <string name="trouble_only_home">Alamat rumah butuh Wi-Fi</string>
     <string name="trouble_only_home_body">Yang terisi baru alamat rumah, dan HP ini sedang tidak di Wi-Fi. Isi alamat Tailscale supaya server bisa dibuka dari mana saja.</string>
     <string name="trouble_home_blocked">Android menahan alamat rumah</string>
-    <string name="trouble_home_blocked_body">Mulai Android 17, aplikasi butuh izin khusus untuk alamat di Wi-Fi yang sama, dan Rak belum memintanya. Pakai alamat Tailscale.</string>
+    <string name="trouble_home_blocked_body">Mulai Android 17, aplikasi butuh izin khusus untuk alamat di Wi-Fi yang sama, dan utiefile belum memintanya. Pakai alamat Tailscale.</string>
     <string name="fix_install_tailscale">Pasang Tailscale</string>
     <string name="fix_connect">Sambungkan</string>
     <string name="fix_address">Ubah alamat</string>
@@ -523,4 +524,23 @@
     <string name="immich_some_already">%1$s file diunggah ke Immich, %2$s sudah ada</string>
     <string name="immich_key_refused">Kunci API ditolak. Buat kunci baru di Immich.</string>
     <string name="immich_missing_permission">Kunci API belum punya izin %1$s.</string>
+
+    <!-- Sound -->
+    <string name="sound_title">Suara</string>
+    <string name="sound_equalizer">Equalizer</string>
+    <string name="sound_equalizer_body">Atur sendiri nada rendah sampai tinggi</string>
+    <string name="sound_even">Volume rata</string>
+    <string name="sound_even_body">Menyamakan keras lagu yang punya tag ReplayGain. Lagu lain tidak berubah.</string>
+    <string name="sound_preset">Preset</string>
+    <string name="sound_flat">Datar</string>
+    <string name="sound_bass">Bass</string>
+    <string name="sound_vocal">Vokal</string>
+    <string name="sound_treble">Treble</string>
+    <string name="sound_rock">Rock</string>
+    <string name="sound_acoustic">Akustik</string>
+    <string name="sound_band">Nada %1$s hertz</string>
+    <string name="sound_gain">%1$s desibel</string>
+    <string name="sound_hint">Geser batang naik atau turun. Angkanya dalam desibel.</string>
+    <string name="sound_link_on">Equalizer hidup</string>
+    <string name="sound_link_off">Equalizer dan volume rata</string>
 </resources>

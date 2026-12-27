@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import okhttp3.HttpUrl
 
-/** Android runs one VPN at a time, so Rak uses the Tailscale app that is there instead of bringing its own. */
+/** Android runs one VPN at a time, so utiefile uses the Tailscale app that is there instead of bringing its own. */
 interface Tailscale {
     val isInstalled: Boolean
 

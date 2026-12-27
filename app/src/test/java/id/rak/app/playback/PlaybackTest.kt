@@ -138,7 +138,7 @@ class PlaybackTest {
         until("queue saved") { waitFor { container.queueStore.load() }?.entries?.size == 4 }
         playback.stop()
         service.destroy()
-        // While nothing runs, one song is renamed and another one is deleted without Rak noticing.
+        // While nothing runs, one song is renamed and another one is deleted without utiefile noticing.
         File(paths[2]).renameTo(folder.resolve("baru.wav"))
         waitFor { container.queueStore.onPathsChanged(listOf(PathChange(paths[2], folder.resolve("baru.wav").path))) }
         File(paths[0]).delete()

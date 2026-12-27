@@ -46,7 +46,7 @@ data class DriveFile(
 /** Docs, Sheets and Slides exist only at Google. They leave it as PDF. */
 fun isGoogleDocument(mimeType: String) = mimeType.startsWith("application/vnd.google-apps.") && mimeType != FOLDER_TYPE
 
-/** The few calls of Drive REST v3 that Rak needs. */
+/** The few calls of Drive REST v3 that utiefile needs. */
 class DriveApi(private val http: CloudHttp) {
     @Serializable private class Page(val nextPageToken: String? = null, val files: List<DriveFile> = emptyList())
     @Serializable private class About(val user: User)

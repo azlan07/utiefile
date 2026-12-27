@@ -14,7 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Wakes Rak when the network is back for transfers that wait, even if Android has ended it since. They go on where they stopped. */
+/** Wakes utiefile when the network is back for transfers that wait, even if Android has ended it since. They go on where they stopped. */
 class TransferJob : JobService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 

@@ -54,7 +54,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Opens anything that can be tapped in a list of files: folders and ZIPs inside Rak, songs in the player, the rest in other apps. */
+/** Opens anything that can be tapped in a list of files: folders and ZIPs inside utiefile, songs in the player, the rest in other apps. */
 @Stable
 internal class FileOpener(
     private val nav: NavHostController, private val lifecycle: Lifecycle, private val scope: CoroutineScope, private val recents: RecentFiles,

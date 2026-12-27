@@ -60,6 +60,8 @@ data class PlayerUiState(
     val samples: FloatArray,
     /** The sleep timer is running. */
     val sleeping: Boolean = false,
+    /** The equalizer or the even volume is on. */
+    val tuned: Boolean = false,
 ) {
     val current get() = queue[index]
 }
@@ -79,8 +81,9 @@ class PlayerViewModel(
     private val loudnessOf: suspend (path: String, modifiedAt: Long) -> FloatArray?,
     private val sleep: Flow<Sleep?> = flowOf(null),
     private val lyricsOf: (path: String) -> Lyrics? = { null },
-    /** False when the player keeps Rak's own colours. */
+    /** False when the player keeps utiefile's own colours. */
     private val tinted: Flow<Boolean> = flowOf(true),
+    private val tuned: Flow<Boolean> = flowOf(false),
 ) : ViewModel() {
     private val lyricsShown = MutableStateFlow(false)
 
@@ -121,7 +124,7 @@ class PlayerViewModel(
             if (index < 0) return@combine null
             val samples = if (look.path == songs[index].path) look.samples else FLAT
             PlayerUiState(songs, index, state.playing, state.durationMs, state.shuffled, state.repeat, if (tinted) look.colors else PlayerColors.Default, samples, sleeping)
-        }.filterNotNull()
+        }.filterNotNull().combine(tuned.distinctUntilChanged()) { state, tuned -> state.copy(tuned = tuned) }
     }
 
     private fun QueueEntry.with(song: SongEntity?) =

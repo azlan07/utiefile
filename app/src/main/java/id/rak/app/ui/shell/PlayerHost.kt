@@ -40,6 +40,7 @@ import id.rak.app.ui.player.PlayerUiState
 import id.rak.app.ui.player.PlayerViewModel
 import id.rak.app.ui.player.QueueSheet
 import id.rak.app.ui.player.SleepSheet
+import id.rak.app.ui.sound.SoundSheet
 import id.rak.app.ui.player.SongActions
 import id.rak.app.ui.player.SongSheet
 import id.rak.app.ui.player.pullsUp
@@ -68,6 +69,7 @@ class PlayerHost internal constructor(
 
     private var queueOpen by mutableStateOf(false)
     private var sleepOpen by mutableStateOf(false)
+    private var soundOpen by mutableStateOf(false)
     private var menu by mutableStateOf<SongMenu?>(null)
 
     val currentPath: String? get() = now.value?.current?.path
@@ -114,7 +116,7 @@ class PlayerHost internal constructor(
     private val actions = PlayerActions(
         toggle = ::toggle, next = { container.playback.next() }, previous = { container.playback.previous() }, previousSong = { container.playback.previousSong() },
         seekTo = { container.playback.seekTo(it) }, seekToTime = { container.playback.seekToTime(it) }, toggleShuffle = { container.playback.toggleShuffle() }, cycleRepeat = { container.playback.cycleRepeat() },
-        like = viewModel::like, openFolder = { show(it.path) }, openQueue = { queueOpen = true }, toggleLyrics = viewModel::toggleLyrics, openSleep = { sleepOpen = true }, openMenu = { it.song?.let { song -> showMenu(song) } ?: show(it.path) },
+        like = viewModel::like, openFolder = { show(it.path) }, openQueue = { queueOpen = true }, toggleLyrics = viewModel::toggleLyrics, openSleep = { sleepOpen = true }, openSound = { soundOpen = true }, openMenu = { it.song?.let { song -> showMenu(song) } ?: show(it.path) },
     )
 
     @Composable
@@ -139,6 +141,10 @@ class PlayerHost internal constructor(
         val state = now.value
         val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
         if (state != null) PlayerOverlay(state, sheet, position, actions, lyrics)
+        if (soundOpen) {
+            val sound by container.sound.state.collectAsStateWithLifecycle()
+            sound?.let { SoundSheet(it, container.sound::change, onDismiss = { soundOpen = false }) }
+        }
         if (sleepOpen) {
             val sleep by container.sleepTimer.state.collectAsStateWithLifecycle()
             SleepSheet(
@@ -178,7 +184,7 @@ class PlayerHost internal constructor(
 internal fun rememberPlayerHost(container: AppContainer, access: Access, messages: FileActionsViewModel, addToPlaylist: (List<SongEntity>) -> Unit, openFile: (path: String) -> Unit): PlayerHost {
     val scope = rememberCoroutineScope()
     val playback = container.playback
-    val viewModel = viewModel { PlayerViewModel(playback, container.music, container.coverColors::of, container.waveforms::of, container.sleepTimer.state, ::lyricsBeside, container.settings.settings.map { it.coverColors }) }
+    val viewModel = viewModel { PlayerViewModel(playback, container.music, container.coverColors::of, container.waveforms::of, container.sleepTimer.state, ::lyricsBeside, container.settings.settings.map { it.coverColors }, container.sound.state.map { it?.equalizer == true || it?.even == true }) }
     val sheet = rememberPlayerSheet()
     val position = rememberPlayerPosition(playback::progress)
     val now = viewModel.state.collectAsStateWithLifecycle()

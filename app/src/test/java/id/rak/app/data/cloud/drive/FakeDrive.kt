@@ -19,7 +19,7 @@ class FakeGoogle : GoogleAccess {
     override suspend fun revoke(account: String): Boolean { revoked = account; return true }
 }
 
-/** The part of Drive REST v3 that Rak uses, as its discovery document describes it. */
+/** The part of Drive REST v3 that utiefile uses, as its discovery document describes it. */
 class FakeDrive : AutoCloseable {
     class Item(val id: String, var name: String, val parent: String, val type: String, var content: ByteArray = ByteArray(0), var trashed: Boolean = false, val target: Pair<String, String>? = null)
     private class Session(val item: Item, val size: Int, var got: ByteArray = ByteArray(0), val isNew: Boolean)

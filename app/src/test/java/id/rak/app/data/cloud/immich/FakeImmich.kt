@@ -22,7 +22,7 @@ class FakeTailscale(override var isInstalled: Boolean = true, private val onConn
     override fun connect() { asked++; onConnect() }
 }
 
-/** An Immich of version 2 or 4, with the differences that matter to Rak (their OpenAPI descriptions, 2.7.5 and 4.0.1). */
+/** An Immich of version 2 or 4, with the differences that matter to utiefile (their OpenAPI descriptions, 2.7.5 and 4.0.1). */
 class FakeImmich(private val major: Int = 4) : AutoCloseable {
     class Asset(val id: String, val name: String, val content: ByteArray, val month: String)
 

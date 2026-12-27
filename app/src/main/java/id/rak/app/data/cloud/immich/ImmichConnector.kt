@@ -56,7 +56,7 @@ sealed interface ImmichLink {
     /** No address or no key yet. */
     data object Unset : ImmichLink
     data object Idle : ImmichLink
-    /** [wakesTailscale] while Rak waits for the VPN to come up. */
+    /** [wakesTailscale] while utiefile waits for the VPN to come up. */
     data class Trying(val wakesTailscale: Boolean = false) : ImmichLink
     data class Connected(val viaTailscale: Boolean, val millis: Long, val version: ImmichVersion?) : ImmichLink
     data class Failed(val trouble: ImmichTrouble) : ImmichLink
@@ -109,7 +109,7 @@ class ImmichConnector(
     /** For screens that show the connection: finds it, checks the key, and does so again whenever the network or the settings change. */
     suspend fun stayConnected() = combine(networks.state, settings.immich) { network, settings -> network.change to settings.addresses }.distinctUntilChanged().collectLatest { connect() }
 
-    /** [again] when the owner asks for it: nothing that was found out before counts. [wake] is a tap on "Sambungkan": Tailscale is asked even if Rak may not do so by itself. */
+    /** [again] when the owner asks for it: nothing that was found out before counts. [wake] is a tap on "Sambungkan": Tailscale is asked even if utiefile may not do so by itself. */
     suspend fun connect(again: Boolean = false, wake: Boolean = false): ImmichLink {
         val look = looks.incrementAndGet()
         if (again || wake) lock.withLock { spot = null; miss = null; this.wake = wake }

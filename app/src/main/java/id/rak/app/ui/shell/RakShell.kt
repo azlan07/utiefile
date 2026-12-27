@@ -109,6 +109,7 @@ import id.rak.app.ui.search.SearchFilter
 import id.rak.app.ui.settings.ImmichFix
 import id.rak.app.ui.settings.Services
 import id.rak.app.ui.settings.SettingsScreen
+import id.rak.app.ui.sound.SoundScreen
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
 import kotlinx.coroutines.Dispatchers
@@ -167,7 +168,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
     val music = viewModel { MusicViewModel(container.music, container.playlists, container.settings) }
     val connected = remember { container.cloud.settings.let { settings -> combine(settings.driveAccount, settings.immich) { account, immich -> (account != null) to immich.isComplete } } }
     val linked by connected.collectAsStateWithLifecycle(false to false)
-    val services = Services(linked.first, linked.second, openDrive = dropUnlessResumed { nav.navigate(Routes.DRIVE_SETTINGS) }, openImmich = dropUnlessResumed { nav.navigate(Routes.immichSettings()) })
+    val services = Services(linked.first, linked.second, openDrive = dropUnlessResumed { nav.navigate(Routes.DRIVE_SETTINGS) }, openImmich = dropUnlessResumed { nav.navigate(Routes.immichSettings()) }, openSound = dropUnlessResumed { nav.navigate(Routes.SOUND) })
     /** To the phone's files, to choose what goes up. */
     val uploadTo = { to: Destination ->
         actions.pickFor(to)
@@ -269,6 +270,10 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                 }
                 composable(Routes.SETTINGS) {
                     SettingsScreen(container.settings, services, onBack = dropUnlessResumed { nav.popBackStack() })
+                }
+                composable(Routes.SOUND) {
+                    val sound by container.sound.state.collectAsStateWithLifecycle()
+                    SoundScreen(sound, container.sound::change, onBack = dropUnlessResumed { nav.popBackStack() })
                 }
                 composable(Routes.DRIVE_SETTINGS) { DriveSettings(nav, container) }
                 composable(Routes.DRIVE, listOf(navArgument(Routes.ID) { type = NavType.StringType; defaultValue = DRIVE_ROOT })) { drive ->

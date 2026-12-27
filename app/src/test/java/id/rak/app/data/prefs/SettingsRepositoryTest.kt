@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import id.rak.app.playback.sound.SoundSettings
 import id.rak.app.ui.theme.ThemeMode
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,13 @@ class SettingsRepositoryTest {
         }
         assertEquals(Settings(showHidden = true, useTrash = false, skipShort = false, coverColors = false, pauseOnUnplug = false), withRepository { it.settings.first() })
         assertEquals("on by default", Settings(), Settings(showHidden = false, useTrash = true, skipShort = true, coverColors = true, pauseOnUnplug = true))
+    }
+
+    @Test // AC-21-4
+    fun `the sound survives closing the app`() = runBlocking {
+        val sound = SoundSettings(equalizer = true, gains = listOf(1, -12, 0, 3, 12), even = true)
+        withRepository { it.setSound(sound) }
+        assertEquals(sound, withRepository { it.settings.first() }.sound)
     }
 
     @Test

@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Whoever used an earlier Rak keeps playlists, Trash and queue. */
+/** Whoever used an earlier utiefile keeps playlists, Trash and queue. */
 @RunWith(RobolectricTestRunner::class)
 class MigrationTest {
     private val context: Context = ApplicationProvider.getApplicationContext()

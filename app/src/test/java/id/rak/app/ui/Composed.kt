@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
 
-/** Which composables of Rak ran while [block] did, with how often. */
+/** Which composables of utiefile ran while [block] did, with how often. */
 @OptIn(InternalComposeTracingApi::class)
 internal fun composedDuring(block: () -> Unit): Map<String, Int> {
     val counts = sortedMapOf<String, Int>()

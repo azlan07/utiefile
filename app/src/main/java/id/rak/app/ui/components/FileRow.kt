@@ -133,7 +133,7 @@ private fun FileFace(entry: FileEntry, modifier: Modifier, shape: RoundedCornerS
     Box(modifier.clip(shape).background(spine.fill), contentAlignment = Alignment.Center) {
         // Longer than five letters does not fit a book spine and says little.
         FixedScale { Text(entry.extension.take(5).uppercase(), Modifier.clearAndSetSemantics { }, color = spine.on, style = RakType.fileTile, maxLines = 1, softWrap = false) }
-        if ((entry.kind == FileKind.Photo || entry.kind == FileKind.Video) && !entry.isInDrive) { // those have no picture that Rak may fetch, only the whole file
+        if ((entry.kind == FileKind.Photo || entry.kind == FileKind.Video) && !entry.isInDrive) { // those have no picture that utiefile may fetch, only the whole file
             val context = LocalContext.current
             val request = remember(entry.path, entry.modifiedAt) {
                 ImageRequest.Builder(context).data(File(entry.path)).memoryCacheKey("${entry.path}@${entry.modifiedAt}").diskCacheKey("${entry.path}@${entry.modifiedAt}").build()

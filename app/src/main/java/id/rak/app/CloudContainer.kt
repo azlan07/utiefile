@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-/** What tests replace: everything that is not Rak. */
+/** What tests replace: everything that is not utiefile. */
 open class Outside(private val context: Context) {
     open val google: GoogleAccess by lazy { PlayGoogleAccess(context) }
     open val driveAt: HttpUrl = "https://$DRIVE_HOST/".toHttpUrl()
@@ -105,7 +105,7 @@ class CloudContainer(private val context: Context, val outside: Outside, databas
         withContext(Dispatchers.IO) { images.diskCache?.clear() }
     }
 
-    /** From Android 17 on, home networks need a permission that Rak does not ask for (docs/DECISIONS.md). */
+    /** From Android 17 on, home networks need a permission that utiefile does not ask for (docs/DECISIONS.md). */
     private fun mayReachHome() = Build.VERSION.SDK_INT < ANDROID_17 || ContextCompat.checkSelfPermission(context, "android.permission.ACCESS_LOCAL_NETWORK") == PackageManager.PERMISSION_GRANTED
 
     private companion object {

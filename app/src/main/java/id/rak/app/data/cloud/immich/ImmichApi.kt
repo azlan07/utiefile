@@ -38,7 +38,7 @@ data class ImmichAlbum(val id: String, val albumName: String, val assetCount: In
 /** What a download needs to know. */
 class Original(val name: String, val size: Long, val modifiedAt: Long)
 
-/** The calls of Immich that Rak needs, compared for the servers 2.7.5 and 4.0.1. */
+/** The calls of Immich that utiefile needs, compared for the servers 2.7.5 and 4.0.1. */
 class ImmichApi(private val http: CloudHttp) {
     @Serializable private class Columns(val id: List<String>, val isImage: List<Boolean>, val fileCreatedAt: List<String>, val duration: List<JsonPrimitive?> = emptyList())
     @Serializable private class Asset(val originalFileName: String, val fileCreatedAt: String, val exifInfo: Exif? = null)

@@ -1,4 +1,4 @@
-# Tech spec: Rak
+# Tech spec: utiefile
 
 Prinsip: satu modul `:app`, tanpa framework DI, sesedikit mungkin dependensi.
 
@@ -99,18 +99,18 @@ Pindah dalam satu volume memakai `Files.move(ATOMIC_MOVE)`. Jika gagal karena be
 2. Hasil dinormalkan 0,1 sampai 1 dan disimpan di tabel `waveform`. Hanya satu ekstraksi sekaligus, dibatalkan saat lagu berganti.
 
 **Seluruh HP sekaligus**
-1. `FileCatalog` membaca `MediaStore.Files`, lalu menelusuri folder dan mengoreksi hasilnya. Perubahan oleh Rak sendiri langsung masuk lewat `filesChanged`.
+1. `FileCatalog` membaca `MediaStore.Files`, lalu menelusuri folder dan mengoreksi hasilnya. Perubahan oleh utiefile sendiri langsung masuk lewat `filesChanged`.
 2. `UsageRepository` (rak), `Cleaner` (Bersihkan), daftar per jenis, dan pencarian semuanya membaca katalog itu.
 3. Duplikat: kelompokkan per ukuran, bandingkan 64 KB pertama, lalu seluruh isi. Berjalan hanya saat layar Bersihkan terbuka.
 
 **Unggah dan unduh**
-1. `TransferQueue.submit(...)` mencatat tiap file atau folder di tabel `transfer` lebih dulu, baru mendaftarkan operasinya. Permintaan yang dibuat tanpa internet pun tidak hilang saat Android menutup Rak.
+1. `TransferQueue.submit(...)` mencatat tiap file atau folder di tabel `transfer` lebih dulu, baru mendaftarkan operasinya. Permintaan yang dibuat tanpa internet pun tidak hilang saat Android menutup utiefile.
 2. Saat gilirannya tiba, folder dibuka jadi daftar isinya (`Remote.open`), lalu file dikirim satu per satu. Sambungan putus ditunggu; hanya penolakan yang jelas dihitung gagal.
 3. Unggahan Drive memakai alamat *resumable* yang disimpan di `uploadUrl`, jadi lanjut dari byte terakhir. Unduhan ditulis lewat `FileOperator.receive`, dengan aturan bentrok dan file setengah jadi yang sama seperti salin.
-4. Selama ada yang menunggu, `TransferJob` membangunkan Rak begitu jaringan kembali.
+4. Selama ada yang menunggu, `TransferJob` membangunkan utiefile begitu jaringan kembali.
 5. "Hanya lewat Wi-Fi", tidak ada internet, dan "masuk lagi" adalah `Hold`: operasi diam dan menyebut alasannya.
 
-**File Drive dibuka di aplikasi lain** lewat salinan di `cacheDir/view` (`ViewCache`, maksimal 500 MB, yang terlama dibuang). Audio diputar langsung lewat `OkHttpDataSource`; lagu Drive tidak ikut dipulihkan ke antrean setelah Rak ditutup.
+**File Drive dibuka di aplikasi lain** lewat salinan di `cacheDir/view` (`ViewCache`, maksimal 500 MB, yang terlama dibuang). Audio diputar langsung lewat `OkHttpDataSource`; lagu Drive tidak ikut dipulihkan ke antrean setelah utiefile ditutup.
 
 **Tidur**
 `SleepTimer` hidup di proses, `PlaybackService` memberinya pemutar. Untuk menit: volume turun 5 detik setelah waktunya habis, lalu jeda. Untuk "akhir lagu ini": volume turun di 5 detik terakhir dan `pauseAtEndOfMediaItems` menghentikan tepat di akhir lagu.
@@ -125,7 +125,7 @@ Fase 5 menambah `INTERNET`, `ACCESS_NETWORK_STATE`, dan `<queries><package andro
 ## 6a. Drive, Immich, dan Tailscale
 **Drive** (REST v3, dicek terhadap discovery document revisi 20261215 dan sumber google-api-client 2.9.4)
 1. `Identity.getAuthorizationClient(activity).authorize()` dengan cakupan `https://www.googleapis.com/auth/drive`. Hasilnya token akses satu jam; panggilan yang sama memberi token baru tanpa interaksi.
-2. Cakupan `drive.file` tidak cukup: hanya memperlihatkan file yang dibuat atau dipilih lewat Rak.
+2. Cakupan `drive.file` tidak cukup: hanya memperlihatkan file yang dibuat atau dipilih lewat utiefile.
 3. Cakupan penuh berstatus *restricted*. Dipakai lewat proyek Google Cloud milik pemilik dengan tipe pengguna **Personal**, yang menurut Google tidak butuh verifikasi dan tidak kedaluwarsa tiap 7 hari. Langkahnya di `docs/SETUP-DRIVE.md`.
 
 **Immich** (spesifikasi OpenAPI v2.7.5 dan v4.0.1 sudah dibandingkan)
@@ -140,15 +140,15 @@ Fase 5 menambah `INTERNET`, `ACCESS_NETWORK_STATE`, dan `<queries><package andro
 | Unggah | `POST /assets/bulk-upload-check` dengan SHA-1, lalu `POST /assets` (multipart), header `x-immich-checksum` | `asset.upload` |
 | Masuk album | `PUT /albums/{id}/assets` | `albumAsset.create` |
 
-Perbedaan versi: 2.x mewajibkan `deviceAssetId` dan `deviceId` saat unggah, 4.x sudah menghapusnya. Rak membaca `/server/version` dan hanya mengirimnya ke server 2.x.
+Perbedaan versi: 2.x mewajibkan `deviceAssetId` dan `deviceId` saat unggah, 4.x sudah menghapusnya. utiefile membaca `/server/version` dan hanya mengirimnya ke server 2.x.
 
-**Tailscale.** Android hanya mengizinkan satu VPN aktif, jadi Rak memakai aplikasi Tailscale yang terpasang, bukan menanam mesinnya.
+**Tailscale.** Android hanya mengizinkan satu VPN aktif, jadi utiefile memakai aplikasi Tailscale yang terpasang, bukan menanam mesinnya.
 ```kotlin
 // receiver com.tailscale.ipn.IPNReceiver diekspor oleh aplikasi Tailscale (dicek di kode sumbernya, 2026-12-24)
 context.sendBroadcast(Intent("com.tailscale.ipn.CONNECT_VPN")
     .setClassName("com.tailscale.ipn", "com.tailscale.ipn.IPNReceiver"))
 ```
-Status "VPN aktif" dibaca dari `NetworkCapabilities.TRANSPORT_VPN`. Rak tidak bisa membedakan Tailscale dari VPN lain, jadi hasil ping tetap penentunya. Penyiapan pertama (masuk akun, izin VPN) dilakukan pengguna di aplikasi Tailscale.
+Status "VPN aktif" dibaca dari `NetworkCapabilities.TRANSPORT_VPN`. utiefile tidak bisa membedakan Tailscale dari VPN lain, jadi hasil ping tetap penentunya. Penyiapan pertama (masuk akun, izin VPN) dilakukan pengguna di aplikasi Tailscale.
 
 **Android 17.** Aplikasi dengan `targetSdk` 37 butuh izin `ACCESS_LOCAL_NETWORK` untuk menghubungi perangkat di Wi-Fi yang sama. Izin itu belum diminta (A-9), jadi di Android 17 alamat rumah tidak dicoba dan halaman setelan menjelaskannya. Alamat Tailscale tidak terpengaruh.
 

@@ -26,7 +26,7 @@ class UsageRepository(catalog: Flow<Catalog?>, trash: Flow<List<TrashEntity>>, p
         readableOf(files.entries, root, deleted.filter { it.volumeRoot == root }.sumOf { it.sizeBytes })
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
-    /** Bytes per kind as Rak can read them, see [usageOf]. First what was counted last time, null if that never happened. */
+    /** Bytes per kind as utiefile can read them, see [usageOf]. First what was counted last time, null if that never happened. */
     val readable: Flow<Map<FileKind, Long>?> = flow {
         emit(remembered())
         counted.collect { emit(it); remember(it) }

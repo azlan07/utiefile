@@ -123,7 +123,7 @@ class MusicRepositoryTest {
     }
 
     @Test // DATABASE, invariant 1
-    fun `moving and renaming through Rak keeps the same row, also inside a folder`() = runBlocking {
+    fun `moving and renaming through utiefile keeps the same row, also inside a folder`() = runBlocking {
         index(file("/m/100% a/x.mp3"), file("/m/100% ab/y.mp3", size = 2), file("/n/x.mp3", size = 3))
         music.setLiked("/m/100% a/x.mp3", true)
         val id = music.find("/m/100% a/x.mp3")!!.id

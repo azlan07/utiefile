@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Rak's own notes about songs, kept in step with Android's media index (DATABASE, invariants 1 to 3). */
+/** utiefile's own notes about songs, kept in step with Android's media index (DATABASE, invariants 1 to 3). */
 class MusicRepository(
     private val dao: SongDao,
     private val source: AudioSource,
@@ -73,7 +73,7 @@ class MusicRepository(
         }
     }
 
-    /** Files that Rak itself moved, renamed or deleted: likes and playlists go along at once. */
+    /** Files that utiefile itself moved, renamed or deleted: likes and playlists go along at once. */
     suspend fun onPathsChanged(changes: List<PathChange>) = withContext(io) {
         lock.withLock {
             for ((from, to) in changes) {

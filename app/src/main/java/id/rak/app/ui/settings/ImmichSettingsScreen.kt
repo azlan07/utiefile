@@ -79,7 +79,7 @@ val ImmichTrouble.fix: ImmichFix? get() = when (this) {
     else -> null
 }
 
-/** What Rak does with the key, in the names that Immich shows where keys are made. */
+/** What utiefile does with the key, in the names that Immich shows where keys are made. */
 private val PERMISSIONS = listOf("user.read", "asset.read", "asset.view", "asset.download", "asset.upload", "album.read", "albumAsset.create")
 
 @Composable

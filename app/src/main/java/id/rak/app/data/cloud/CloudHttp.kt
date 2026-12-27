@@ -47,7 +47,7 @@ class HttpFailure(val code: Int, val body: String) : IOException("HTTP $code") {
     val isPassing get() = code == 408 || code == 429 || code >= 500 || code == 403 && reason?.endsWith("ateLimitExceeded") == true
 }
 
-/** The server has said something that Rak does not understand. */
+/** The server has said something that utiefile does not understand. */
 class BadAnswer(cause: Exception) : IOException("Not understood", cause)
 
 val cloudJson = Json { ignoreUnknownKeys = true }

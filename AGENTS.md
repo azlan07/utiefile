@@ -1,9 +1,9 @@
-# AGENTS.md: Rak
+# AGENTS.md: utiefile
 
 > Instruksi untuk agen AI. Baca sampai habis sebelum menyentuh kode.
 
 ## 1. Proyek ini
-Rak adalah file manager dan pemutar musik lokal untuk Android dalam satu aplikasi. Kotlin dan Jetpack Compose. Internet hanya untuk Google Drive dan server Immich milik pengguna (fase 5). UI berbahasa Indonesia; kode, komentar, dan commit berbahasa Inggris. Perilaku terpenting: **file pengguna tidak pernah hilang karena aplikasi ini.**
+utiefile adalah file manager dan pemutar musik lokal untuk Android dalam satu aplikasi. Kotlin dan Jetpack Compose. Internet hanya untuk Google Drive dan server Immich milik pengguna (fase 5). UI berbahasa Indonesia; kode, komentar, dan commit berbahasa Inggris. Perilaku terpenting: **file pengguna tidak pernah hilang karena aplikasi ini.**
 
 ## 2. Read order
 | Langkah | File | Untuk |
