@@ -90,7 +90,6 @@ fun TrashScreen(
         }
         val toggle = latest<String> { picked = if (it in picked) picked - it else picked + it }
         Box(Modifier.weight(1f)) {
-            if (entries != null && entries.isEmpty()) EmptyState(stringResource(R.string.trash_empty_title), stringResource(R.string.trash_empty_body))
             LazyColumn(Modifier.fillMaxSize()) {
                 items(all, key = { it.id }) { entry ->
                     val left = daysLeft(entry.deletedAt, now)
@@ -99,6 +98,8 @@ fun TrashScreen(
                     FileRow(files.getValue(entry.id), meta, entry.id in picked, selecting = true, { toggle(entry.id) }, { toggle(entry.id) }, stringResource(R.string.action_select), Modifier.animateItem())
                 }
             }
+            // Above the list, or a screen reader takes the empty list for it.
+            if (entries != null && entries.isEmpty()) EmptyState(stringResource(R.string.trash_empty_title), stringResource(R.string.trash_empty_body))
         }
         AnimatedVisibility(selection.isNotEmpty(), enter = expandVertically(RakMotion.player()), exit = shrinkVertically(RakMotion.player())) {
             DockSurface {

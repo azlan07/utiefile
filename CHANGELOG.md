@@ -1,5 +1,20 @@
 # Perubahan
 
+## 0.0.1 beta (27 Desember 2026)
+Nama baru: **utiefile**, dibuat oleh **utiedev**. Versi ini dipasang di atas Rak 1.0.0, dan datanya ikut.
+
+### Baru
+- **Kirim lewat Wi-Fi:** pilih file, tampilkan kode QR, dan penerima mengunduh lewat browser tanpa memasang aplikasi.
+- **Equalizer** lima nada dengan enam pilihan siap pakai, dan **volume rata** untuk lagu yang punya tag ReplayGain.
+- **Folder terkunci:** file pribadi dienkripsi dengan kata sandi, bisa juga dibuka dengan sidik jari atau PIN HP. Ada cadangan satu file yang bisa dipulihkan di HP lain.
+- Alamat rumah Immich kini bisa dipakai di Android 17.
+
+### Dibetulkan
+- Pembaca layar kini membaca pesan "kosong" di Sampah dan ZIP.
+
+### Izin baru
+- Perangkat di jaringan lokal (hanya ditanyakan di Android 17) dan kunci layar HP.
+
 ## 1.0.0 (25 Desember 2026)
 Versi pertama yang lengkap.
 

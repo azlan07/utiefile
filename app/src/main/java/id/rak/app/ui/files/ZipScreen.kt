@@ -68,13 +68,14 @@ fun ZipScreen(name: String, listing: ZipListing?, actions: ZipActions) {
                 )
                 val entries = remember(listing, folder) { listing.children(folder) }
                 Box(Modifier.weight(1f)) {
-                    if (entries.isEmpty()) EmptyState(stringResource(R.string.zip_empty_title), stringResource(R.string.zip_empty_body))
                     LazyColumn(Modifier.fillMaxSize()) {
                         items(entries, key = { it.path }) { entry ->
                             val meta = if (entry.isDirectory) stringResource(R.string.count_items, Formatters.count(listing.children(entry.path).size)) else "${Formatters.size(entry.size)}, ${Formatters.date(entry.modifiedAt)}"
                             FileRow(entry, meta, selected = false, selecting = false, onOpen = { if (entry.isDirectory) folder = entry.path else actions.openFile(entry) }, onSelect = null)
                         }
                     }
+                    // Above the list, or a screen reader takes the empty list for it.
+                    if (entries.isEmpty()) EmptyState(stringResource(R.string.zip_empty_title), stringResource(R.string.zip_empty_body))
                 }
                 if (listing.files > 0) RakButton(stringResource(R.string.zip_extract_all), actions.extract, Modifier.fillMaxWidth().padding(horizontal = RakSpace.edge, vertical = 12.dp))
             }

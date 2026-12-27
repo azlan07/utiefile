@@ -128,6 +128,7 @@ Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke kea
 | `StatusCard` | `ui/settings/StatusCard.kt` | Keadaan sambungan. Baik: latar `selected`. Perlu tindakan: latar `ink` dengan satu tombol |
 | `DriveBanner` | `ui/files/DriveNotes.kt` | "Terakhir diperbarui ..." atau "Masuk lagi" di atas daftar Drive |
 | `ShotViewer` | `ui/immich/ShotViewer.kt` | Foto Immich satu layar penuh, selalu hitam: geser, cubit, ketuk dua kali. Menutupi dok |
+| `SoundPanel` | `ui/sound/SoundPanel.kt` | Lima batang nada seperti punggung rak, digeser naik turun. Dipakai di Pengaturan dan pemutar |
 | `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
 
 Ikon: Material Symbols Rounded, 24 dp, disimpan sebagai vector drawable (hanya yang dipakai).
@@ -158,6 +159,9 @@ Tinggi tetap per jenis supaya ritmenya seperti rak asli dan **bukan data**: 180,
 | Setelan Drive | (tidak ada di mockup) | `settings/drive` |
 | Immich | Immich | `immich`, `immich/album?id=&name=` |
 | Setelan Immich | Sambungan Immich | `settings/immich?fix=` |
+| Suara | (tidak ada di mockup) | `settings/sound` |
+| Kirim lewat Wi-Fi | (tidak ada di mockup) | `share` |
+| Terkunci | (memakai baris Jelajah) | `vault?path=` |
 
 Setiap layar punya keadaan: memuat (kerangka, muncul setelah 200 ms), kosong, galat, dan tanpa izin.
 
@@ -175,7 +179,7 @@ Nada: sapaan "kamu", kalimat pendek, kata kerja jelas, tanpa permintaan maaf.
 | `files_empty_title` / `body` | Folder ini masih kosong / Pindahkan file ke sini, atau buat folder baru dengan tombol tambah. |
 | `search_empty_title` / `body` | Tidak ada yang cocok / Coba kata yang lebih pendek, atau ganti saringan ke Semua. |
 | `music_empty_title` / `body` | Belum ada lagu / Salin file musik ke HP ini, lalu buka lagi tab Musik. |
-| `permission_body_1` | Rak perlu izin mengelola file supaya bisa menampilkan, memindahkan, dan memutar isi HP ini. |
+| `permission_body_1` | utiefile perlu izin mengelola file supaya bisa menampilkan, memindahkan, dan memutar isi HP ini. |
 | `permission_body_2` | File kamu tetap di HP ini, kecuali kamu sendiri yang menghubungkan Google Drive atau Immich. |
 | `trash_undo` | %d file dipindah ke Sampah · Urungkan |
 | `error_no_space` | Ruang kurang %s. Kosongkan dulu, lalu coba lagi. |

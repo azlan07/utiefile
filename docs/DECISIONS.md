@@ -1,4 +1,4 @@
-# Decisions: Rak
+# Decisions: utiefile
 
 Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0), `Assumed`, `Superseded`.
 
@@ -53,6 +53,13 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-039 | Kunci rilis: RSA 4096, berlaku 50 tahun, dibaca dari `keystore.properties` di luar git. Tanpa file itu APK rilis tidak bertanda tangan | Accepted | Siapa pun bisa membangun, hanya pemilik yang bisa merilis |
 | ADR-040 | Profil awal direkam di emulator dari APK tanpa R8 (`-Pprofile`, `scripts/baseline-profile.sh`), bukan modul Macrobenchmark | Accepted | Tidak menambah modul dan dependensi. Direkam ulang saat alur buka berubah besar |
 | ADR-041 | `CloudHttp.call` membaca jawaban server di thread I/O lalu menutupnya; pemanggil memberi fungsi pembaca | Accepted | Pada server yang lambat, isi jawaban sempat dibaca di thread layar dan Android menutup Rak. Kini tidak ada pemanggil yang bisa salah |
+| ADR-042 | Nama yang terlihat menjadi utiefile, dibuat oleh utiedev, versi 0.0.1 beta. `applicationId` (`id.rak.app`), nama paket, dan `.RakTrash` tetap; `versionCode` naik ke 2 | Accepted | Permintaan pemilik 2026-12-27. Dengan begitu APK baru menimpa 1.0.0 tanpa kehilangan data, dan pendaftaran Google Cloud tetap berlaku |
+| ADR-043 | Equalizer dihitung sendiri (`SoundProcessor`), bukan `android.media.audiofx.Equalizer` | Accepted | Pita dan hasilnya sama di semua HP, bisa diuji per sampel, dan volume bisa diturunkan dulu supaya tidak pecah |
+| ADR-044 | Kirim lewat Wi-Fi memakai server HTTP kecil buatan sendiri di atas `ServerSocket`, tanpa enkripsi | Accepted | Penerima cukup punya browser. HTTPS dengan sertifikat buatan sendiri hanya menampilkan peringatan yang menakutkan. Batasnya di SECURITY §6 |
+| ADR-045 | Kode QR dibuat sendiri (`QrCode`, mode byte, versi 1 sampai 10) | Accepted | Tanpa dependensi baru. 213 panjang teks dibaca kembali oleh zxing-cpp 3.2.2, dan hasilnya dikunci di `QrCodeTest` |
+| ADR-046 | Folder terkunci selalu punya kata sandi. Kunci layar HP hanya jalan pintas yang boleh dimatikan | Accepted | Kunci di Android Keystore hilang saat aplikasi dihapus atau kunci layar diganti; dengan kata sandi isinya tetap bisa dibuka |
+| ADR-047 | File terkunci tinggal di `.utiefile-terkunci` di memori internal, bukan di penyimpanan pribadi aplikasi | Accepted | Menghapus aplikasi tidak menghapus isinya. Pemasangan ulang cukup memasukkan kata sandi |
+| ADR-048 | Mengunci menghapus file asli langsung, tanpa lewat Sampah, setelah salinan terkuncinya dibaca ulang dan cocok. Lembar konfirmasi menyebutkannya | Accepted | Salinan di Sampah masih bisa dibaca siapa pun selama 30 hari |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |
@@ -60,11 +67,11 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | A-1 | Cara memasang APK | Dipasang langsung dari file, langkahnya di `README.md`. Verifikasi pengembang berlaku di Indonesia sejak 30 September 2026, tetapi menurut FAQ Google (dicek 2026-12-25) baru untuk toko aplikasi yang ikut serta, belum untuk pemasangan langsung. Kalau nanti berlaku: "advanced flow" (mode pengembang, mulai ulang, tunggu sekali 24 jam), ADB (tanpa tunggu), atau akun distribusi terbatas gratis sampai 50 perangkat. Pembaruan APK ikut aturan yang sama | Masuk Play Store butuh akun developer berbayar dan peninjauan izin semua file |
 | A-6 | Cadangan foto otomatis ke Immich | Tidak ada; unggah manual saja | Butuh layanan latar terjadwal dan pencatatan status per foto |
 | A-7 | Menghapus foto di server Immich dari Rak | Tidak ada di v1 | Butuh izin `asset.delete` di kunci API |
-| A-2 | Nama aplikasi | "Rak" (`id.rak.app`) | `applicationId` sulit diganti setelah dipasang |
+| A-2 | Nama aplikasi | Terjawab 2026-12-27: utiefile. `applicationId` tetap `id.rak.app` (ADR-042) | Mengganti `applicationId` berarti aplikasi baru: data lama tidak ikut dan Google Cloud didaftarkan ulang |
 | A-3 | Versi Android minimal | Android 8.0 | Versi lebih lama tidak mendukung font variabel |
 | A-4 | Bahasa | Indonesia saja di v1 | Teks sudah di `strings.xml`, bahasa lain tinggal ditambah |
 | A-8 | Menulis ke kartu SD di Android 8 sampai 10 | Tidak didukung, hanya baca; Rak menjelaskannya. Android 11+ bisa penuh | Butuh jalur Storage Access Framework terpisah |
-| A-9 | Izin `ACCESS_LOCAL_NETWORK` supaya alamat rumah Immich jalan di Android 17 | Belum diminta; di Android 17 hanya alamat Tailscale yang dipakai | Satu izin baru di manifest dan satu dialog izin saat alamat rumah disimpan |
+| A-9 | Izin `ACCESS_LOCAL_NETWORK` supaya alamat rumah Immich jalan di Android 17 | Terjawab 2026-12-27: diminta, karena "Kirim lewat Wi-Fi" juga membutuhkannya. Dialognya muncul saat fiturnya dipakai | Tanpa izin itu keduanya tidak jalan di Android 17 |
 | A-5 | FTP, SMB, root | Tidak ada di v1 | Menambah satu fase |
 
 ## Conflicts log

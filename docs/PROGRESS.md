@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** kode semua fase selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-25
+**Fase sekarang:** 7, kode selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-27
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -74,7 +74,27 @@ Yang ditemukan dan dibetulkan di fase ini:
 
 Target PRD §2 untuk waktu buka dan gulir belum diuji di perangkat.
 
+## Fase 7: Suara, kirim lewat Wi-Fi, folder terkunci
+- [x] P7-T01 Nama utiefile, credit utiedev, versi 0.0.1 beta (2026-12-27)
+- [x] P7-T02 Equalizer dan volume rata (2026-12-27)
+- [x] P7-T03 Kirim lewat Wi-Fi (2026-12-27)
+- [x] P7-T04 Folder terkunci (2026-12-27)
+- [ ] P7-T05 Rilis beta. APK selesai dan bertanda tangan (2026-12-27), daftar cek "Fase 7" di `docs/TESTING.md` §3 belum diuji di perangkat
+
+Bukti fase 7: 749 uji lolos, `verifyRoborazziDebug` lolos, lint tanpa error, APK rilis 3,7 MB dicek `scripts/check-apk.sh`. APK rilis dicoba di emulator Android 11 (2026-12-27):
+- Dipasang di atas 1.0.0: data dan sambungan Immich tetap ada.
+- Kirim: diunduh dari luar emulator dengan `curl`, isinya sama persis (md5), kode salah dijawab 404, unduhan sebagian dilayani, dan port tertutup begitu layar ditinggalkan.
+- Suara: preset diganti-ganti selagi lagu berjalan, posisi lagu maju sesuai waktu nyata.
+- Folder terkunci: kata sandi salah ditolak, file dikembalikan sama persis (md5), tetap terbuka dengan kata sandinya setelah utiefile dihapus dan dipasang ulang, dan cadangan pulih setelah foldernya dibuang.
+
+Belum diuji di perangkat: sidik jari dan PIN (emulator itu tanpa layar kunci), pindai QR dengan kamera, kirim antar HP sungguhan, Android 17, bunyi equalizer di telinga, dan lama membuka dengan kata sandi (di emulator tanpa akselerasi lebih dari 20 detik).
+
+Yang ditemukan dan dibetulkan di fase ini:
+- Mengunci folder memakai fungsi yang baru ada di Android 14 dan akan menutup utiefile di versi lama. Ditemukan lint.
+- Cadangan ditolak dengan alasan "ruang kurang" kalau folder Download belum ada.
+- Pembaca layar tidak membaca pesan "kosong" di Sampah, ZIP, dan folder terkunci.
+
 ## Pertanyaan untuk pemilik
 Lihat asumsi di `docs/DECISIONS.md`.
 1. P5-T02: buat proyek Google Cloud mengikuti `docs/SETUP-DRIVE.md`, lalu coba masuk di HP.
-2. A-9: boleh menambah izin `ACCESS_LOCAL_NETWORK`? Tanpa itu alamat rumah Immich tidak jalan di Android 17. Alamat Tailscale tetap jalan.
+2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7.

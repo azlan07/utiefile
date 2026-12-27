@@ -1,15 +1,19 @@
 # utiefile
 
-File manager dan pemutar musik untuk Android dalam satu aplikasi. Ditulis dengan Kotlin dan Jetpack Compose, APK rilisnya sekitar 3,6 MB, dan berjalan di Android 8 ke atas.
+File manager dan pemutar musik untuk Android dalam satu aplikasi. Ditulis dengan Kotlin dan Jetpack Compose, APK rilisnya sekitar 3,7 MB, dan berjalan di Android 8 ke atas.
 
 | Bagian | Isinya |
 |---|---|
 | File | Jelajah, cari, pilih banyak, salin dan pindah dengan bentrok yang ditanyakan, ZIP, Sampah 30 hari, file besar dan duplikat |
-| Musik | Pustaka, album, artis, playlist, antrean, lirik `.lrc`, pengatur waktu tidur, kontrol di notifikasi dan layar kunci |
+| Musik | Pustaka, album, artis, playlist, antrean, lirik `.lrc`, pengatur waktu tidur, equalizer dan volume rata, kontrol di notifikasi dan layar kunci |
 | Keduanya | "Putar folder ini", dan "Buka lokasi file" dari lagu yang sedang diputar |
+| Pribadi | Folder terkunci dengan kata sandi, sidik jari, atau PIN HP, lengkap dengan cadangan |
+| Berbagi | Kirim ke HP atau komputer mana pun di Wi-Fi yang sama lewat kode QR |
 | Layanan | Google Drive milikmu, dan server Immich milikmu lewat alamat rumah atau Tailscale |
 
-utiefile tidak punya server, akun, iklan, atau pelacak. Internet hanya dipakai untuk Drive dan Immich yang kamu hubungkan sendiri.
+utiefile tidak punya server, akun, iklan, atau pelacak. Internet hanya dipakai untuk Drive dan Immich yang kamu hubungkan sendiri. "Kirim lewat Wi-Fi" berjalan langsung antar perangkat.
+
+> **Kata sandi folder terkunci tidak bisa dipulihkan.** Simpan di tempat aman, dan buat cadangannya sesekali dari menu di folder itu.
 
 ## Pasang
 1. Pindahkan `utiefile-0.0.1-beta.apk` ke HP, lalu ketuk filenya.

@@ -231,7 +231,6 @@ private fun Contents(vault: VaultState.Open, state: VaultUiState, canUsePhone: B
         }
         if (vault.damaged > 0) Text(stringResource(R.string.vault_damaged, Formatters.count(vault.damaged)), Modifier.padding(horizontal = RakSpace.edge, vertical = 8.dp), style = RakType.rowTitle)
         Box(Modifier.weight(1f)) {
-            if (vault.files.isEmpty() && vault.damaged == 0) EmptyState(stringResource(R.string.vault_empty_title), stringResource(R.string.vault_empty_body))
             LazyColumn(Modifier.fillMaxSize()) {
                 items(vault.files, key = { it.id }) { file ->
                     FileRow(
@@ -240,6 +239,8 @@ private fun Contents(vault: VaultState.Open, state: VaultUiState, canUsePhone: B
                     )
                 }
             }
+            // Above the list, or a screen reader takes the empty list for it.
+            if (vault.files.isEmpty() && vault.damaged == 0) EmptyState(stringResource(R.string.vault_empty_title), stringResource(R.string.vault_empty_body))
         }
         AnimatedVisibility(selection.isNotEmpty(), enter = expandVertically(RakMotion.player()), exit = shrinkVertically(RakMotion.player())) {
             DockSurface {

@@ -64,11 +64,14 @@ app/src/main/
     data/cloud/ CloudHttp.kt  UrlPolicy.kt  NetworkMonitor.kt  Transfers.kt  TransferQueue.kt  TransferJob.kt  CloudFiles.kt
     data/cloud/drive/   DriveAuth.kt  DriveApi.kt  DriveRepository.kt
     data/cloud/immich/  ImmichApi.kt  ImmichConnector.kt  ImmichTransfers.kt  TailscaleBridge.kt
+    data/share/ QrCode.kt  ShareServer.kt  SharePage.kt  LocalAddresses.kt
+    data/vault/ VaultFormat.kt  VaultKeys.kt  Vault.kt  DeviceLock.kt
     playback/   PlaybackService.kt  PlaybackController.kt  QueueStore.kt  QueueFiles.kt  QueueItems.kt  ExternalAudio.kt  SleepTimer.kt
+    playback/sound/ SoundSettings.kt  Filters.kt  SoundProcessor.kt  ReplayGain.kt  SoundControl.kt
     ui/theme/   Color.kt  Type.kt  Shape.kt  Motion.kt  RakTheme.kt
     ui/components/ (daftar di DESIGN §3)
     ui/shell/   RakShell.kt  FileScreens.kt  CloudScreens.kt  PlayerHost.kt  Routes.kt
-    ui/{permission,home,files,search,clean,music,player,settings,immich}/
+    ui/{permission,home,files,search,clean,music,player,settings,immich,sound,share,vault}/
 app/src/test/java/id/rak/app/   uji unit, Robolectric, Roborazzi
 app/src/test/screenshots/       gambar acuan
 ```
@@ -115,12 +118,24 @@ Pindah dalam satu volume memakai `Files.move(ATOMIC_MOVE)`. Jika gagal karena be
 **Tidur**
 `SleepTimer` hidup di proses, `PlaybackService` memberinya pemutar. Untuk menit: volume turun 5 detik setelah waktunya habis, lalu jeda. Untuk "akhir lagu ini": volume turun di 5 detik terakhir dan `pauseAtEndOfMediaItems` menghentikan tepat di akhir lagu.
 
+**Suara**
+`SoundProcessor` duduk di `DefaultAudioSink` dan menghitung lima filter per sampel. `SoundControl` memberinya setelan yang tersimpan. Penguatan ReplayGain dibaca dari `Format.metadata` dan berganti tepat di batas lagu.
+
+**Mengunci**
+1. "Kunci" di menu file menaruh pilihannya di `AppContainer.locking` lalu membuka `vault`. Setelah terbuka, lembar konfirmasi muncul.
+2. `VaultViewModel` mengambil `VaultKey` saat itu juga dan mengirim operasi `Lock` ke `OperationManager`. Karena operasi memegang kuncinya sendiri, folder boleh terkunci lagi selagi operasi berjalan.
+3. Tiap file ditulis terenkripsi ke `.RakTrash/parts`, dibaca ulang dan dicocokkan, dipindahkan ke `.utiefile-terkunci`, baru aslinya dihapus.
+4. Mengembalikan memakai `FileOperator.receive`, dengan aturan bentrok yang sama seperti salin.
+5. Cadangan `.utievault` berisi `kunci.json` dan semua file terkunci apa adanya. Kata sandi yang berlaku saat dibuat tetap berlaku untuk cadangan itu.
+
 ## 6. Izin manifest
 `MANAGE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE` (maks. API 32), `WRITE_EXTERNAL_STORAGE` (maks. API 29), `READ_MEDIA_AUDIO`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `FOREGROUND_SERVICE_DATA_SYNC`, `WAKE_LOCK`, `QUERY_ALL_PACKAGES` (cek installer lama), `REQUEST_INSTALL_PACKAGES` (buka APK). `requestLegacyExternalStorage="true"` untuk API 29.
 
 Izin ditambahkan saat fiturnya dibuat, bukan sekaligus. `ManifestTest` menyimpan daftar persisnya dan gagal jika ada izin yang terbawa dependensi.
 
 Fase 5 menambah `INTERNET`, `ACCESS_NETWORK_STATE`, dan `<queries><package android:name="com.tailscale.ipn"/></queries>`. `usesCleartextTraffic="true"` diperlukan karena Android tidak bisa membatasi `http://` per rentang IP; batasnya ditegakkan oleh `UrlPolicy` (PRD §7.6).
+
+Fase 7 menambah `ACCESS_LOCAL_NETWORK` (Android 17, diminta saat dipakai) dan `USE_BIOMETRIC` (Android tidak menanyakannya).
 
 ## 6a. Drive, Immich, dan Tailscale
 **Drive** (REST v3, dicek terhadap discovery document revisi 20261215 dan sumber google-api-client 2.9.4)
@@ -150,7 +165,10 @@ context.sendBroadcast(Intent("com.tailscale.ipn.CONNECT_VPN")
 ```
 Status "VPN aktif" dibaca dari `NetworkCapabilities.TRANSPORT_VPN`. utiefile tidak bisa membedakan Tailscale dari VPN lain, jadi hasil ping tetap penentunya. Penyiapan pertama (masuk akun, izin VPN) dilakukan pengguna di aplikasi Tailscale.
 
-**Android 17.** Aplikasi dengan `targetSdk` 37 butuh izin `ACCESS_LOCAL_NETWORK` untuk menghubungi perangkat di Wi-Fi yang sama. Izin itu belum diminta (A-9), jadi di Android 17 alamat rumah tidak dicoba dan halaman setelan menjelaskannya. Alamat Tailscale tidak terpengaruh.
+**Android 17.** Aplikasi dengan `targetSdk` 37 butuh izin `ACCESS_LOCAL_NETWORK` untuk menghubungi perangkat di Wi-Fi yang sama. Izin itu diminta lewat tombol "Beri izin" di halaman Immich dan di layar kirim. Selama belum diberikan, alamat rumah tidak dicoba. Alamat Tailscale tidak terpengaruh.
+
+## 6b. Server kirim
+`http://<alamat HP>:8090/<kode>/`: `/` halaman daftar, `f/<n>` satu file (mendukung `Range`), `z/<n>` satu folder sebagai ZIP, `all` semuanya sebagai ZIP. ZIP dibuat sambil dikirim, tanpa salinan di HP.
 
 ## 7. Konvensi
 Ukuran memakai basis 1000 dan koma desimal (`Formatters.size`). Tanggal: "hari ini", "kemarin", lalu `21 Des`. Log hanya di build debug dan tidak memuat isi file.

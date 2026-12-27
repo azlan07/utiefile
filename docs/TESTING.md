@@ -27,6 +27,9 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 14. Pemilihan alamat (PRD §7.5) dengan server palsu: tiap baris tabel sebab menghasilkan sebab yang tepat; server yang tidak menjawab `pong` tidak pernah menerima `x-api-key`.
 15. Pengalihan ke host lain: ditolak dan kunci tidak terkirim.
 16. Unggah Immich ke server 2.x menyertakan `deviceAssetId`; ke 4.x tidak.
+17. Suara: AC-21-1 sampai AC-21-3 dihitung pada sampel (`SoundTest`).
+18. Server kirim: tanpa kode selalu 404, `Range`, dan semua sambungan putus saat ditutup (`ShareServerTest`).
+19. Folder terkunci: tiap bagian file yang diubah, ditukar, atau dipotong ditolak; gagal di tengah meninggalkan aslinya (`VaultFormatTest`, `VaultTest`).
 
 ## 3. Daftar cek di HP
 - [ ] Musik jalan 30 menit dengan layar mati.
@@ -39,6 +42,11 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 - [ ] Fase 5: Immich terbuka lewat Tailscale di data seluler, dan tetap terbuka setelah pindah ke Wi-Fi rumah.
 - [ ] Fase 5: Tailscale dimatikan, lalu utiefile menyambungkannya sendiri.
 - [ ] Fase 5: masuk Google Drive, unggah 200 MB, putuskan jaringan di tengah, lalu lanjut.
+- [ ] Fase 7: buka folder terkunci dengan sidik jari dan dengan PIN HP. Emulator yang dipakai tidak punya layar kunci.
+- [ ] Fase 7: tunggu "Membuka…" setelah kata sandi. Seharusnya 1 sampai 3 detik; catat kalau lebih.
+- [ ] Fase 7: pindai kode kirim dengan kamera HP lain, unduh file besar, lalu coba juga lewat hotspot.
+- [ ] Fase 7: Android 17: dialog izin perangkat sekitar muncul di layar kirim.
+- [ ] Fase 7: dengarkan equalizer lewat headset, geser pelan sambil lagu berjalan: tidak ada bunyi klik.
 
 ## 4. Perintah
 Lihat `AGENTS.md` §4.

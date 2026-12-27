@@ -14,7 +14,7 @@
 3. `applicationId`, paket, dan `.RakTrash` tidak berubah (ADR-042).
 
 **Acceptance**
-- [ ] Tidak ada "Rak" sebagai nama aplikasi di `strings.xml`.
+- [x] Tidak ada "Rak" sebagai nama aplikasi di `strings.xml`.
 
 ## P7-T02 Suara
 **Files:** `playback/sound/SoundSettings.kt`, `playback/sound/SoundProcessor.kt`, `playback/sound/ReplayGain.kt`, `playback/PlaybackService.kt`, `ui/sound/SoundPanel.kt`, `data/prefs/SettingsRepository.kt`
@@ -48,10 +48,12 @@
 4. Semua pekerjaan panjang lewat `OperationManager`; menulis lewat `Disk.newPart` dan `FileOperator.receive`.
 5. Folder itu terlindung seperti `.RakTrash` (SECURITY §2).
 
+6. Pekerjaan yang diantrekan memegang `VaultKey` sendiri, jadi folder boleh terkunci selagi berjalan.
+
 **Acceptance:** AC-23-1 sampai AC-23-7.
 
 ## P7-T05 Rilis beta
 **Acceptance**
-- [ ] Perintah `AGENTS.md` §4 lolos, daftar cek SECURITY §4 dicentang.
-- [ ] APK rilis dicoba di emulator: equalizer saat lagu berjalan, unduh dari browser, kunci dan kembalikan file.
+- [x] Perintah `AGENTS.md` §4 lolos, daftar cek SECURITY §4 dicentang.
+- [x] APK rilis dicoba di emulator: equalizer saat lagu berjalan, unduh dari browser, kunci dan kembalikan file.
 - [ ] Belum diuji di perangkat: sidik jari, kirim antar HP sungguhan, Android 17.
