@@ -16,7 +16,7 @@ utiefile tidak punya server, akun, iklan, atau pelacak. Internet hanya dipakai u
 > **Kata sandi folder terkunci tidak bisa dipulihkan.** Simpan di tempat aman, dan buat cadangannya sesekali dari menu di folder itu.
 
 ## Pasang
-1. Pindahkan `utiefile-0.0.1-beta.apk` ke HP, lalu ketuk filenya.
+1. Unduh [`release/utiefile-0.0.1-beta.apk`](release/utiefile-0.0.1-beta.apk) ke HP, lalu ketuk filenya.
 2. Android meminta izin "Pasang aplikasi tidak dikenal" untuk aplikasi yang membuka file itu. Izinkan, lalu kembali dan pasang.
 3. Play Protect bisa menampilkan peringatan karena utiefile tidak berasal dari Play Store. Pilih detail lainnya, lalu tetap pasang.
 4. Buka utiefile dan ketuk **Beri izin file**. Android membuka layar "Akses semua file"; nyalakan untuk utiefile.
