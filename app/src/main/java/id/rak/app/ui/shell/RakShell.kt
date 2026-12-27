@@ -84,6 +84,7 @@ import id.rak.app.ui.files.OperationSheet
 import id.rak.app.ui.files.TrashScreen
 import id.rak.app.ui.files.countOf
 import id.rak.app.ui.files.label
+import id.rak.app.ui.files.pdfCount
 import id.rak.app.ui.files.title
 import id.rak.app.ui.home.HomeActions
 import id.rak.app.ui.home.HomeScreen
@@ -102,6 +103,7 @@ import id.rak.app.ui.music.PlaylistSheets
 import id.rak.app.ui.music.SongGroupScreen
 import id.rak.app.ui.music.SongList
 import id.rak.app.ui.music.group
+import id.rak.app.ui.music.libraryOf
 import id.rak.app.ui.permission.AccessRequester
 import id.rak.app.ui.permission.PermissionScreen
 import id.rak.app.ui.permission.rememberAccessRequester
@@ -120,6 +122,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Decides between the first screen and the app itself. */
@@ -209,7 +212,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
-                        viewModel { HomeViewModel(container.storage, container.volumes, container.trash, container.usage, container.recents, container.cleaner, connected) },
+                        viewModel { HomeViewModel(container.storage, container.volumes, container.trash, container.usage, container.recents, container.cleaner, connected, pdfCount(container.catalog.state, container.settings), container.sound.state, libraryOf(container.music, container.settings)) },
                         HomeActions(
                             settings = dropUnlessResumed { nav.navigate(Routes.SETTINGS) },
                             search = dropUnlessResumed { nav.navigate(Routes.search()) },
@@ -227,6 +230,10 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                             openDrive = dropUnlessResumed { nav.navigate(if (services.drive) Routes.drive() else Routes.DRIVE_SETTINGS) },
                             openImmich = dropUnlessResumed { nav.navigate(if (services.immich) Routes.IMMICH else Routes.immichSettings()) },
                             clean = dropUnlessResumed { nav.navigate(Routes.CLEAN) },
+                            openPdfs = dropUnlessResumed { nav.navigate(Routes.list(FileGroup.Pdfs)) },
+                            openSound = dropUnlessResumed { nav.navigate(Routes.SOUND) },
+                            openMusic = { nav.openTab(DockTab.Music, isCurrent = false) },
+                            shuffleAll = { container.scope.launch { player.play(libraryOf(container.music, container.settings).first().map { it.path }, shuffled = true) } },
                             openFile = opener::open, preview = opener.preview,
                             grantFiles = if (access.files) null else requester.requestFiles,
                         ),

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import id.rak.app.MusicSamples
 import id.rak.app.R
@@ -32,6 +34,8 @@ import id.rak.app.data.storage.Scan
 import id.rak.app.data.storage.Space
 import id.rak.app.data.storage.Volume
 import id.rak.app.data.storage.usageOf
+import id.rak.app.playback.sound.Preset
+import id.rak.app.playback.sound.SoundSettings
 import id.rak.app.ui.clean.CleanActions
 import id.rak.app.ui.clean.CleanScreen
 import id.rak.app.ui.clean.CleanUiState
@@ -60,6 +64,7 @@ import id.rak.app.ui.home.Card
 import id.rak.app.ui.home.HomeActions
 import id.rak.app.ui.home.HomeContent
 import id.rak.app.ui.home.HomeUiState
+import id.rak.app.ui.home.MusicSummary
 import id.rak.app.ui.music.ListKind
 import id.rak.app.ui.music.MusicAccessScreen
 import id.rak.app.ui.music.MusicActions
@@ -109,7 +114,18 @@ class ScreenScreenshotTest(private val look: String) {
 
     @Test fun home() = capture("home", DockTab.Home) {
         val cards = listOf(Card(Volume("/storage/1", true, ""), Space(64_000_000_000, 32_600_000_000)))
-        HomeContent(HomeUiState(space, cards, 600_000_000, shelf, freeable = 6_400_000_000, recents = entries.subList(1, 5)), HomeActions())
+        HomeContent(
+            HomeUiState(
+                space, cards, 600_000_000, shelf, freeable = 6_400_000_000, recents = entries.subList(1, 5), pdfs = 24, sound = SoundSettings(equalizer = true, gains = Preset.Bass.gains),
+                music = MusicSummary(312, MusicSamples.library.songs.first(), MusicSamples.library.songs.first()),
+            ),
+            HomeActions(),
+        )
+    }
+
+    /** What is further down, and how it looks before anything was set up. */
+    @Test fun homeFresh() = compose.capture(look, "home_fresh", DockTab.Home, after = { compose.onNodeWithText("Tampilkan 2 lainnya").performScrollTo() }) {
+        HomeContent(HomeUiState(space, shelf = shelf, recents = entries.drop(1).take(7), pdfs = 0, sound = SoundSettings(), music = MusicSamples.library.songs.first().let { MusicSummary(8, null, it) }), HomeActions())
     }
 
     @Test fun homeCounting() = capture("home_counting", DockTab.Home) { HomeContent(HomeUiState(space), HomeActions()) }

@@ -24,7 +24,7 @@ fun EmptyState(
     onAction: () -> Unit = {},
 ) {
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 48.dp),
+        modifier.comesUp().fillMaxWidth().padding(horizontal = 40.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(title, Modifier.semantics { heading() }, style = RakType.sheetTitle, textAlign = TextAlign.Center)

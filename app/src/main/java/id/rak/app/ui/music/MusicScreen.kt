@@ -1,6 +1,8 @@
 package id.rak.app.ui.music
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +64,8 @@ import id.rak.app.ui.components.ScreenColumn
 import id.rak.app.ui.components.SegmentRow
 import id.rak.app.ui.components.Sleeve
 import id.rak.app.ui.components.SongRow
+import id.rak.app.ui.components.sideways
+import id.rak.app.ui.components.yields
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
@@ -114,13 +118,13 @@ fun MusicScreen(state: MusicUiState?, tab: MusicTab, current: String?, actions: 
         when {
             state == null -> Unit // reading the database takes a blink, a skeleton would only flicker
             state.songs.isEmpty() -> EmptyState(stringResource(R.string.music_empty_title), stringResource(R.string.music_empty_body))
-            else -> when (tab) {
+            else -> AnimatedContent(tab, Modifier.fillMaxSize(), transitionSpec = { sideways(targetState > initialState) }, label = "tab") { tab -> when (tab) {
                 MusicTab.Songs -> SongList(state, current, actions)
                 MusicTab.Albums -> Albums(state.albums, actions)
                 MusicTab.Artists -> Groups(state.artists, tab, actions, R.string.music_no_artists_title, R.string.music_no_artists_body)
                 MusicTab.Folders -> Groups(state.folders, tab, actions, R.string.music_empty_title, R.string.music_empty_body)
                 MusicTab.Playlists -> Playlists(state.playlists, actions)
-            }
+            } }
         }
     }
     if (sorting) SongSortSheet(state?.sort ?: SongSort.Title, { sorting = false; actions.sortBy(it); actions.openTab(MusicTab.Songs) }, onDismiss = { sorting = false })
@@ -210,7 +214,8 @@ private fun Albums(albums: List<SongGroup>, actions: MusicActions) {
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         items(albums, key = { it.key }) { album ->
-            Column(Modifier.clip(RakShape.tile).clickable(role = Role.Button) { actions.openGroup(MusicTab.Albums, album) }) {
+            val source = remember { MutableInteractionSource() }
+            Column(Modifier.animateItem().yields(source).clip(RakShape.tile).clickable(role = Role.Button, interactionSource = source) { actions.openGroup(MusicTab.Albums, album) }) {
                 CoverArt(album.first.cover, album.first.artwork, Modifier.fillMaxWidth().aspectRatio(1f).clip(RakShape.tile))
                 Text(album.name, Modifier.padding(top = 8.dp), style = RakType.crumbHere.copy(fontSize = RakType.segment.fontSize), maxLines = if (hasLargeText()) 2 else 1, overflow = TextOverflow.Ellipsis)
                 Text(album.detail ?: stringResource(R.string.music_various_artists), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -225,7 +230,7 @@ private fun Groups(groups: List<SongGroup>, tab: MusicTab, actions: MusicActions
     LazyColumn(Modifier.fillMaxSize().testTag("groups"), rememberLazyListState(), contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {
         items(groups, key = { it.key }) { group ->
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.openGroup(tab, group) }.defaultMinSize(minHeight = 66.dp).padding(start = RakSpace.edge, end = 16.dp),
+                Modifier.animateItem().fillMaxWidth().clickable(role = Role.Button) { actions.openGroup(tab, group) }.defaultMinSize(minHeight = 66.dp).padding(start = RakSpace.edge, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (tab == MusicTab.Folders) Box(Modifier.size(48.dp), Alignment.Center) { FolderShape(Modifier.size(44.dp, 36.dp)) }

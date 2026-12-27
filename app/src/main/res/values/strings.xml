@@ -22,6 +22,7 @@
     <string name="kind_audio">Musik</string>
     <string name="kind_other">Lainnya</string>
     <string name="kind_document">Dokumen</string>
+    <string name="kind_pdf">PDF</string>
 
     <string name="permission_title">Semua file dan musikmu, dalam satu rak</string>
     <string name="permission_body_1">utiefile perlu izin mengelola file supaya bisa menampilkan, memindahkan, dan memutar isi HP ini.</string>
@@ -242,6 +243,12 @@
     <string name="trash_deleted">%1$s item dihapus permanen</string>
     <string name="trash_delete_failed">%1$s belum bisa dihapus permanen.</string>
     <string name="home_places">Tempat</string>
+    <string name="home_features">Fitur utama</string>
+    <string name="home_pdf_none">Belum ada PDF</string>
+    <string name="home_music_last">Terakhir: %1$s</string>
+    <string name="home_music_unplayed">Belum ada yang diputar</string>
+    <string name="home_recent_more">Tampilkan %1$d lainnya</string>
+    <string name="home_recent_less">Tampilkan lebih sedikit</string>
     <string name="place_internal">Internal</string>
     <string name="place_free">Sisa %1$s</string>
     <string name="place_trash_empty">Kosong</string>
@@ -531,6 +538,7 @@
     <string name="sound_equalizer_body">Atur sendiri nada rendah sampai tinggi</string>
     <string name="sound_even">Volume rata</string>
     <string name="sound_even_body">Menyamakan keras lagu yang punya tag ReplayGain. Lagu lain tidak berubah.</string>
+    <string name="sound_own">Atur sendiri</string>
     <string name="sound_flat">Datar</string>
     <string name="sound_bass">Bass</string>
     <string name="sound_vocal">Vokal</string>

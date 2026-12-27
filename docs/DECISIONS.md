@@ -64,6 +64,8 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-050 | Tekan lama pada gambar menampilkannya, tidak lagi memilihnya | Accepted | Permintaan pemilik 2026-12-27. Memilih gambar lewat tile, lewat "Pilih" di pratinjau, atau tekan lama selagi sudah memilih |
 | ADR-051 | Folder terbuka dari titik ketukan, tab hanya memudar | Accepted | Gerakan menunjukkan dari mana halaman datang. Tanpa pustaka tambahan, dan hanya lapisan yang digambar ulang |
 | ADR-052 | Layar pembuka memakai `SplashScreen` bawaan Android 12, tanpa `core-splashscreen` | Accepted | Di Android 8 sampai 11 layar pertama naik perlahan tanpa logo |
+| ADR-053 | Beranda memuat kartu PDF, Equalizer, dan musik. Terakhir dibuka dipotong ke 5 file | Accepted | Permintaan pemilik 2026-12-27: Beranda merangkum aplikasi. Setiap kartu menyebut keadaannya, jadi bukan sekadar pintasan |
+| ADR-054 | Gerak kecil dikumpulkan di `Moving.kt`, dan yang berubah tiap bingkai hanya lapisan gambar | Accepted | Komponen baru bergerak dengan cara yang sama, dan daftar panjang tidak disusun ulang selama animasi |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |

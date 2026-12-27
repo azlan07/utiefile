@@ -3,6 +3,7 @@ package id.rak.app.ui.components
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import id.rak.app.R
 import id.rak.app.core.FileKind
 import id.rak.app.data.files.FileEntry
@@ -78,11 +81,13 @@ fun FileRow(
     val hold = onPreview ?: onSelect
     val holdLabel = if (onPreview != null) stringResource(R.string.action_preview) else selectLabel
     val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, RakMotion.tint(), label = "rowGround")
+    val chosen = animateFloatAsState(if (selected) 1f else 0f, RakMotion.fade(), label = "rowChosen")
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 68.dp)
-            .background(if (selected) colors.selected else ground)
+            .background(ground)
+            .drawBehind { drawRect(colors.selected, alpha = chosen.value) }
             .combinedClickable(role = Role.Button, onLongClick = hold.takeIf { longPress }, onLongClickLabel = holdLabel, onClick = if (selecting && onSelect != null) onSelect else onOpen)
             .semantics {
                 if (selecting) this.selected = selected
@@ -146,7 +151,7 @@ private fun FileFace(entry: FileEntry, modifier: Modifier, shape: RoundedCornerS
         if ((entry.kind == FileKind.Photo || entry.kind == FileKind.Video) && entry.path.startsWith('/')) { // for those in Drive or locked there is only the whole file
             val context = LocalContext.current
             val request = remember(entry.path, entry.modifiedAt) {
-                ImageRequest.Builder(context).data(File(entry.path)).memoryCacheKey("${entry.path}@${entry.modifiedAt}").diskCacheKey("${entry.path}@${entry.modifiedAt}").build()
+                ImageRequest.Builder(context).data(File(entry.path)).memoryCacheKey("${entry.path}@${entry.modifiedAt}").diskCacheKey("${entry.path}@${entry.modifiedAt}").crossfade(true).build()
             }
             AsyncImage(request, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
@@ -170,10 +175,12 @@ fun FileCell(
     val colors = LocalRakColors.current
     val holdLabel = if (onPreview != null) stringResource(R.string.action_preview) else selectLabel
     val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, RakMotion.tint(), label = "cellGround")
+    val chosen = animateFloatAsState(if (selected) 1f else 0f, RakMotion.fade(), label = "cellChosen")
     Column(
         modifier
             .clip(RakShape.box)
-            .background(if (selected) colors.selected else ground)
+            .background(ground)
+            .drawBehind { drawRect(colors.selected, alpha = chosen.value) }
             .clickable(role = Role.Button, onClick = if (selecting) onSelect else onOpen)
             .semantics {
                 if (selecting) this.selected = selected
@@ -184,7 +191,8 @@ fun FileCell(
     ) {
         Box(Modifier.fillMaxWidth().height(tileHeight).alpha(if (entry.isHidden) 0.6f else 1f), contentAlignment = Alignment.Center) {
             if (entry.isDirectory) FolderShape(Modifier.size(72.dp, 60.dp)) else FileFace(entry, Modifier.fillMaxSize(), RoundedCornerShape(10.dp))
-            if (selected) {
+            // By its full name, or the column around it offers one that slides.
+            androidx.compose.animation.AnimatedVisibility(selected, enter = popIn, exit = popOut) {
                 Box(Modifier.size(44.dp).clip(RakShape.full).background(colors.primary), Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.onPrimary)
                 }

@@ -37,6 +37,7 @@ import id.rak.app.data.share.QrCode
 import id.rak.app.data.share.ShareTraffic
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.SegmentRow
+import id.rak.app.ui.components.comesUp
 import id.rak.app.ui.components.text
 import id.rak.app.ui.files.countOf
 import id.rak.app.ui.settings.SettingsPage
@@ -76,7 +77,7 @@ private fun Open(urls: List<String>, traffic: ShareTraffic) {
     val index = chosen.coerceAtMost(urls.lastIndex)
     val url = urls[index]
     Column(Modifier.fillMaxWidth().padding(horizontal = RakSpace.edge), horizontalAlignment = Alignment.CenterHorizontally) {
-        Code(url, Modifier.padding(top = 20.dp).widthIn(max = 300.dp).fillMaxWidth())
+        Code(url, Modifier.comesUp().padding(top = 20.dp).widthIn(max = 300.dp).fillMaxWidth())
         SelectionContainer { Text(url.removePrefix("http://"), Modifier.padding(top = 16.dp), style = RakType.section, textAlign = TextAlign.Center) }
         if (urls.size > 1) {
             Text(stringResource(R.string.share_addresses), Modifier.padding(top = 12.dp, bottom = 8.dp), style = RakType.rowMeta, color = colors.inkMuted, textAlign = TextAlign.Center)

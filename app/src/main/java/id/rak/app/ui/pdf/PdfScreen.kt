@@ -1,9 +1,11 @@
 package id.rak.app.ui.pdf
 
 import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -56,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
@@ -65,6 +68,7 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -92,6 +96,7 @@ import id.rak.app.R
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakSheet
+import id.rak.app.ui.components.fades
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
@@ -125,7 +130,7 @@ fun PdfScreen(name: String, state: PdfState, page: suspend (index: Int, width: I
                 IconButton(actions.openElsewhere, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_open_in_new), stringResource(R.string.action_open_elsewhere)) }
             }
         }
-        when (state) {
+        AnimatedContent(state, Modifier.fillMaxSize(), contentKey = { it::class }, transitionSpec = { fades() }, label = "pdf") { state -> when (state) {
             PdfState.Loading -> Opening()
             is PdfState.Open -> Pages(state.ratios, page)
             is PdfState.Locked -> if (state.canTry) Password(state, actions.unlock) else EmptyState(
@@ -133,7 +138,7 @@ fun PdfScreen(name: String, state: PdfState, page: suspend (index: Int, width: I
             )
             PdfState.Broken -> EmptyState(stringResource(R.string.pdf_broken_title), stringResource(R.string.pdf_broken_body), action = stringResource(R.string.action_open_elsewhere), onAction = actions.openElsewhere)
             PdfState.Missing -> EmptyState(stringResource(R.string.pdf_missing_title), stringResource(R.string.pdf_missing_body))
-        }
+        } }
     }
 }
 
@@ -245,8 +250,9 @@ private fun Page(index: Int, count: Int, detail: Int, draw: suspend (Int, Int) -
         if (drawn != null) value = drawn.asImageBitmap()
         failed = drawn == null && value == null
     }
+    val shown = animateFloatAsState(if (picture == null) 0f else 1f, RakMotion.fade(), label = "page")
     Box(modifier.background(Color.White).semantics { contentDescription = spoken; role = Role.Image }, contentAlignment = Alignment.Center) {
-        picture?.let { Image(it, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) }
+        picture?.let { Image(it, contentDescription = null, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }, contentScale = ContentScale.FillBounds) }
         if (failed) Text(stringResource(R.string.pdf_page_failed), Modifier.padding(24.dp), color = Color(0xFF122025), style = RakType.body, textAlign = TextAlign.Center)
     }
 }

@@ -2,8 +2,14 @@ package id.rak.app.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,20 +81,27 @@ fun Dock(
     instead: (@Composable () -> Unit)? = null,
 ) {
     DockSurface(modifier) {
-        if (player != null) {
-            MiniPlayer(player, onOpenPlayer, onTogglePlay, onNext, cover, playerModifier)
-            Spacer(Modifier.height(8.dp))
+        val last = remember { Last<DockPlayer>() }.apply { if (player != null) value = player }
+        AnimatedVisibility(player != null, enter = expandVertically(RakMotion.player()) + fadeIn(RakMotion.fade()), exit = shrinkVertically(RakMotion.player()) + fadeOut(RakMotion.leave())) {
+            Column {
+                last.value?.let { MiniPlayer(it, onOpenPlayer, onTogglePlay, onNext, cover, playerModifier) }
+                Spacer(Modifier.height(8.dp))
+            }
         }
-        if (instead != null) {
-            instead()
-            return@DockSurface
-        }
-        val shares = DockTab.entries.map { entry ->
-            animateFloatAsState(if (entry == tab) 2f else 1f, RakMotion.tab(), label = "tabShare")
-        }
-        FittedRow(gap = 4.dp, Modifier.selectableGroup(), share = { shares[it].value }) {
-            for (entry in DockTab.entries) Tab(entry, entry == tab) { onTab(entry) }
-        }
+        AnimatedContent(instead, contentKey = { it != null }, transitionSpec = { fades() }, label = "bar") { bar -> if (bar != null) bar() else Tabs(tab, onTab) }
+    }
+}
+
+/** Kept for the moment in which it leaves the screen. */
+private class Last<T : Any> { var value: T? = null }
+
+@Composable
+private fun Tabs(tab: DockTab, onTab: (DockTab) -> Unit) {
+    val shares = DockTab.entries.map { entry ->
+        animateFloatAsState(if (entry == tab) 2f else 1f, RakMotion.tab(), label = "tabShare")
+    }
+    FittedRow(gap = 4.dp, Modifier.selectableGroup(), share = { shares[it].value }) {
+        for (entry in DockTab.entries) Tab(entry, entry == tab) { onTab(entry) }
     }
 }
 
@@ -159,7 +173,9 @@ private fun MiniPlayer(
         ) {
             Box(Modifier.size(44.dp).clip(RakShape.tile).background(colors.surfaceHigh)) { cover() }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(player.title, style = RakType.rowTitle.copy(fontSize = RakType.segment.fontSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                AnimatedContent(player.title, transitionSpec = { fades() }, label = "dockTitle") {
+                    Text(it, style = RakType.rowTitle.copy(fontSize = RakType.segment.fontSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 Waveform(
                     player.samples, player.progress, Modifier.fillMaxWidth().padding(top = 5.dp),
                     bars = MINI_BARS, height = 14.dp, gap = 2.dp,

@@ -13,6 +13,7 @@ import java.nio.file.Path
 import java.nio.file.attribute.FileTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -132,7 +133,7 @@ class VaultTest {
         vault.create("kata sandi")
         lateinit var work: Job
         files.disk.onWrite = { if (it > 200_000) work.cancel() }
-        work = scope.async { add(film) }
+        work = scope.async(start = CoroutineStart.LAZY) { add(film) } // awaiting starts it, once onWrite can see it
         assertTrue(try { work.await(); false } catch (_: CancellationException) { true })
         assertEquals(900_000, tree().getValue("film.mp4").length)
         assertEquals(emptyList<Path>(), lockedFiles())

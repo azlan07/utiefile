@@ -78,7 +78,7 @@ private fun ColumnScope.SoundPanel(sound: SoundSettings, onChange: (SoundSetting
     SwitchRow(stringResource(R.string.sound_even), stringResource(R.string.sound_even_body), sound.even) { onChange(sound.copy(even = it)) }
 }
 
-private val Preset.label get() = when (this) {
+internal val Preset.label get() = when (this) {
     Preset.Flat -> R.string.sound_flat
     Preset.Bass -> R.string.sound_bass
     Preset.Vocal -> R.string.sound_vocal

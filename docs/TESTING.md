@@ -33,6 +33,8 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 20. Pratinjau: tekan lama pada gambar tidak memilih, selagi memilih tetap memilih (`PreviewFlowTest`).
 21. PDF: pembesaran menahan titik di bawah jari, lompat halaman, kata sandi, file rusak (`PageZoomTest`, `PdfScreenTest`, `PdfViewModelTest`). Halaman aslinya hanya bisa digambar Android sungguhan: Robolectric mengembalikan 0 halaman.
 22. Gerak: titik asal folder tersimpan untuk jalan pulang, rak naik sekali, dan animasi mati (`PageMotionTest`, `MotionTest`).
+23. Beranda: jumlah PDF sama dengan daftarnya, keadaan equalizer, kartu musik, dan 5 file terakhir (`HomeFlowTest`, `MusicFlowTest`).
+24. Gerak kecil: bagian halaman bergiliran, tombol yang ditekan, dan pemutar mini yang pergi (`SmallMovementsTest`).
 
 ## 3. Daftar cek di HP
 - [ ] Musik jalan 30 menit dengan layar mati.
@@ -54,6 +56,8 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 - [ ] Fase 8: buka dan tutup folder berulang kali, juga dengan gestur kembali: geraknya mulus.
 - [ ] Fase 8: tekan lama foto 50 MP dan HEIC.
 - [ ] Fase 8: buka PDF hasil pindai yang besar, perbesar, dan geser. Android 15 ke atas: buka PDF berkata sandi.
+- [ ] Fase 9: buka Beranda dari keadaan tertutup, tekan kartu-kartunya, ganti tab Musik, dan pilih banyak file: geraknya mulus.
+- [ ] Fase 9: ubah equalizer, kembali ke Beranda: batang di kartunya ikut berubah.
 
 ## 4. Perintah
 Lihat `AGENTS.md` §4.

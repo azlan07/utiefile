@@ -4,9 +4,11 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -62,9 +65,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -90,6 +93,7 @@ import id.rak.app.data.db.SongEntity
 import id.rak.app.playback.Repeat
 import id.rak.app.ui.components.PlayButton
 import id.rak.app.ui.components.Waveform
+import id.rak.app.ui.components.yields
 import id.rak.app.ui.theme.BACK_SHRINKS
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
@@ -303,7 +307,11 @@ private fun Controls(state: PlayerUiState, position: PlayerPosition, actions: Pl
             if (song.song != null) {
                 val liked = song.song.likedAt != null
                 IconToggleButton(liked, { actions.like(song.song) }, Modifier.size(48.dp), colors = IconButtonDefaults.iconToggleButtonColors(contentColor = Color.White, checkedContentColor = Color.White)) {
-                    Icon(painterResource(if (liked) R.drawable.ic_favorite_fill else R.drawable.ic_favorite), stringResource(R.string.action_like), Modifier.size(26.dp))
+                    val beat = rememberBeat(liked, song.path)
+                    Icon(
+                        painterResource(if (liked) R.drawable.ic_favorite_fill else R.drawable.ic_favorite), stringResource(R.string.action_like),
+                        Modifier.size(26.dp).graphicsLayer { scaleX = beat.value; scaleY = beat.value },
+                    )
                 }
             }
         }
@@ -327,6 +335,21 @@ private fun Controls(state: PlayerUiState, position: PlayerPosition, actions: Pl
     }
 }
 
+/** The heart beats once when a song is liked, not when a liked one comes up. */
+@Composable
+private fun rememberBeat(liked: Boolean, song: String): Animatable<Float, *> {
+    val beat = remember(song) { Animatable(1f) }
+    var before by remember(song) { mutableStateOf(liked) }
+    LaunchedEffect(liked, song) {
+        val fresh = liked && !before
+        before = liked
+        if (!fresh) return@LaunchedEffect
+        beat.snapTo(0.6f)
+        beat.animateTo(1f, RakMotion.press())
+    }
+    return beat
+}
+
 private fun PlayerPosition.elapsed(durationMs: Long) = Formatters.duration((shown * durationMs).toLong())
 
 /** By itself, so that a second that passes builds these few letters again and nothing around them. */
@@ -338,8 +361,9 @@ private fun Elapsed(position: PlayerPosition, durationMs: Long) {
 
 @Composable
 private fun SideButton(icon: Int, label: Int, height: Dp, modifier: Modifier, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Box(
-        modifier.height(height).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.16f)).clickable(role = Role.Button, onClick = onClick),
+        modifier.yields(source).height(height).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.16f)).clickable(role = Role.Button, interactionSource = source, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp)) }
 }
@@ -363,13 +387,15 @@ private fun Extras(state: PlayerUiState, actions: PlayerActions, lyrics: Boolean
 /** What is switched on gets the accent colour and a filled circle, so it does not depend on seeing colours. */
 @Composable
 private fun ExtraButton(icon: Int, label: String, state: String?, on: Boolean, accent: Color, onClick: () -> Unit) {
+    val container by animateColorAsState(Color.White.copy(alpha = if (on) 0.16f else 0f), RakMotion.fade(), label = "extraFill")
+    val content by animateColorAsState(if (on) accent else Color.White, RakMotion.fade(), label = "extraIcon")
     IconButton(
         onClick,
         Modifier.size(48.dp).semantics {
             contentDescription = label
             if (state != null) stateDescription = state
         },
-        colors = IconButtonDefaults.iconButtonColors(containerColor = if (on) Color.White.copy(alpha = 0.16f) else Color.Transparent, contentColor = if (on) accent else Color.White),
+        colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),
     ) { Icon(painterResource(icon), contentDescription = null) }
 }
 

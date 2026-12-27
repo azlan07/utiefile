@@ -2,9 +2,7 @@ package id.rak.app.ui.files
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
@@ -73,10 +71,12 @@ import id.rak.app.ui.components.PlayAllButton
 import id.rak.app.ui.components.ScreenColumn
 import id.rak.app.ui.components.SegmentRow
 import id.rak.app.ui.components.canPreview
+import id.rak.app.ui.components.fades
 import id.rak.app.ui.components.latest
+import id.rak.app.ui.components.popIn
+import id.rak.app.ui.components.popOut
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
-import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
@@ -131,7 +131,7 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            AnimatedContent(selecting, transitionSpec = { fadeIn(RakMotion.fade()) togetherWith fadeOut(RakMotion.leave()) }, label = "header") { isSelecting ->
+            AnimatedContent(selecting, transitionSpec = { fades() }, label = "header") { isSelecting ->
                 if (isSelecting) {
                     SelectionHeader(selection.values, onClear = actions.clearSelection, onAll = { actions.select(entries) })
                 } else {
@@ -141,7 +141,7 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
             LocationRow(state, onCrumb = actions.goTo, onSort = { sorting = true })
             state.drive?.let { DriveBanner(it, actions) }
             Refreshable(state.drive, actions.refresh, Modifier.weight(1f)) {
-                when (state.content) {
+                AnimatedContent(state, Modifier.fillMaxSize(), contentKey = { it.look }, transitionSpec = { fades() }, label = "content") { state -> when (state.content) {
                     FolderContent.Loading -> LoadingRows()
                     FolderContent.Missing -> FolderMessage(R.string.folder_missing_title, R.string.folder_missing_body)
                     FolderContent.Unreadable -> FolderMessage(R.string.folder_unreadable_title, R.string.folder_unreadable_body)
@@ -150,20 +150,25 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
                         stringResource(R.string.drive_unreachable_title), stringResource(R.string.drive_unreachable_body), action = stringResource(R.string.action_try_again), onAction = actions.refresh,
                     )
                     is FolderContent.Ready -> when {
-                        entries.isEmpty() && state.summary != null -> FolderMessage(R.string.group_empty_title, R.string.group_empty_body)
-                        entries.isEmpty() -> FolderMessage(R.string.folder_empty_title, if (state.drive == null) R.string.folder_empty_body else R.string.drive_empty_body)
-                        state.view.grid -> FileGrid(entries, selection, actions, show, playable = state.summary == null)
-                        else -> FileList(entries, selection, actions, show, state.durations, playable = state.summary == null)
+                        state.content.entries.isEmpty() && state.summary != null -> FolderMessage(R.string.group_empty_title, R.string.group_empty_body)
+                        state.content.entries.isEmpty() -> FolderMessage(R.string.folder_empty_title, if (state.drive == null) R.string.folder_empty_body else R.string.drive_empty_body)
+                        state.view.grid -> FileGrid(state.content.entries, selection, actions, show, playable = state.summary == null)
+                        else -> FileList(state.content.entries, selection, actions, show, state.durations, playable = state.summary == null)
                     }
-                }
+                } }
             }
         }
-        if (!selecting && !picking && state.summary == null && state.content is FolderContent.Ready) {
-            CornerButton(R.drawable.ic_add, stringResource(if (state.drive == null) R.string.action_create else R.string.drive_create), actions.create, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp))
+        AnimatedVisibility(
+            !selecting && !picking && state.summary == null && state.content is FolderContent.Ready, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp), popIn, popOut,
+        ) {
+            CornerButton(R.drawable.ic_add, stringResource(if (state.drive == null) R.string.action_create else R.string.drive_create), actions.create)
         }
     }
     if (sorting) SortSheet(state.view, actions.sortBy, onDismiss = { sorting = false })
 }
+
+/** What fills the page. Only when this changes is there something to fade; a longer list moves its own rows. */
+private val FilesUiState.look: Any get() = if (content is FolderContent.Ready) (if (content.entries.isEmpty()) "empty" else if (view.grid) "grid" else "list") else content
 
 @Composable
 private fun FolderHeader(state: FilesUiState, entries: List<FileEntry>, actions: FolderActions) {

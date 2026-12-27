@@ -104,6 +104,7 @@ object RakMotion {
     val tint   = tween<Float>(durationMillis = 400)                    // warna yang ikut sampul, baris yang disorot
     val page   = tween<Float>(durationMillis = 340, CubicBezierEasing(0.2f, 0f, 0f, 1f)) // folder dan halaman yang dibuka
     val appear = tween<Float>(durationMillis = 200, delayMillis = 60)  // isi halaman baru, setelah yang lama hampir hilang
+    val follow = tween<Float>(320, delayMillis = 60 * urutan)          // bagian halaman yang muncul bergiliran
     val arrive = tween<Float>(durationMillis = 700, LinearEasing)      // rak di Beranda, sekali setelah dibuka
 }
 const val BACK_SHRINKS = 0.12f // pemutar dan foto Immich mengecil sejauh ini selama gestur kembali ditarik
@@ -113,6 +114,18 @@ const val BACK_SHRINKS = 0.12f // pemutar dan foto Immich mengecil sejauh ini se
 **Membuka aplikasi:** di Android 12 ke atas tanda putar jatuh ke dalam "u" (360 ms), lalu logonya melebur ke layar pertama (260 ms). Layar pertama naik 28 dp, dan punggung rak muncul dari papan satu per satu.
 
 **Pratinjau gambar:** membesar dari 82% dengan pegas `player`.
+
+**Gerak kecil** (`ui/components/Moving.kt`), dipakai bersama supaya semua komponen bergerak dengan cara yang sama:
+| Fungsi | Gerak | Dipakai di |
+|---|---|---|
+| `yields` | Mengecil ke 96% selama ditekan, kembali dengan pegas `press` | `RakButton`, `CornerButton`, `PlayAllButton`, kartu dan kotak di Beranda, album, tombol pemutar |
+| `comesUp` | Memudar masuk sambil naik 20 dp, sekali saja | Bagian Beranda bergiliran, `EmptyState`, kode QR |
+| `FadingText` | Kata lama memudar, yang baru masuk | Angka dan keterangan di Beranda |
+| `fades` | Isi lama hilang dalam 90 ms, yang baru masuk dalam 200 ms | Memuat ke daftar, daftar ke kisi, tab ke bilah aksi, judul di dok, keadaan PDF |
+| `sideways` | Isi baru datang dari sisi tabnya, 1/8 lebar | Tab Musik dan Immich |
+| `popIn`, `popOut` | Membesar dari 50% | Tanda centang di kisi, tombol tambah |
+
+Selain itu: latar baris terpilih dan gambar kecil memudar masuk, halaman PDF memudar masuk setelah digambar, pemutar mini naik dari dok, dan tanda suka berdenyut sekali saat lagu disukai.
 
 Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke keadaan akhir (ADR-037). Tidak ada animasi yang berulang sendiri kecuali posisi gelombang saat lagu berjalan.
 
@@ -140,6 +153,7 @@ Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke kea
 | `SoundPanel` | `ui/sound/SoundPanel.kt` | Lima batang nada seperti punggung rak, digeser naik turun. Dipakai di Pengaturan dan pemutar |
 | `PicturePreview` | `ui/preview/PicturePreview.kt` | Gambar di atas hitam 92%, nama dan ukuran di atas, tiga aksi di bawah |
 | `PdfScreen` | `ui/pdf/PdfScreen.kt` | Halaman selebar layar, jarak 8 dp, latar `surfaceHigh`. Nomor halaman: bulat penuh, `ink` |
+| `Features` | `ui/home/Features.kt` | Dua kartu berwarna jenisnya di rak: PDF (`Document`) dan Equalizer (`Audio`), masing-masing gambar 64 dp di atas papan 3 dp. Di bawahnya kartu musik `surfaceHigh` dengan sampul 48 dp dan tombol acak. Huruf besar: kartu bersusun |
 | `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
 
 **Logo:** huruf "u" (`#F1F4F5`) yang menampung tanda putar (`#F2B632`) di atas `#0E4E52`. Satu tebal garis, tanpa bayangan dan gradasi. File: `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `splash_icon.xml`; versi gambar di `docs/images/logo.png`.

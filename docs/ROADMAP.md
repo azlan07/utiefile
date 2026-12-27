@@ -10,6 +10,7 @@
 | 6 | Poles dan rilis | APK rilis bertanda tangan | 5 | `docs/phases/phase-6.md` |
 | 7 | Suara, kirim, folder terkunci | Tiga fitur baru, nama utiefile, versi 0.0.1 beta | 6 | `docs/phases/phase-7.md` |
 | 8 | Gerak, pratinjau, PDF | Logo baru, animasi membuka, pratinjau gambar, pembaca PDF, versi 0.0.2 beta | 7 | `docs/phases/phase-8.md` |
+| 9 | Beranda sebagai rangkuman | Kartu PDF, Equalizer, dan musik di Beranda, gerak kecil di semua komponen, versi 0.0.3 beta | 8 | `docs/phases/phase-9.md` |
 
 ## Gerbang
 | Gerbang | Setelah | Syarat |

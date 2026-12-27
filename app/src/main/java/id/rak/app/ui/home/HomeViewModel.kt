@@ -1,9 +1,11 @@
 package id.rak.app.ui.home
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.rak.app.core.FileKind
+import id.rak.app.data.db.SongEntity
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.RecentFiles
 import id.rak.app.data.files.TrashRepository
@@ -15,14 +17,18 @@ import id.rak.app.data.storage.UsageRepository
 import id.rak.app.data.storage.Volume
 import id.rak.app.data.storage.Volumes
 import id.rak.app.data.storage.usageOf
+import id.rak.app.playback.sound.SoundSettings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -41,29 +47,39 @@ data class HomeUiState(
     /** Connected by the owner, whether or not they answer right now. */
     val drive: Boolean = false,
     val immich: Boolean = false,
+    /** Null while the files are being counted. */
+    val pdfs: Int? = null,
+    val sound: SoundSettings? = null,
+    /** Null without any songs. */
+    val music: MusicSummary? = null,
 )
 
-private class Known(val readable: Map<FileKind, Long>?, val junk: JunkReport?, val recents: List<FileEntry>)
+private class Known(val readable: Map<FileKind, Long>?, val junk: JunkReport?, val recents: List<FileEntry>, val pdfs: Int?)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
     private val storage: StorageRepository, private val volumes: Volumes, trash: TrashRepository, usage: UsageRepository, private val recents: RecentFiles, cleaner: Cleaner,
     /** Google Drive and Immich, in this order. */
     services: Flow<Pair<Boolean, Boolean>> = flowOf(false to false),
+    pdfs: Flow<Int?> = flowOf(null), sound: Flow<SoundSettings?> = flowOf(null), songs: Flow<List<SongEntity>> = flowOf(emptyList()),
 ) : ViewModel() {
     private val measured = MutableStateFlow<HomeUiState?>(null)
     private val mayRead = MutableStateFlow(false)
 
     /** Nothing of this can be known, or should be tried, before the files may be read. */
     private val known = mayRead.flatMapLatest { allowed ->
-        if (allowed) combine(usage.readable, cleaner.report, recents.files, ::Known) else flowOf(Known(null, null, emptyList()))
+        if (allowed) combine(usage.readable, cleaner.report, recents.files, pdfs, ::Known) else flowOf(Known(null, null, emptyList(), null))
     }
 
+    private val heard = combine(sound, songs) { sound, songs ->
+        sound to songs.firstOrNull()?.let { first -> MusicSummary(songs.size, songs.filter { it.lastPlayedAt != null }.maxByOrNull { it.lastPlayedAt!! }, first) }
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
+
     /** Null until the first numbers are in. */
-    val state: StateFlow<HomeUiState?> = combine(measured, trash.entries, known, services) { home, deleted, known, (drive, immich) ->
+    val state: StateFlow<HomeUiState?> = combine(measured, trash.entries, known, services, heard) { home, deleted, known, (drive, immich), (sound, music) ->
         val trashBytes = deleted.sumOf { it.sizeBytes }
         home?.copy(
-            trashBytes = trashBytes, drive = drive, immich = immich, recents = known.recents, freeable = known.junk?.let { it.freeable + trashBytes },
+            trashBytes = trashBytes, drive = drive, immich = immich, pdfs = known.pdfs, sound = sound, music = music, recents = known.recents, freeable = known.junk?.let { it.freeable + trashBytes },
             shelf = known.readable?.let { readable -> home.space?.let { usageOf(it.used, readable) } },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

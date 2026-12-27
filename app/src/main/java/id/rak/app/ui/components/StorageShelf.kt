@@ -121,8 +121,9 @@ fun StorageShelf(
     }
 }
 
+/** From 0 to 1, once, as soon as it is [ready]. */
 @Composable
-private fun rememberRise(rises: Boolean, ready: Boolean): Animatable<Float, *> {
+internal fun rememberRise(rises: Boolean, ready: Boolean): Animatable<Float, *> {
     var done by rememberSaveable { mutableStateOf(!rises) }
     val rise = remember { Animatable(if (done) 1f else 0f) }
     LaunchedEffect(ready) {

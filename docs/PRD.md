@@ -81,7 +81,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
 | FR-23 | Folder terkunci | Should | 7 |
 | FR-24 | Lihat gambar sekilas | Should | 8 |
 | FR-25 | Pembaca PDF | Should | 8 |
-| FR-26 | Gerak saat membuka | Should | 8 |
+| FR-26 | Gerak | Should | 8, 9 |
 
 ## 6. Kebutuhan fungsional
 
@@ -97,12 +97,16 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-01-3: jika izin dicabut saat aplikasi berjalan, tab File menampilkan ajakan izin.
 
 ### FR-02 Beranda dengan rak penyimpanan
-- **Aturan:** isi berurutan: sisa ruang, rak, baris "bisa dikosongkan", tempat (Internal, Kartu SD, Google Drive, Immich, Sampah), terakhir dibuka (maks. 20). Hitungan jenis ada di §7.1.
+- **Aturan:** Beranda merangkum seluruh aplikasi. Isi berurutan: sisa ruang, rak, baris "bisa dikosongkan", fitur utama (PDF, Equalizer, musik), tempat (Internal, Kartu SD, Google Drive, Immich, Sampah, Terkunci), terakhir dibuka (5 file, sisanya sampai 20 lewat "Tampilkan lainnya"). Hitungan jenis ada di §7.1.
 - **Penerimaan:**
   - AC-02-1: jumlah semua punggung sama dengan ruang terpakai, selisih maksimal 0,1 GB.
   - AC-02-2: mengetuk punggung Musik membuka tab Musik; Foto, Video, Dokumen, dan Lainnya membuka daftar jenis itu; Aplikasi membuka pengaturan penyimpanan sistem.
   - AC-02-3: tanpa kartu SD, kotak Kartu SD tidak ditampilkan.
   - AC-02-4: Google Drive dan Immich yang belum terhubung tampil dengan keterangan "Hubungkan" dan membuka halaman pengaturannya.
+  - AC-02-5: kartu PDF menyebut jumlah PDF di HP dan membuka daftarnya; jumlahnya sama dengan isi daftar.
+  - AC-02-6: kartu Equalizer menggambar kelima nada yang sedang dipakai, menyebut "Mati", nama pilihannya, atau "Atur sendiri", dan membuka pengaturannya.
+  - AC-02-7: kartu musik menyebut jumlah lagu dan lagu terakhir, membuka tab Musik, dan tombolnya memutar semua lagu secara acak. Tanpa lagu, kartunya tidak ada.
+  - AC-02-8: hanya 5 file terakhir yang tampil sampai pengguna meminta sisanya.
 
 ### FR-03 Jelajah folder
 - **Aturan:** folder selalu di atas file; urut nama, tanggal, ukuran, atau jenis, naik atau turun, diingat per folder; tampilan daftar atau kisi; file berawalan titik tersembunyi secara bawaan; jejak lokasi bisa diketuk; tombol kembali naik satu folder. Urutan nama memakai angka alami.
@@ -307,12 +311,14 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-25-2: yang ada di bawah jari tetap di bawah jari selama diperbesar, dan hurufnya tajam lagi setelah jari berhenti.
   - AC-25-3: kata sandi tidak disimpan dan tidak ditulis ke log.
 
-### FR-26 Gerak saat membuka
+### FR-26 Gerak
 - **Aturan:** DESIGN §2.4.
 - **Penerimaan:**
   - AC-26-1: folder membesar dari tempat jari mengetuk, dan saat kembali mengecil ke tempat yang sama. Berpindah tab hanya memudar.
   - AC-26-2: rak di Beranda naik satu per satu sekali saja setiap aplikasi dibuka.
   - AC-26-3: dengan animasi Android dimatikan semuanya langsung di tempat.
+  - AC-26-4: tombol dan kartu mengecil sedikit selama ditekan dan kembali setelah dilepas.
+  - AC-26-5: yang datang dan pergi (isi daftar, tab, pemutar mini, bilah aksi, tanda centang) berganti dengan memudar, tidak melompat.
 
 ## 7. Aturan (acuan utama)
 

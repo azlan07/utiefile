@@ -8,6 +8,7 @@ import id.rak.app.data.music.MusicRepository
 import id.rak.app.data.music.PlaylistRepository
 import id.rak.app.data.prefs.SettingsRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,13 +32,17 @@ data class MusicUiState(
     val playlists: List<SongList> = emptyList(),
 )
 
+/** Every song the owner wants to see. */
+fun libraryOf(music: MusicRepository, settings: SettingsRepository): Flow<List<SongEntity>> =
+    combine(music.songs, settings.settings.map { it.skipShort }.distinctUntilChanged()) { songs, skip -> songs.withoutShort(skip) }
+
 /** One library for the music tab and for every album, artist and folder opened from it. */
 class MusicViewModel(music: MusicRepository, playlists: PlaylistRepository, settings: SettingsRepository) : ViewModel() {
     private val sort = MutableStateFlow(SongSort.Title)
     private val tab = MutableStateFlow(MusicTab.Songs)
     val currentTab: StateFlow<MusicTab> = tab
 
-    private val library = combine(music.songs, settings.settings.map { it.skipShort }.distinctUntilChanged()) { songs, skip -> songs.withoutShort(skip) }
+    private val library = libraryOf(music, settings)
 
     /** Null while the library is being read. */
     val state: StateFlow<MusicUiState?> = combine(library, sort, combine(playlists.playlists, music.songs, ::songListsOf)) { songs, sort, lists ->

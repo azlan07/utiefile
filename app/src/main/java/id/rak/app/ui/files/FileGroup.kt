@@ -36,6 +36,7 @@ enum class FileGroup(@param:StringRes val title: Int, val view: FolderView, val 
     Videos(R.string.kind_video, newest.copy(grid = true), FileKind.Video),
     Documents(R.string.kind_document, newest, FileKind.Document),
     Others(R.string.kind_other, newest, FileKind.Other),
+    Pdfs(R.string.kind_pdf, newest),
     Large(R.string.clean_large, largest),
     Installers(R.string.clean_installers, largest);
 
@@ -44,6 +45,13 @@ enum class FileGroup(@param:StringRes val title: Int, val view: FolderView, val 
         fun of(kind: FileKind) = entries.firstOrNull { it.kind == kind }
     }
 }
+
+private val FileEntry.isPdf get() = !isDirectory && extension == "pdf"
+
+/** How many files the list of [FileGroup.Pdfs] shows. Null while nobody knows yet. */
+fun pdfCount(catalog: Flow<Catalog?>, settings: SettingsRepository): Flow<Int?> =
+    combine(catalog, settings.settings.map { it.showHidden }.distinctUntilChanged()) { files, showHidden -> files?.entries?.count { it.isPdf && (showHidden || !it.isTuckedAway) } }
+        .distinctUntilChanged().flowOn(Dispatchers.Default)
 
 /** A [FileGroup] in the clothes of a folder, so that it can be shown, sorted and selected in the same way. */
 class FileGroupViewModel(
@@ -55,6 +63,7 @@ class FileGroupViewModel(
     private val files: Flow<List<FileEntry>?> = when (group) {
         FileGroup.Large -> report.map { it?.large }
         FileGroup.Installers -> report.map { it?.installers }
+        FileGroup.Pdfs -> catalog.map { files -> files?.entries?.filter { it.isPdf } }
         else -> catalog.map { files -> files?.entries?.filter { !it.isDirectory && it.kind == group.kind } }
     }
 

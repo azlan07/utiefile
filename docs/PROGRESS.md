@@ -108,7 +108,20 @@ Bukti fase 8: 793 uji lolos, lint tanpa error. APK rilis dicoba di emulator Andr
 
 Belum diuji di perangkat: logo saat aplikasi dibuka (baru ada di Android 12), PDF berkata sandi di Android 15, foto dan PDF yang sangat besar, dan kelancaran semua gerak (emulatornya tanpa akselerasi).
 
+## Fase 9: Beranda sebagai rangkuman
+- [x] P9-T01 Isi Beranda (2026-12-27)
+- [x] P9-T02 Gerak kecil (2026-12-27)
+
+Bukti fase 9: 805 uji lolos, lint tanpa error. APK rilis dicoba di emulator Android 11 (2026-12-27), dipasang di atas 0.0.2 beta tanpa kehilangan data:
+- Kartu PDF menyebut 7 file dan daftarnya berisi 7. Memilih "Bass" di pengaturan langsung terlihat di kartu Equalizer.
+- "Acak semua" memutar musik, lalu kartunya menyebut lagu terakhir.
+- Tab Musik, daftar ke kisi, pilih file, dan membuka PDF berjalan tanpa crash.
+- Gerak Beranda dan tab Musik dilihat bingkai demi bingkai dari uji. Uji gambar menemukan kartu masalah Immich yang melar memenuhi layar; sudah diperbaiki.
+- Uji "membatalkan di tengah jalan" di Folder terkunci kadang gagal karena pekerjaannya mulai sebelum ujinya siap. Urutannya kini pasti, yang diperiksa tetap sama.
+
+Belum diuji di perangkat: kelancaran geraknya, karena emulatornya tanpa akselerasi.
+
 ## Pertanyaan untuk pemilik
 Lihat asumsi di `docs/DECISIONS.md`.
 1. P5-T02: buat proyek Google Cloud mengikuti `docs/SETUP-DRIVE.md`, lalu coba masuk di HP.
-2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7 dan 8.
+2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7, 8, dan 9.

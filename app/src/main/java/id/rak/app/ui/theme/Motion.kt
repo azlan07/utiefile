@@ -38,6 +38,9 @@ object RakMotion {
     /** A page waits until the one before it is almost gone. Two of them at once are a blur of words. */
     fun <T> appear() = tween<T>(durationMillis = 200, delayMillis = 60)
 
+    /** Parts of a page that come up one after the other. */
+    fun <T> follow(order: Int) = tween<T>(durationMillis = 320, delayMillis = 60 * order, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
+
     /** Colours that follow the cover, and a row that is pointed out. */
     fun <T> tint() = tween<T>(durationMillis = 400)
 }

@@ -1,5 +1,6 @@
 package id.rak.app.ui.immich
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,8 @@ import id.rak.app.ui.components.AlbumWidth
 import id.rak.app.ui.components.CornerButton
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.SegmentRow
+import id.rak.app.ui.components.fades
+import id.rak.app.ui.components.sideways
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
@@ -80,6 +83,12 @@ class ImmichActions(
     val fix: (ImmichTrouble) -> Unit = {},
 )
 
+private data class ImmichPage(val state: ImmichUiState, val tab: ImmichTab) {
+    private val known get() = if (tab == ImmichTab.Photos) state.months else state.albums
+    /** Another one of these is worth a movement. */
+    val look get() = listOf(tab, known == null, known?.isEmpty(), if (known == null) state.trouble else null)
+}
+
 /** [album] is the name of the one album that is shown, or null for the whole library with its tabs. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,12 +99,15 @@ fun ImmichScreen(state: ImmichUiState, link: ImmichLink, tab: ImmichTab, album: 
             val known = if (tab == ImmichTab.Photos) state.months else state.albums
             if (known != null) state.trouble?.let { TroubleCard(it, actions.fix, Modifier.padding(bottom = 8.dp)) }
             PullToRefreshBox(state.refreshing && known != null, actions.refresh, Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    known == null -> state.trouble.let { if (it == null) LoadingGrid() else TroubleCard(it, actions.fix) }
+                AnimatedContent(
+                    ImmichPage(state, tab), Modifier.fillMaxSize(), contentKey = { it.look }, label = "page",
+                    transitionSpec = { if (targetState.tab == initialState.tab) fades() else sideways(targetState.tab > initialState.tab) },
+                ) { (state, tab) -> val known = if (tab == ImmichTab.Photos) state.months else state.albums; when {
+                    known == null -> state.trouble.let { if (it == null) LoadingGrid() else Box { TroubleCard(it, actions.fix) } } // the box keeps the card from filling the page
                     known.isEmpty() -> EmptyState(stringResource(if (tab == ImmichTab.Photos) R.string.immich_empty_title else R.string.immich_no_albums_title), stringResource(if (tab == ImmichTab.Photos) R.string.immich_empty_body else R.string.immich_no_albums_body))
                     tab == ImmichTab.Photos -> Timeline(state, actions)
                     else -> Albums(state.albums.orEmpty(), actions.openAlbum)
-                }
+                } }
             }
         }
         if (actions.upload != null) CornerButton(R.drawable.ic_upload, stringResource(R.string.immich_upload_from_phone), actions.upload, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp))

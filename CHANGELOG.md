@@ -1,5 +1,15 @@
 # Perubahan
 
+## 0.0.3 beta (27 Desember 2026)
+
+### Baru
+- **Beranda merangkum semuanya:** kartu PDF dengan jumlah filenya, kartu Equalizer yang menggambar nada yang sedang dipakai, dan kartu musik dengan tombol acak semua.
+- **Daftar PDF:** semua PDF di HP dalam satu daftar.
+- **Gerak di lebih banyak tempat:** tombol dan kartu menyusut saat ditekan, isi daftar dan tab berganti dengan memudar, tanda centang dan pemutar mini muncul perlahan, dan tanda suka berdenyut.
+
+### Berubah
+- "Terakhir dibuka" di Beranda menampilkan 5 file. Sisanya muncul lewat "Tampilkan lainnya".
+
 ## 0.0.2 beta (27 Desember 2026)
 
 ### Baru

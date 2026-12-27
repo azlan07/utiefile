@@ -197,6 +197,18 @@ class MusicFlowTest {
         waitFor(hasTestTag("player-title"))
     }
 
+    @Test // AC-02-7
+    fun `home counts the songs, plays them all and remembers the last one`() {
+        compose.onNodeWithTag("tab-Music").performClick()
+        waitFor(hasTestTag("songs"))
+        compose.onNodeWithTag("tab-Home").performClick()
+        waitFor(hasText("Belum ada yang diputar"))
+        waitFor(hasContentDescription("Acak semua"))
+        compose.onNodeWithContentDescription("Acak semua").performSemanticsAction(SemanticsActions.OnClick)
+        until { playback.playing }
+        assertTrue(queue.containsAll(listOf("01 pertama", "02 kedua", "10 kesepuluh")))
+    }
+
     @Test
     fun `the library shows new songs, albums and artists`() { // AC-10-1
         compose.onNodeWithTag("tab-Music").performClick()
