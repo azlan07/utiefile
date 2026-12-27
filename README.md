@@ -1,7 +1,23 @@
+<p align="center"><img src="docs/images/preview.png" alt="utiefile, file manager dan pemutar musik untuk Android" width="100%"></p>
+
 # utiefile
 
-File manager dan pemutar musik untuk Android dalam satu aplikasi. Ditulis dengan Kotlin dan Jetpack Compose, APK rilisnya sekitar 3,7 MB, dan berjalan di Android 8 ke atas.
+File manager dan pemutar musik untuk Android dalam satu aplikasi. Ditulis dengan Kotlin dan Jetpack Compose, APK rilisnya 3,7 MB, dan berjalan di Android 8 ke atas.
 
+**[Unduh APK 0.0.1 beta](https://github.com/azlan07/utiefile/raw/main/release/utiefile-0.0.1-beta.apk)** · [Cara pasang](#pasang) · [Perubahan](CHANGELOG.md)
+
+## Tampilan
+| Beranda | File | Pemutar |
+|:---:|:---:|:---:|
+| <img src="docs/images/beranda.png" alt="Beranda dengan rak pemakaian penyimpanan" width="240"> | <img src="docs/images/file.png" alt="Isi folder Download dengan tombol Putar folder ini" width="240"> | <img src="docs/images/pemutar.png" alt="Pemutar musik dengan gelombang suara" width="240"> |
+
+| Equalizer | Kirim lewat Wi-Fi | Folder terkunci |
+|:---:|:---:|:---:|
+| <img src="docs/images/suara.png" alt="Equalizer lima nada" width="240"> | <img src="docs/images/kirim.png" alt="Kode QR untuk mengirim file" width="240"> | <img src="docs/images/terkunci.png" alt="Daftar file di folder terkunci" width="240"> |
+
+Ada juga [tema gelap](docs/images/gelap.png) dan hitam pekat. Isi di gambar adalah data contoh.
+
+## Fitur
 | Bagian | Isinya |
 |---|---|
 | File | Jelajah, cari, pilih banyak, salin dan pindah dengan bentrok yang ditanyakan, ZIP, Sampah 30 hari, file besar dan duplikat |
@@ -14,6 +30,9 @@ File manager dan pemutar musik untuk Android dalam satu aplikasi. Ditulis dengan
 utiefile tidak punya server, akun, iklan, atau pelacak. Internet hanya dipakai untuk Drive dan Immich yang kamu hubungkan sendiri. "Kirim lewat Wi-Fi" berjalan langsung antar perangkat.
 
 > **Kata sandi folder terkunci tidak bisa dipulihkan.** Simpan di tempat aman, dan buat cadangannya sesekali dari menu di folder itu.
+
+## Status
+Versi beta. APK-nya sudah dicoba di emulator Android 11. Yang belum diuji di HP asli ada di [docs/TESTING.md](docs/TESTING.md#3-daftar-cek-di-hp).
 
 ## Pasang
 1. Unduh [`release/utiefile-0.0.1-beta.apk`](release/utiefile-0.0.1-beta.apk) ke HP, lalu ketuk filenya.
@@ -46,3 +65,5 @@ scripts/check-apk.sh app/build/outputs/apk/release/app-release.apk   # ukuran, t
 
 ## Dokumen
 Mulai dari [AGENTS.md](AGENTS.md). Kemajuan ada di [docs/PROGRESS.md](docs/PROGRESS.md), keputusan di [docs/DECISIONS.md](docs/DECISIONS.md), dan perubahan tiap versi di [CHANGELOG.md](CHANGELOG.md).
+
+Dibuat oleh **utiedev**.
