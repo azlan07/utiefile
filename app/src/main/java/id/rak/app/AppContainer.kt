@@ -36,6 +36,7 @@ import id.rak.app.data.storage.JunkScanner
 import id.rak.app.data.storage.StorageRepository
 import id.rak.app.data.storage.UsageRepository
 import id.rak.app.data.storage.Volumes
+import id.rak.app.data.vault.Vault
 import id.rak.app.playback.PlaybackController
 import id.rak.app.playback.QueueFiles
 import id.rak.app.playback.QueueStore
@@ -89,6 +90,10 @@ class AppContainer(private val context: Context, private val outside: Outside) {
     val addresses get() = outside.addresses
     /** Chosen for the page that hands them to other devices. */
     var sending: List<FileEntry> = emptyList()
+    /** Chosen to be locked. */
+    var locking: List<FileEntry> = emptyList()
+    val vault by lazy { Vault(disk, volumes::primaryPath, operator, outside.deviceLock, context.filesDir, context.cacheDir.resolve("vault"), scope, SystemClock::elapsedRealtime) }
+    val deviceLock get() = outside.deviceLock
     val sound by lazy { SoundControl(settings, scope) }
     val queueStore by lazy {
         val place = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) { context.preferencesDataStoreFile("playback") }
@@ -113,7 +118,7 @@ class AppContainer(private val context: Context, private val outside: Outside) {
     /** Once per process, as soon as files may be touched and before the first operation can start. */
     fun tidyUp(): Job = tidied ?: scope.launch {
         TrashCleanupJob.schedule(context)
-        withContext(Dispatchers.IO) { disk.clearParts() }
+        withContext(Dispatchers.IO) { disk.clearParts(); vault.clearViews() }
         trash.cleanUp()
         cloud.resumeTransfers() // not before the leftovers are gone
     }.also { tidied = it }

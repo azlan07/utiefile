@@ -58,6 +58,7 @@ class HomeActions(
     val openKind: (FileKind) -> Unit = {},
     val openFolder: (path: String?) -> Unit = {},
     val openTrash: () -> Unit = {},
+    val openVault: () -> Unit = {},
     val openDrive: () -> Unit = {},
     val openImmich: () -> Unit = {},
     val clean: () -> Unit = {},
@@ -167,7 +168,7 @@ private fun Places(state: HomeUiState?, actions: HomeActions) {
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = RakSpace.edge),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = if (hasLargeText() || state?.cards.isNullOrEmpty()) 2 else 3, // without a card there are four
+        maxItemsInEachRow = if (hasLargeText()) 2 else 3,
     ) {
         val free = @Composable { space: Space -> stringResource(R.string.place_free, Formatters.size(space.free)) }
         PlaceBox(stringResource(R.string.place_internal), state?.space?.let { free(it) }.orEmpty()) { actions.openFolder(null) }
@@ -178,6 +179,7 @@ private fun Places(state: HomeUiState?, actions: HomeActions) {
         PlaceBox(stringResource(R.string.immich), linked(state?.immich == true), actions.openImmich)
         val trash = state?.trashBytes ?: 0
         PlaceBox(stringResource(R.string.trash_title), if (trash == 0L) stringResource(R.string.place_trash_empty) else Formatters.size(trash), actions.openTrash)
+        PlaceBox(stringResource(R.string.vault_title), stringResource(R.string.vault_place), actions.openVault)
     }
 }
 

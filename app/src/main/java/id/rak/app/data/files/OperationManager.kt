@@ -21,7 +21,8 @@ import java.util.concurrent.atomic.AtomicLong
 
 enum class OperationKind(val isCloud: Boolean = false) { Copy, Move, Extract, Compress, Upload(true), Download(true),
     /** A look at a file that is elsewhere. */
-    Open(true) }
+    Open(true),
+    Lock, Unlock, Backup, Restore }
 
 /** What the user asked for, in the words of the progress sheet. */
 data class OperationSpec(val kind: OperationKind, val count: Int, val targetPath: String, val targetName: String)

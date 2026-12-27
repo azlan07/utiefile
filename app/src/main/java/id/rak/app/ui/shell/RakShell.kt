@@ -217,6 +217,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                             },
                             openFolder = { path -> nav.openPlace(path) },
                             openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
+                            openVault = dropUnlessResumed { nav.navigate(Routes.vault()) },
                             openDrive = dropUnlessResumed { nav.navigate(if (services.drive) Routes.drive() else Routes.DRIVE_SETTINGS) },
                             openImmich = dropUnlessResumed { nav.navigate(if (services.immich) Routes.IMMICH else Routes.immichSettings()) },
                             clean = dropUnlessResumed { nav.navigate(Routes.CLEAN) },
@@ -272,6 +273,9 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                     SettingsScreen(container.settings, services, onBack = dropUnlessResumed { nav.popBackStack() })
                 }
                 composable(Routes.SHARE) { Share(nav, container) }
+                composable(Routes.VAULT, listOf(navArgument(Routes.PATH) { type = NavType.StringType; nullable = true; defaultValue = null })) { page ->
+                    LockedFolder(page.arguments?.getString(Routes.PATH), nav, container, actions, intents, curtain, askToNotify)
+                }
                 composable(Routes.SOUND) {
                     val sound by container.sound.state.collectAsStateWithLifecycle()
                     SoundScreen(sound, container.sound::change, onBack = dropUnlessResumed { nav.popBackStack() })
@@ -321,6 +325,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             if (services.immich) actions.uploadToImmich(entries) else { actions.hideSheet(); nav.navigate(Routes.immichSettings()) }
         },
         sendOverWifi = { entries -> container.sending = entries; nav.navigate(Routes.SHARE) { launchSingleTop = true } },
+        lock = { entries -> container.locking = entries; nav.navigate(Routes.vault()) { launchSingleTop = true } },
     ) { entries -> if (entries.any { it.isInDrive }) Measure(entries.size, entries.sumOf { it.size }) else withContext(Dispatchers.IO) { container.disk.measure(entries.map { it.path }) } }
     PlaylistSheets(editing, editor)
     val operation = files.operation

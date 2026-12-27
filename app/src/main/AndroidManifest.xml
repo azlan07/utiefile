@@ -26,6 +26,8 @@
     <!-- For Google Drive and the owner's own Immich server: every request passes CloudHttp, which knows no other host. And for ShareServer, while its page is open. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Opens the locked folder with whatever opens the phone. Android shows the question, utiefile only gets yes or no. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Android 17: for sending files to devices on the same Wi-Fi, and for Immich at home. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 

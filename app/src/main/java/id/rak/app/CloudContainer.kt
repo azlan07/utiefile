@@ -36,6 +36,8 @@ import id.rak.app.data.files.OperationManager
 import id.rak.app.data.files.ViewCache
 import id.rak.app.data.prefs.CloudSettings
 import id.rak.app.data.prefs.SecretStore
+import id.rak.app.data.vault.DeviceLock
+import id.rak.app.data.vault.PhoneLock
 import id.rak.app.data.share.LocalAddresses
 import id.rak.app.data.share.PhoneAddresses
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,7 @@ open class Outside(private val context: Context) {
     open val networks: NetworkMonitor by lazy { AndroidNetworks(context) }
     open val tailscale: Tailscale by lazy { TailscaleBridge(context) }
     open val addresses: LocalAddresses get() = PhoneAddresses
+    open val deviceLock: DeviceLock by lazy { PhoneLock(context) }
     open val secrets: SecretStore by lazy { SecretStore() }
 }
 

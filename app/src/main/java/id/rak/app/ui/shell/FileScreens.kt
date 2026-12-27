@@ -1,15 +1,21 @@
 package id.rak.app.ui.shell
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -29,6 +35,8 @@ import id.rak.app.data.files.name
 import id.rak.app.data.share.SharePage
 import id.rak.app.data.storage.Cleaner
 import id.rak.app.data.storage.Scan
+import id.rak.app.data.vault.BACKUP_SUFFIX
+import id.rak.app.data.vault.VaultState
 import id.rak.app.ui.clean.CleanActions
 import id.rak.app.ui.clean.CleanScreen
 import id.rak.app.ui.clean.CleanUiState
@@ -56,6 +64,9 @@ import id.rak.app.ui.search.SearchScreen
 import id.rak.app.ui.search.SearchViewModel
 import id.rak.app.ui.share.ShareScreen
 import id.rak.app.ui.share.ShareViewModel
+import id.rak.app.ui.vault.VaultActions
+import id.rak.app.ui.vault.VaultScreen
+import id.rak.app.ui.vault.VaultViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -69,10 +80,10 @@ internal class FileOpener(
     /** [songs] become the queue when [file] is one of them. While files are picked for an upload, a tap picks. */
     fun open(file: FileEntry, songs: List<String> = listOf(file.path)) {
         if (!file.isDirectory && actions.state.value.destination != null) return actions.toggle(file)
-        if (file.isDirectory || file.extension == "zip") {
+        if (file.isDirectory || file.extension == "zip" || file.name.endsWith(BACKUP_SUFFIX, ignoreCase = true)) {
             // A second tap during the transition would open it twice. Not launchSingleTop: that would replace this folder, because all folders share one destination.
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
-            nav.navigate(if (file.isDirectory) Routes.folder(file.path) else Routes.zip(file.path))
+            nav.navigate(if (file.isDirectory) Routes.folder(file.path) else if (file.extension == "zip") Routes.zip(file.path) else Routes.vault(file.path))
         } else if (file.isSong) {
             player.play(songs, songs.indexOf(file.path).coerceAtLeast(0), open = true)
         } else if (!intents.start { intents.view(file) }) {
@@ -231,5 +242,45 @@ internal fun Duplicates(nav: NavHostController, container: AppContainer, actions
             delete = { selected -> scope.launch { actions.delete(container.cleaner.confirmed(selected)) } },
             lastOne = { actions.notify(UiText(R.string.duplicates_last)) }, folderOf = { folderName(it.path.substringBeforeLast('/')) },
         ),
+    )
+}
+
+/** The vault. [backup] is a file to restore from. */
+@Composable
+internal fun LockedFolder(backup: String?, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, intents: FileIntents, curtain: Curtain, askToNotify: () -> Unit) {
+    val device = container.deviceLock
+    val viewModel = viewModel {
+        val chosen = container.locking
+        container.locking = emptyList()
+        VaultViewModel(container.vault, container.operations, chosen, backup, { "${container.volumes.primaryPath}/Download" }, { device.isSet }) { actions.notify(it) }
+    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel) {
+        viewModel.cameBack()
+        onStopOrDispose { viewModel.left() }
+    }
+    val activity = LocalActivity.current as? ComponentActivity
+    val scope = rememberCoroutineScope()
+    val title = stringResource(R.string.vault_prompt)
+    val asPhone = { act: () -> Unit -> if (activity != null) scope.launch { if (device.confirm(activity, title)) act() } }
+    // Once by itself, then only on request.
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val opensWithPhone = (state.vault as? VaultState.Locked)?.withPhone == true
+    LaunchedEffect(opensWithPhone) { if (opensWithPhone && !asked && backup == null) { asked = true; asPhone(viewModel::unlockWithPhone) } }
+    VaultScreen(
+        state, device.isSet,
+        VaultActions(
+            back = dropUnlessResumed { nav.popBackStack() }, typed = viewModel::typed, create = viewModel::create, unlock = viewModel::unlock,
+            unlockWithPhone = { asPhone(viewModel::unlockWithPhone) }, usePhone = { on -> if (on) asPhone { viewModel.usePhone(true) } else viewModel.usePhone(false) }, declinePhone = viewModel::declinePhone,
+            changePassword = viewModel::changePassword, lockPending = { askToNotify(); viewModel.lockPending() }, dropPending = viewModel::dropPending,
+            takeOut = { askToNotify(); viewModel.takeOut(it) }, delete = viewModel::delete, backUp = { askToNotify(); viewModel.backUp() }, restore = viewModel::restore, dropBackup = viewModel::dropBackup,
+            open = { file -> viewModel.openElsewhere(file) { copy -> if (!intents.start { intents.view(copy) }) actions.notify(noAppFor(copy)) } }, read = viewModel::read,
+        ),
+        cover = { content ->
+            DisposableEffect(content) {
+                curtain.content = content
+                onDispose { curtain.content = null }
+            }
+        },
     )
 }

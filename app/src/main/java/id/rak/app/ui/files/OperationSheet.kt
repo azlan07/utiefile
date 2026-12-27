@@ -87,6 +87,8 @@ internal fun ColumnScope.OperationContent(operation: Operation, onAnswer: (Confl
                 OperationKind.Extract -> R.string.operation_partly_extract
                 OperationKind.Compress -> R.string.operation_partly_compress
                 OperationKind.Upload, OperationKind.Download, OperationKind.Open -> R.string.operation_partly_cloud
+                OperationKind.Unlock -> R.string.operation_partly_unlock
+                OperationKind.Restore -> R.string.operation_partly_restore
                 else -> R.string.operation_partly_body
             }
             Text(stringResource(reason), Modifier.padding(top = 8.dp), style = RakType.body, color = muted)

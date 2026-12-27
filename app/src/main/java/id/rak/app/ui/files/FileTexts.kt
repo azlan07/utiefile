@@ -30,6 +30,10 @@ fun OperationSpec.doneText(done: Int) = when (kind) {
     OperationKind.Compress -> UiText(R.string.operation_compressed, done, targetName)
     OperationKind.Upload -> UiText(R.string.operation_uploaded, done, targetName)
     OperationKind.Download, OperationKind.Open -> UiText(R.string.operation_downloaded, done, targetName)
+    OperationKind.Lock -> UiText(R.string.operation_locked, done)
+    OperationKind.Unlock -> UiText(R.string.operation_unlocked, done)
+    OperationKind.Backup -> UiText(R.string.operation_backed_up, targetName)
+    OperationKind.Restore -> UiText(R.string.operation_restored, done)
 }
 
 fun TransferError?.message(): UiText = when (this) {

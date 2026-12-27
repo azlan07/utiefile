@@ -25,7 +25,7 @@ class MediaStoreFiles(private val context: Context, private val roots: () -> Lis
             val parents = HashSet<String>()
             while (row.moveToNext()) {
                 val path = row.getString(0) ?: continue
-                if (path in volumes || "/$TRASH_DIR/" in "$path/") continue
+                if (path in volumes || isOwn(path)) continue
                 parents += path.substringBeforeLast('/')
                 if (row.isNull(3)) untyped += entries.size
                 entries += FileEntry(path, path.substringAfterLast('/'), isDirectory = false, row.getLong(1), row.getLong(2) * 1000)

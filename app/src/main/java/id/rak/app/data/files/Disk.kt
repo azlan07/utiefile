@@ -16,6 +16,13 @@ import java.nio.file.attribute.BasicFileAttributes
 import java.util.UUID
 
 const val TRASH_DIR = ".RakTrash"
+/** Files that only a password or the phone's own lock opens (data/vault). */
+const val VAULT_DIR = ".utiefile-terkunci"
+/** Folders of utiefile itself. No list shows them and nothing but their owner touches them. */
+val OWN_DIRS = setOf(TRASH_DIR, VAULT_DIR)
+
+/** Whether [path] lies in one of [OWN_DIRS]. */
+fun isOwn(path: String) = OWN_DIRS.any { "/$it/" in "$path/" }
 private const val PARTS_DIR = "parts"
 private const val PART_SUFFIX = ".rakpart"
 
@@ -29,19 +36,20 @@ open class Disk(private val roots: () -> List<String>, private val readOnlyRoots
 
     fun isReadOnly(path: Path): Boolean = readOnlyRoots().any { path.startsWith(it) }
 
-    /** SECURITY §2: storage roots, Android's own folders and utiefile's Trash. Shared storage ignores case, so does this. */
+    /** SECURITY §2: storage roots, Android's own folders and utiefile's own. Shared storage ignores case, so does this. */
     fun isProtected(path: Path): Boolean {
         val volume = volumeOf(path) ?: return true
         if (path == volume) return true
         return when (volume.relativize(path).toString().lowercase()) {
             "android", "android/data", "android/obb" -> true
-            else -> isInTrash(path)
+            else -> isOwn(path)
         }
     }
 
-    fun isInTrash(path: Path): Boolean {
+    /** Also true for the vault: neither is a place for the owner's hands. */
+    fun isOwn(path: Path): Boolean {
         val volume = volumeOf(path) ?: return false
-        return path != volume && volume.relativize(path).getName(0).toString().equals(TRASH_DIR, ignoreCase = true)
+        return path != volume && volume.relativize(path).getName(0).toString().let { name -> OWN_DIRS.any { it.equals(name, ignoreCase = true) } }
     }
 
     open fun freeBytes(path: Path): Long = path.toFile().usableSpace

@@ -52,7 +52,7 @@ class FileRepository {
         val names = folder.list() ?: return@withContext Listing.Unreadable
         val entries = ArrayList<FileEntry>(names.size)
         for (name in names) {
-            if (name == TRASH_DIR) continue
+            if (name in OWN_DIRS) continue
             ensureActive()
             try { entries += entryOf(File(folder, name).toPath()) } catch (_: IOException) { /* deleted while listing */ }
         }
@@ -61,6 +61,6 @@ class FileRepository {
 
     /** Null when the folder cannot be read. */
     suspend fun childCount(path: String, showHidden: Boolean): Int? = withContext(Dispatchers.IO) {
-        File(path).list()?.count { it != TRASH_DIR && (showHidden || !it.startsWith('.')) }
+        File(path).list()?.count { it !in OWN_DIRS && (showHidden || !it.startsWith('.')) }
     }
 }

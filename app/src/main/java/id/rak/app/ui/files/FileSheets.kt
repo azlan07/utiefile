@@ -176,7 +176,7 @@ internal val FileKind.label get() = when (this) {
 fun FileSheets(
     state: FileActionsState, actions: FileActionsViewModel, askToNotify: () -> Unit, showInFolder: (path: String) -> Unit, addToPlaylist: (List<FileEntry>) -> Unit,
     /** Opens the phone's files to choose what goes to Drive. */
-    uploadTo: (Destination) -> Unit, uploadToImmich: (List<FileEntry>) -> Unit, sendOverWifi: (List<FileEntry>) -> Unit, measure: suspend (List<FileEntry>) -> Measure,
+    uploadTo: (Destination) -> Unit, uploadToImmich: (List<FileEntry>) -> Unit, sendOverWifi: (List<FileEntry>) -> Unit, lock: (List<FileEntry>) -> Unit, measure: suspend (List<FileEntry>) -> Measure,
 ) {
     val dismiss = actions::hideSheet
     @Composable
@@ -213,6 +213,7 @@ fun FileSheets(
                     val name = single?.let { if (it.isDirectory) it.name else it.name.substringBeforeLast('.').ifEmpty { it.name } }
                     actions.show(FileSheet.NewZip(sheet.entries, "${name ?: sheet.entries.first().path.substringBeforeLast('/').substringAfterLast('/')}.zip"))
                 })
+                if (onPhone) SheetAction(stringResource(R.string.vault_lock), R.drawable.ic_lock, { dismiss(); actions.clearSelection(); lock(sheet.entries) })
                 SheetAction(stringResource(R.string.action_info), R.drawable.ic_info, { actions.show(FileSheet.Info(sheet.entries)) })
             }
         }

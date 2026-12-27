@@ -135,6 +135,10 @@ val OperationSpec.titleId get() = when (kind) {
     OperationKind.Upload -> R.string.operation_uploading
     OperationKind.Download -> R.string.operation_downloading
     OperationKind.Open -> R.string.operation_opening
+    OperationKind.Lock -> R.string.operation_locking
+    OperationKind.Unlock -> R.string.operation_unlocking
+    OperationKind.Backup -> R.string.operation_backing_up
+    OperationKind.Restore -> R.string.operation_restoring
 }
 
 val Hold.textId get() = when (this) {

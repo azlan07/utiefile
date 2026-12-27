@@ -191,7 +191,7 @@ class ZipTool(private val disk: Disk, private val maxEntries: Int = MAX_ENTRIES)
     }
 
     private fun refusal(target: Path): TransferError? = when {
-        disk.volumeOf(target) == null || disk.isInTrash(target) -> TransferError.Protected(target.fileName.toString())
+        disk.volumeOf(target) == null || disk.isOwn(target) -> TransferError.Protected(target.fileName.toString())
         !Files.isDirectory(target) -> TransferError.TargetGone
         disk.isReadOnly(target) -> TransferError.ReadOnly
         else -> null

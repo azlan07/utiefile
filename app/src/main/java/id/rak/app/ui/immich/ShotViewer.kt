@@ -138,9 +138,15 @@ internal fun Poster(shot: Shot, modifier: Modifier = Modifier, onFailed: (Boolea
 
 @Composable
 private fun Picture(shot: Shot, active: Boolean, onTap: () -> Unit) {
-    val zoom = remember(shot.id) { Zoom() }
     var failed by remember(shot.id) { mutableStateOf(false) }
     val spoken = stringResource(if (shot.isVideo) R.string.immich_video_spoken else R.string.immich_photo_spoken, Formatters.date(shot.takenAt))
+    Zoomable(shot.id, spoken, active, onTap, failed) { Poster(shot, it) { bad -> failed = bad } }
+}
+
+/** A picture that two fingers or a double tap enlarge. [picture] gets the modifier that holds it. */
+@Composable
+internal fun Zoomable(key: Any, spoken: String, active: Boolean, onTap: () -> Unit, failed: Boolean, picture: @Composable (Modifier) -> Unit) {
+    val zoom = remember(key) { Zoom() }
     LaunchedEffect(active) { if (!active) zoom.reset() }
     Box(
         Modifier.fillMaxSize().clipToBounds().onSizeChanged { zoom.size = it.toSize() }
@@ -163,7 +169,7 @@ private fun Picture(shot: Shot, active: Boolean, onTap: () -> Unit) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Poster(shot, Modifier.graphicsLayer { scaleX = zoom.scale; scaleY = zoom.scale; translationX = zoom.offset.x; translationY = zoom.offset.y }) { failed = it }
+        picture(Modifier.graphicsLayer { scaleX = zoom.scale; scaleY = zoom.scale; translationX = zoom.offset.x; translationY = zoom.offset.y })
         if (failed) Text(stringResource(R.string.viewer_failed), color = Color.White, style = RakType.body)
     }
 }

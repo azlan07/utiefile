@@ -115,7 +115,7 @@ class FileCatalog(
         val found = mutableListOf<FileEntry>()
         val folders = mutableSetOf<String>()
         for (top in tops) {
-            if ("/$TRASH_DIR/" in "$top/") continue
+            if (isOwn(top)) continue
             val entry = stat(top) ?: continue
             found += entry
             if (entry.isDirectory) descend(File(top), emptyMap(), found)
@@ -141,7 +141,7 @@ class FileCatalog(
             currentCoroutineContext().ensureActive()
             val folder = waiting.removeLast()
             for (name in folder.list() ?: continue) {
-                if (name == TRASH_DIR) continue
+                if (name in OWN_DIRS) continue
                 val file = File(folder, name)
                 val entry = known[file.path] ?: stat(file.path) ?: continue
                 found += entry

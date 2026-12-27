@@ -12,4 +12,8 @@
     <cache-path
         name="view"
         path="view/" />
+    <!-- Copies of locked files for a look in other apps. Gone when the owner comes back. -->
+    <cache-path
+        name="vault"
+        path="vault/" />
 </paths>

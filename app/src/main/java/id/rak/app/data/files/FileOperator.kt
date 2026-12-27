@@ -72,7 +72,7 @@ class FileOperator(
     private suspend fun naming(parent: Path, name: String, from: String? = null, act: (Path) -> Unit): NameOutcome {
         checkName(name)?.let { return NameOutcome.Failed(it) }
         val target = parent.resolve(name.trim())
-        if (disk.volumeOf(target) == null || disk.isInTrash(target)) return NameOutcome.Failed(NameError.Protected)
+        if (disk.volumeOf(target) == null || disk.isOwn(target)) return NameOutcome.Failed(NameError.Protected)
         return try {
             withContext(NonCancellable) {
                 act(target)
@@ -88,9 +88,9 @@ class FileOperator(
 
     private fun refusal(sources: List<Path>, target: Path, move: Boolean): TransferError? {
         // Android's own folders may be copied, but only a user of a file manager from 2010 would move them.
-        sources.firstOrNull { if (move) disk.isProtected(it) else disk.volumeOf(it) == null || disk.isInTrash(it) }
+        sources.firstOrNull { if (move) disk.isProtected(it) else disk.volumeOf(it) == null || disk.isOwn(it) }
             ?.let { return TransferError.Protected(it.fileName.toString()) }
-        if (disk.volumeOf(target) == null || disk.isInTrash(target)) return TransferError.Protected(target.fileName.toString())
+        if (disk.volumeOf(target) == null || disk.isOwn(target)) return TransferError.Protected(target.fileName.toString())
         if (!Files.isDirectory(target)) return TransferError.TargetGone
         if (disk.isReadOnly(target) || move && sources.any(disk::isReadOnly)) return TransferError.ReadOnly
         val real = target.toRealPath()
