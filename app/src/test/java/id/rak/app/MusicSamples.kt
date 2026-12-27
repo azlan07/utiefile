@@ -1,7 +1,11 @@
 package id.rak.app
 
 import androidx.test.core.app.ApplicationProvider
+import android.graphics.Bitmap
 import coil3.ImageLoader
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.request.SuccessResult
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.intercept.Interceptor
@@ -33,6 +37,13 @@ object MusicSamples {
     val library = albumsOf(songs).let { MusicUiState(songs, it, artistsOf(songs), foldersOf(songs), shelfOf(it)) }
 
     val samples = FloatArray(57) { 0.25f + 0.7f * abs(sin(it * 0.41) * sin(it * PI / 57)).toFloat() }
+
+    /** Every picture that is asked for turns out to be [bitmap]. */
+    @OptIn(DelicateCoilApi::class)
+    fun withPicture(bitmap: Bitmap) {
+        val one = Interceptor { chain -> SuccessResult(bitmap.asImage(), chain.request, DataSource.MEMORY) }
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(ApplicationProvider.getApplicationContext()).components { add(one) }.build())
+    }
 
     @OptIn(DelicateCoilApi::class)
     fun withoutPictures() {

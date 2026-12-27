@@ -32,7 +32,8 @@ import androidx.compose.ui.unit.dp
 internal fun Modifier.dragSelect(
     scroll: ScrollableState,
     itemAt: (Offset) -> Int?,
-    onStart: (Int) -> Unit,
+    /** False when the press meant something else. Then moving on selects nothing. */
+    onStart: (Int) -> Boolean,
     onReach: (from: Int, to: Int) -> Unit,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
@@ -55,12 +56,12 @@ internal fun Modifier.dragSelect(
     return pointerInput(scroll) {
         selectByLongPress(
             onStart = { at ->
-                find(at)?.let { index ->
+                val index = find(at)
+                if (index != null) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    anchor = index
-                    start(index)
+                    if (start(index)) anchor = index
                 }
-                anchor != null
+                index != null
             },
             onMove = { at ->
                 finger = at.copy(y = at.y.coerceIn(0f, size.height - 1f))

@@ -635,4 +635,25 @@
     <string name="operation_restored">%1$s file dipulihkan</string>
     <string name="operation_partly_unlock">Yang ini tidak bisa dikembalikan dan masih ada di folder terkunci:</string>
     <string name="operation_partly_restore">Sebagian isi cadangan ini rusak dan tidak dipulihkan:</string>
+    <string name="action_preview">Lihat sekilas</string>
+    <string name="action_open_elsewhere">Buka di aplikasi lain</string>
+    <string name="preview_open">Buka</string>
+    <string name="preview_spoken">Foto %1$s</string>
+    <string name="preview_failed">Gambar ini tidak bisa ditampilkan di sini. Coba buka di aplikasi lain.</string>
+    <string name="pdf_opening">Membuka PDF</string>
+    <string name="pdf_page_short">%1$d / %2$d</string>
+    <string name="pdf_page_button">Halaman %1$d dari %2$d, pindah halaman</string>
+    <string name="pdf_page_spoken">Halaman %1$d dari %2$d</string>
+    <string name="pdf_page_failed">Halaman ini tidak bisa ditampilkan.</string>
+    <string name="pdf_jump_title">Pindah halaman</string>
+    <string name="pdf_jump_label">Nomor halaman, 1 sampai %1$d</string>
+    <string name="pdf_jump_wrong">Tulis angka dari 1 sampai %1$d.</string>
+    <string name="pdf_jump">Pindah</string>
+    <string name="pdf_locked_title">PDF ini dikunci</string>
+    <string name="pdf_locked_body">Masukkan kata sandinya untuk membacanya. Kata sandi ini tidak disimpan.</string>
+    <string name="pdf_locked_elsewhere">PDF ini memakai kata sandi. Di versi Android ini utiefile belum bisa membukanya, coba aplikasi lain.</string>
+    <string name="pdf_broken_title">PDF ini tidak bisa dibuka</string>
+    <string name="pdf_broken_body">Filenya rusak, atau unduhannya belum selesai.</string>
+    <string name="pdf_missing_title">PDF ini tidak ditemukan</string>
+    <string name="pdf_missing_body">Mungkin sudah dipindah atau dihapus.</string>
 </resources>

@@ -30,6 +30,9 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 17. Suara: AC-21-1 sampai AC-21-3 dihitung pada sampel (`SoundTest`).
 18. Server kirim: tanpa kode selalu 404, `Range`, dan semua sambungan putus saat ditutup (`ShareServerTest`).
 19. Folder terkunci: tiap bagian file yang diubah, ditukar, atau dipotong ditolak; gagal di tengah meninggalkan aslinya (`VaultFormatTest`, `VaultTest`).
+20. Pratinjau: tekan lama pada gambar tidak memilih, selagi memilih tetap memilih (`PreviewFlowTest`).
+21. PDF: pembesaran menahan titik di bawah jari, lompat halaman, kata sandi, file rusak (`PageZoomTest`, `PdfScreenTest`, `PdfViewModelTest`). Halaman aslinya hanya bisa digambar Android sungguhan: Robolectric mengembalikan 0 halaman.
+22. Gerak: titik asal folder tersimpan untuk jalan pulang, rak naik sekali, dan animasi mati (`PageMotionTest`, `MotionTest`).
 
 ## 3. Daftar cek di HP
 - [ ] Musik jalan 30 menit dengan layar mati.
@@ -47,6 +50,10 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 - [ ] Fase 7: pindai kode kirim dengan kamera HP lain, unduh file besar, lalu coba juga lewat hotspot.
 - [ ] Fase 7: Android 17: dialog izin perangkat sekitar muncul di layar kirim.
 - [ ] Fase 7: dengarkan equalizer lewat headset, geser pelan sambil lagu berjalan: tidak ada bunyi klik.
+- [ ] Fase 8: buka aplikasi dari keadaan tertutup di Android 12 ke atas: logo melebur ke Beranda tanpa kedipan.
+- [ ] Fase 8: buka dan tutup folder berulang kali, juga dengan gestur kembali: geraknya mulus.
+- [ ] Fase 8: tekan lama foto 50 MP dan HEIC.
+- [ ] Fase 8: buka PDF hasil pindai yang besar, perbesar, dan geser. Android 15 ke atas: buka PDF berkata sandi.
 
 ## 4. Perintah
 Lihat `AGENTS.md` §4.

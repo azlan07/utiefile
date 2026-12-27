@@ -65,13 +65,14 @@ app/src/main/
     data/cloud/drive/   DriveAuth.kt  DriveApi.kt  DriveRepository.kt
     data/cloud/immich/  ImmichApi.kt  ImmichConnector.kt  ImmichTransfers.kt  TailscaleBridge.kt
     data/share/ QrCode.kt  ShareServer.kt  SharePage.kt  LocalAddresses.kt
+    data/pdf/   PdfPages.kt
     data/vault/ VaultFormat.kt  VaultKeys.kt  Vault.kt  DeviceLock.kt
     playback/   PlaybackService.kt  PlaybackController.kt  QueueStore.kt  QueueFiles.kt  QueueItems.kt  ExternalAudio.kt  SleepTimer.kt
     playback/sound/ SoundSettings.kt  Filters.kt  SoundProcessor.kt  ReplayGain.kt  SoundControl.kt
     ui/theme/   Color.kt  Type.kt  Shape.kt  Motion.kt  RakTheme.kt
     ui/components/ (daftar di DESIGN §3)
-    ui/shell/   RakShell.kt  FileScreens.kt  CloudScreens.kt  PlayerHost.kt  Routes.kt
-    ui/{permission,home,files,search,clean,music,player,settings,immich,sound,share,vault}/
+    ui/shell/   RakShell.kt  Transitions.kt  FileScreens.kt  CloudScreens.kt  PlayerHost.kt  Routes.kt
+    ui/{permission,home,files,search,clean,music,player,settings,immich,sound,share,vault,preview,pdf}/
 app/src/test/java/id/rak/app/   uji unit, Robolectric, Roborazzi
 app/src/test/screenshots/       gambar acuan
 ```
@@ -120,6 +121,12 @@ Pindah dalam satu volume memakai `Files.move(ATOMIC_MOVE)`. Jika gagal karena be
 
 **Suara**
 `SoundProcessor` duduk di `DefaultAudioSink` dan menghitung lima filter per sampel. `SoundControl` memberinya setelan yang tersimpan. Penguatan ReplayGain dibaca dari `Format.metadata` dan berganti tepat di batas lagu.
+
+**PDF**
+1. `openPdf(file, password)` membuka `android.graphics.pdf.PdfRenderer`. Hasilnya `Ready`, `NeedsPassword`, `Broken`, atau `Missing`.
+2. `PdfRenderer` hanya boleh satu halaman terbuka sekaligus, jadi semua pekerjaan antre di satu `Mutex` di `Dispatchers.IO`.
+3. `PdfViewModel` menyimpan halaman yang sudah digambar (maksimal seperenam memori aplikasi). Bentuk 60 halaman pertama dibaca di awal, sisanya saat digambar.
+4. `PageZoom` mengubah lebar halaman di dalam `LazyColumn`. Setelah jari berhenti 180 ms, halaman digambar ulang 2 atau 3 kali lebih rapat, maksimal 8 juta piksel per halaman.
 
 **Mengunci**
 1. "Kunci" di menu file menaruh pilihannya di `AppContainer.locking` lalu membuka `vault`. Setelah terbuka, lembar konfirmasi muncul.

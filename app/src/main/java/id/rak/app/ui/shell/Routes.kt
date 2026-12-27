@@ -54,6 +54,7 @@ object Routes {
     const val SEARCH = "search?$NAME={$NAME}"
     /** What is to be locked comes from [id.rak.app.AppContainer.locking], [PATH] is a backup to restore. */
     const val VAULT = "vault?$PATH={$PATH}"
+    const val PDF = "pdf?$PATH={$PATH}"
     const val ZIP = "zip?$PATH={$PATH}"
 
     /** All files of one kind, wherever they lie. */
@@ -62,6 +63,8 @@ object Routes {
     fun search(filter: SearchFilter = SearchFilter.All) = "search?$NAME=${filter.name}"
 
     fun vault(backup: String? = null) = "vault" + if (backup == null) "" else "?$PATH=${Uri.encode(backup)}"
+
+    fun pdf(path: String) = "pdf?$PATH=${Uri.encode(path)}"
 
     fun zip(path: String) = "zip?$PATH=${Uri.encode(path)}"
 

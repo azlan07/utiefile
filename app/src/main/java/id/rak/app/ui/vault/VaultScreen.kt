@@ -180,7 +180,7 @@ private fun Locked(vault: VaultState.Locked, state: VaultUiState, actions: Vault
 }
 
 @Composable
-private fun PasswordField(label: Int, value: String, onChange: (String) -> Unit, error: Int? = null, hint: Int? = null, onDone: (() -> Unit)? = null) {
+internal fun PasswordField(label: Int, value: String, onChange: (String) -> Unit, error: Int? = null, hint: Int? = null, onDone: (() -> Unit)? = null) {
     var visible by remember { mutableStateOf(false) }
     OutlinedTextField(
         value, onChange, Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("password-$label"),

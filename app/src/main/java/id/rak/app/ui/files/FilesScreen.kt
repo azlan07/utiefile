@@ -72,6 +72,7 @@ import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.PlayAllButton
 import id.rak.app.ui.components.ScreenColumn
 import id.rak.app.ui.components.SegmentRow
+import id.rak.app.ui.components.canPreview
 import id.rak.app.ui.components.latest
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
@@ -113,6 +114,8 @@ class FolderActions(
     /** Plays every song in this folder, in the order shown or shuffled. */
     val playFolder: (shuffled: Boolean) -> Unit = {},
     val search: (() -> Unit)? = null,
+    /** Shows a picture large, after a long press on it. Null where pictures would have to be fetched first. */
+    val preview: ((FileEntry) -> Unit)? = null,
     /** Only in Drive. */
     val refresh: () -> Unit = {},
     val signIn: () -> Unit = {},
@@ -297,7 +300,7 @@ private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>
             FileRow(
                 entry, metaOf(entry, durations[entry.path], actions.childCount), entry.path in selection, selection.isNotEmpty(),
                 onOpen = { open(entry) }, onSelect = { toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
-                pointedOut = entry.path == pointedOut,
+                pointedOut = entry.path == pointedOut, onPreview = actions.previewOf(entry, selection.isNotEmpty()),
             )
         }
     }
@@ -326,13 +329,16 @@ private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>
             FileCell(
                 entry, entry.path in selection, selection.isNotEmpty(),
                 onOpen = { open(entry) }, onSelect = { toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
-                pointedOut = entry.path == pointedOut,
+                pointedOut = entry.path == pointedOut, onPreview = actions.previewOf(entry, selection.isNotEmpty()),
             )
         }
     }
 }
 
 private const val PLAY = "play"
+
+/** Once files are being selected, a long press on a picture selects like on every other file. */
+private fun FolderActions.previewOf(entry: FileEntry, selecting: Boolean): (() -> Unit)? = preview?.takeIf { entry.canPreview && !selecting }?.let { { it(entry) } }
 
 internal val FileEntry.isSong get() = !isDirectory && kind == FileKind.Audio
 
@@ -367,7 +373,10 @@ private fun Modifier.selectGesture(
         scroll, itemAt,
         onStart = { index ->
             before = selection.values.toList()
-            entries.getOrNull(index)?.let { actions.select(before + it) }
+            val entry = entries.getOrNull(index)
+            val show = entry?.let { actions.previewOf(it, before.isNotEmpty()) }
+            show?.invoke() ?: entry?.let { actions.select(before + it) }
+            entry != null && show == null
         },
         onReach = { from, to -> actions.select(before + entries.subList(minOf(from, to).coerceAtMost(entries.size), (maxOf(from, to) + 1).coerceAtMost(entries.size))) },
     )

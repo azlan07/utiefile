@@ -12,6 +12,7 @@ Dokumen dengan prioritas tertinggi. Ancaman utama: file pengguna hilang, dan sej
 | ZIP jahat (`../`, jalur absolut) | Jalur dinormalkan dan harus berada di dalam folder tujuan; jika tidak, entri ditolak |
 | ZIP bom | Berhenti jika hasil ekstrak melebihi ruang bebas atau 100.000 entri |
 | Tautan simbolik | Tidak diikuti saat menghapus, menyalin, dan menghitung ukuran |
+| PDF jahat | Dibaca `PdfRenderer` bawaan Android, tanpa kode pihak ketiga. Skrip, tautan, dan lampiran di dalam PDF tidak dijalankan. Perbaikan keamanannya ikut pembaruan Android |
 | Data bocor | Internet hanya untuk host yang dihubungkan pengguna (§5), server lokal hanya selama layar kirim terbuka (§6), tanpa log isi file, `allowBackup="false"` |
 | Aplikasi lain menyalahgunakan | Dari komponen utiefile hanya `MainActivity` yang `exported`. Yang datang dari pustaka dijaga izin sistem, kecuali `MediaButtonReceiver` milik Media3 yang memang harus terbuka untuk tombol headset; `FileProvider` tidak `exported`, izin baca sementara per file |
 

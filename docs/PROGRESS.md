@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 7, kode selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-27
+**Fase sekarang:** 8, kode selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-27
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -94,7 +94,21 @@ Yang ditemukan dan dibetulkan di fase ini:
 - Cadangan ditolak dengan alasan "ruang kurang" kalau folder Download belum ada.
 - Pembaca layar tidak membaca pesan "kosong" di Sampah, ZIP, dan folder terkunci.
 
+## Fase 8: Gerak, pratinjau gambar, pembaca PDF
+- [x] P8-T01 Logo dan versi 0.0.2 beta (2026-12-27)
+- [x] P8-T02 Gerak (2026-12-27)
+- [x] P8-T03 Pratinjau gambar (2026-12-27)
+- [x] P8-T04 Pembaca PDF (2026-12-27)
+
+Bukti fase 8: 793 uji lolos, lint tanpa error. APK rilis dicoba di emulator Android 11 (2026-12-27), dipasang di atas 0.0.1 beta tanpa kehilangan data:
+- PDF 150 halaman: terbuka, digulir, lompat ke halaman 140. `openPdf` dijalankan langsung di emulator itu dan gambar halaman 150 dilihat satu per satu: benar.
+- PDF berkata sandi, rusak, dan hilang masing-masing menampilkan pesannya.
+- Tekan lama foto menampilkannya, dan "Pilih" memulai pilihan.
+- Gerak folder dilihat bingkai demi bingkai dari uji. Dua daftar sempat bertumpuk di tengah gerakan; kini yang lama hilang lebih dulu.
+
+Belum diuji di perangkat: logo saat aplikasi dibuka (baru ada di Android 12), PDF berkata sandi di Android 15, foto dan PDF yang sangat besar, dan kelancaran semua gerak (emulatornya tanpa akselerasi).
+
 ## Pertanyaan untuk pemilik
 Lihat asumsi di `docs/DECISIONS.md`.
 1. P5-T02: buat proyek Google Cloud mengikuti `docs/SETUP-DRIVE.md`, lalu coba masuk di HP.
-2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7.
+2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7 dan 8.

@@ -16,6 +16,7 @@ import id.rak.app.data.vault.FakeDeviceLock
 import id.rak.app.data.vault.VaultState
 import id.rak.app.ui.cloud.CloudFixture
 import id.rak.app.ui.cloud.hold
+import id.rak.app.ui.cloud.pick
 import id.rak.app.ui.cloud.press
 import id.rak.app.ui.cloud.tap
 import id.rak.app.ui.cloud.tapIcon
@@ -60,7 +61,7 @@ class VaultFlowTest {
     }
 
     private fun lock(name: String) {
-        compose.hold(name)
+        if (name.endsWith(".png")) compose.pick(name) else compose.hold(name)
         compose.tap("Lainnya")
         compose.press("Kunci")
     }

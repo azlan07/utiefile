@@ -287,6 +287,8 @@ class FilesFlowTest {
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false)
         open("Download")
         open("tiket.pdf")
+        waitFor(hasContentDescription("Buka di aplikasi lain"))
+        compose.onNodeWithContentDescription("Buka di aplikasi lain").performClick()
         val intent = shadowOf(compose.activity).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals("application/pdf", intent.type)
@@ -298,9 +300,10 @@ class FilesFlowTest {
     @Test // AC-07-1
     fun `without a fitting app the message names the type`() {
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true)
+        file("Download/surat.docx", "x")
         open("Download")
-        open("tiket.pdf")
-        waitFor(hasText("Tidak ada aplikasi di HP ini untuk membuka file PDF."))
+        open("surat.docx")
+        waitFor(hasText("Tidak ada aplikasi di HP ini untuk membuka file DOCX."))
     }
 
     @Test // AC-07-2

@@ -102,9 +102,18 @@ object RakMotion {
     val fade   = tween<Float>(durationMillis = 200)                    // warna dan pudar
     val leave  = tween<Float>(durationMillis = 90)                     // yang pergi, memberi tempat
     val tint   = tween<Float>(durationMillis = 400)                    // warna yang ikut sampul, baris yang disorot
+    val page   = tween<Float>(durationMillis = 340, CubicBezierEasing(0.2f, 0f, 0f, 1f)) // folder dan halaman yang dibuka
+    val appear = tween<Float>(durationMillis = 200, delayMillis = 60)  // isi halaman baru, setelah yang lama hampir hilang
+    val arrive = tween<Float>(durationMillis = 700, LinearEasing)      // rak di Beranda, sekali setelah dibuka
 }
 const val BACK_SHRINKS = 0.12f // pemutar dan foto Immich mengecil sejauh ini selama gestur kembali ditarik
 ```
+**Membuka folder** (`ui/shell/Transitions.kt`): halaman baru membesar dari 86% dengan titik pusat di tempat jari mengetuk, yang lama membesar ke 106% dan hilang dalam 90 ms, supaya dua daftar tidak bertumpuk. Kembali: arah sebaliknya, ke titik yang sama. Yang tidak dibuka dengan jari di halaman itu (tab, lompatan dari pemutar) hanya memudar.
+
+**Membuka aplikasi:** di Android 12 ke atas tanda putar jatuh ke dalam "u" (360 ms), lalu logonya melebur ke layar pertama (260 ms). Layar pertama naik 28 dp, dan punggung rak muncul dari papan satu per satu.
+
+**Pratinjau gambar:** membesar dari 82% dengan pegas `player`.
+
 Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke keadaan akhir (ADR-037). Tidak ada animasi yang berulang sendiri kecuali posisi gelombang saat lagu berjalan.
 
 ## 3. Komponen
@@ -129,7 +138,11 @@ Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke kea
 | `DriveBanner` | `ui/files/DriveNotes.kt` | "Terakhir diperbarui ..." atau "Masuk lagi" di atas daftar Drive |
 | `ShotViewer` | `ui/immich/ShotViewer.kt` | Foto Immich satu layar penuh, selalu hitam: geser, cubit, ketuk dua kali. Menutupi dok |
 | `SoundPanel` | `ui/sound/SoundPanel.kt` | Lima batang nada seperti punggung rak, digeser naik turun. Dipakai di Pengaturan dan pemutar |
+| `PicturePreview` | `ui/preview/PicturePreview.kt` | Gambar di atas hitam 92%, nama dan ukuran di atas, tiga aksi di bawah |
+| `PdfScreen` | `ui/pdf/PdfScreen.kt` | Halaman selebar layar, jarak 8 dp, latar `surfaceHigh`. Nomor halaman: bulat penuh, `ink` |
 | `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
+
+**Logo:** huruf "u" (`#F1F4F5`) yang menampung tanda putar (`#F2B632`) di atas `#0E4E52`. Satu tebal garis, tanpa bayangan dan gradasi. File: `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `splash_icon.xml`; versi gambar di `docs/images/logo.png`.
 
 Ikon: Material Symbols Rounded, 24 dp, disimpan sebagai vector drawable (hanya yang dipakai).
 
@@ -162,6 +175,8 @@ Tinggi tetap per jenis supaya ritmenya seperti rak asli dan **bukan data**: 180,
 | Suara | (tidak ada di mockup) | `settings/sound` |
 | Kirim lewat Wi-Fi | (tidak ada di mockup) | `share` |
 | Terkunci | (memakai baris Jelajah) | `vault?path=` |
+| Pembaca PDF | (tidak ada di mockup) | `pdf?path=` |
+| Pratinjau gambar | (tidak ada di mockup) | lapisan di atas dok |
 
 Setiap layar punya keadaan: memuat (kerangka, muncul setelah 200 ms), kosong, galat, dan tanpa izin.
 

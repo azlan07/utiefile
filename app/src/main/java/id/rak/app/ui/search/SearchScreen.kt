@@ -57,6 +57,7 @@ import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.RakTextButton
 import id.rak.app.ui.components.SegmentRow
+import id.rak.app.ui.components.canPreview
 import id.rak.app.ui.components.latest
 import id.rak.app.ui.files.SelectionHeader
 import id.rak.app.ui.music.SongLine
@@ -76,6 +77,8 @@ class SearchActions(
     val toggle: (FileEntry) -> Unit = {},
     val select: (Collection<FileEntry>) -> Unit = {},
     val clearSelection: () -> Unit = {},
+    /** Shows a picture large, after a long press on it. */
+    val preview: ((FileEntry) -> Unit)? = null,
     /** The folder a file lies in, by its shown name. */
     val folderOf: (FileEntry) -> String = { it.path.substringBeforeLast('/').substringAfterLast('/') },
 )
@@ -130,6 +133,7 @@ private fun Results(filter: SearchFilter, state: SearchUiState, selection: Map<S
                 FileRow(
                     entry, meta, entry.path in selection, selection.isNotEmpty(), onOpen = { open(entry) }, onSelect = { toggle(entry) },
                     stringResource(R.string.action_select), Modifier.animateItem(), longPress = true,
+                    onPreview = actions.preview?.takeIf { entry.canPreview && selection.isEmpty() }?.let { show -> { onLeave(); show(entry) } },
                 )
             }
         }

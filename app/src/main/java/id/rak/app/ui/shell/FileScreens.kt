@@ -32,6 +32,8 @@ import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.RecentFiles
 import id.rak.app.data.files.ZipListing
 import id.rak.app.data.files.name
+import id.rak.app.data.pdf.openPdf
+import id.rak.app.data.pdf.pdfPasswordsWork
 import id.rak.app.data.share.SharePage
 import id.rak.app.data.storage.Cleaner
 import id.rak.app.data.storage.Scan
@@ -57,6 +59,9 @@ import id.rak.app.ui.files.ZipScreen
 import id.rak.app.ui.files.crumbsOf
 import id.rak.app.ui.files.isSong
 import id.rak.app.ui.files.label
+import id.rak.app.ui.pdf.PdfActions
+import id.rak.app.ui.pdf.PdfScreen
+import id.rak.app.ui.pdf.PdfViewModel
 import id.rak.app.ui.permission.rememberNearbyRequest
 import id.rak.app.ui.search.SearchActions
 import id.rak.app.ui.search.SearchFilter
@@ -67,23 +72,33 @@ import id.rak.app.ui.share.ShareViewModel
 import id.rak.app.ui.vault.VaultActions
 import id.rak.app.ui.vault.VaultScreen
 import id.rak.app.ui.vault.VaultViewModel
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Opens anything that can be tapped in a list of files: folders and ZIPs inside utiefile, songs in the player, the rest in other apps. */
+/** Opens anything that can be tapped in a list of files: folders, ZIPs and PDFs inside utiefile, songs in the player, the rest in other apps. */
 @Stable
 internal class FileOpener(
     private val nav: NavHostController, private val lifecycle: Lifecycle, private val scope: CoroutineScope, private val recents: RecentFiles,
     private val player: PlayerHost, private val actions: FileActionsViewModel, private val intents: FileIntents,
+    /** Shows a picture over everything. */
+    val preview: (FileEntry) -> Unit,
 ) {
     /** [songs] become the queue when [file] is one of them. While files are picked for an upload, a tap picks. */
     fun open(file: FileEntry, songs: List<String> = listOf(file.path)) {
         if (!file.isDirectory && actions.state.value.destination != null) return actions.toggle(file)
-        if (file.isDirectory || file.extension == "zip" || file.name.endsWith(BACKUP_SUFFIX, ignoreCase = true)) {
+        if (file.isDirectory || file.extension in OWN_PAGES || file.name.endsWith(BACKUP_SUFFIX, ignoreCase = true)) {
             // A second tap during the transition would open it twice. Not launchSingleTop: that would replace this folder, because all folders share one destination.
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
-            nav.navigate(if (file.isDirectory) Routes.folder(file.path) else if (file.extension == "zip") Routes.zip(file.path) else Routes.vault(file.path))
+            nav.navigate(
+                when {
+                    file.isDirectory -> Routes.folder(file.path)
+                    file.extension == "zip" -> Routes.zip(file.path)
+                    file.extension == "pdf" -> Routes.pdf(file.path)
+                    else -> Routes.vault(file.path)
+                },
+            )
         } else if (file.isSong) {
             player.play(songs, songs.indexOf(file.path).coerceAtLeast(0), open = true)
         } else if (!intents.start { intents.view(file) }) {
@@ -94,12 +109,15 @@ internal class FileOpener(
     }
 }
 
+/** What utiefile shows itself. */
+private val OWN_PAGES = setOf("zip", "pdf")
+
 internal fun noAppFor(file: FileEntry) = if (file.extension.isEmpty()) UiText(R.string.open_no_app_unknown) else UiText(R.string.open_no_app, file.extension.uppercase())
 
 @Composable
-internal fun rememberFileOpener(nav: NavHostController, container: AppContainer, player: PlayerHost, actions: FileActionsViewModel, intents: FileIntents): FileOpener {
+internal fun rememberFileOpener(nav: NavHostController, container: AppContainer, player: PlayerHost, actions: FileActionsViewModel, intents: FileIntents, preview: (FileEntry) -> Unit): FileOpener {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    return remember(nav, lifecycle, player) { FileOpener(nav, lifecycle, container.scope, container.recents, player, actions, intents) }
+    return remember(nav, lifecycle, player) { FileOpener(nav, lifecycle, container.scope, container.recents, player, actions, intents, preview) }
 }
 
 /** What a folder is called on screen: a storage root has no name of its own. */
@@ -137,7 +155,7 @@ internal fun Folder(
             openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
             toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, childCount = viewModel::childCount,
             playFolder = { shuffled -> player.play(songs, shuffled = shuffled, open = true) },
-            search = dropUnlessResumed { nav.navigate(Routes.search()) },
+            search = dropUnlessResumed { nav.navigate(Routes.search()) }, preview = opener.preview,
         ),
         show,
     )
@@ -155,7 +173,7 @@ internal fun GroupList(group: FileGroup, nav: NavHostController, container: AppC
             open = { opener.open(it) }, back = dropUnlessResumed { nav.popBackStack() },
             sortBy = viewModel::sortBy, toggleGrid = viewModel::toggleGrid, toggleHidden = viewModel::toggleHidden,
             openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
-            toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection,
+            toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, preview = opener.preview,
         ),
     )
 }
@@ -177,6 +195,7 @@ internal fun Search(
             back = dropUnlessResumed { nav.popBackStack() }, type = viewModel::type, filterBy = viewModel::filterBy,
             play = { songs, index -> player.play(songs.map { it.path }, index) }, songMenu = { player.showMenu(it) }, open = { opener.open(it) },
             toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, folderOf = { folderName(it.path.substringBeforeLast('/')) },
+            preview = opener.preview,
         ),
     )
 }
@@ -238,7 +257,7 @@ internal fun Duplicates(nav: NavHostController, container: AppContainer, actions
     DuplicatesScreen(
         groups,
         DuplicatesActions(
-            back = dropUnlessResumed { nav.popBackStack() }, open = { opener.open(it) },
+            back = dropUnlessResumed { nav.popBackStack() }, open = { opener.open(it) }, preview = opener.preview,
             delete = { selected -> scope.launch { actions.delete(container.cleaner.confirmed(selected)) } },
             lastOne = { actions.notify(UiText(R.string.duplicates_last)) }, folderOf = { folderName(it.path.substringBeforeLast('/')) },
         ),
@@ -282,5 +301,21 @@ internal fun LockedFolder(backup: String?, nav: NavHostController, container: Ap
                 onDispose { curtain.content = null }
             }
         },
+    )
+}
+
+/** A PDF in utiefile's own reader. */
+@Composable
+internal fun Pdf(path: String, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, intents: FileIntents) {
+    val viewModel = viewModel { PdfViewModel(container.scope, pdfPasswordsWork) { password -> openPdf(File(path), password) } }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val file = remember(path) { File(path).let { FileEntry(path, it.name, isDirectory = false, it.length(), it.lastModified()) } }
+    PdfScreen(
+        file.name, state, viewModel::page,
+        PdfActions(
+            back = dropUnlessResumed { nav.popBackStack() }, unlock = viewModel::unlock,
+            share = { if (!intents.start { intents.share(listOf(file)) }) actions.notify(UiText(R.string.share_failed)) },
+            openElsewhere = { if (!intents.start { intents.view(file) }) actions.notify(noAppFor(file)) },
+        ),
     )
 }

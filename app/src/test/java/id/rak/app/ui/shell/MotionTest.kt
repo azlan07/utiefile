@@ -4,11 +4,15 @@ import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import id.rak.app.MusicSamples
-import id.rak.app.ui.immich.Month
+import id.rak.app.core.FileKind
 import id.rak.app.data.cloud.immich.Shot
+import id.rak.app.ui.components.ShelfItem
+import id.rak.app.ui.components.StorageShelf
 import id.rak.app.ui.immich.ImmichUiState
+import id.rak.app.ui.immich.Month
 import id.rak.app.ui.immich.ShotViewer
 import id.rak.app.ui.player.PlayerActions
 import id.rak.app.ui.player.PlayerOverlay
@@ -79,6 +83,24 @@ class BackGestureTest {
     }
 }
 
+/** The shelf fills once, and the page of a folder is there whole in the end. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w390dp-h844dp")
+class ShelfRiseTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun `the books come up from below and stay`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { RakTheme(ThemeMode.Light) { StorageShelf(listOf(ShelfItem(FileKind.Photo, "Foto", "1 GB", 1), ShelfItem(FileKind.Audio, "Musik", "1 GB", 1)), rises = true, onOpen = {}) } }
+        fun top() = compose.onNodeWithContentDescription("Foto, 1 GB").fetchSemanticsNode().positionInRoot.y
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        val early = top()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertTrue("$early then ${top()}", early > top() + 40f)
+    }
+}
+
 /** Who switched animations off in Android sees where something ends up, not how it gets there. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w390dp-h844dp")
@@ -100,5 +122,14 @@ class NoAnimationsTest {
         compose.runOnUiThread { sheet.close() }
         repeat(2) { compose.mainClock.advanceTimeByFrame() }
         assertEquals(0f, sheet.progress)
+    }
+
+    @Test
+    fun `the shelf stands at once`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { RakTheme(ThemeMode.Light) { StorageShelf(listOf(ShelfItem(FileKind.Photo, "Foto", "1 GB", 1), ShelfItem(FileKind.Audio, "Musik", "1 GB", 1)), rises = true, onOpen = {}) } }
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        val shelf = compose.onNodeWithContentDescription("Foto, 1 GB").fetchSemanticsNode()
+        assertTrue("${shelf.positionInRoot}", shelf.positionInRoot.y < 20f)
     }
 }

@@ -41,6 +41,7 @@ import id.rak.app.data.storage.Space
 import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.ShelfItem
 import id.rak.app.ui.components.StorageShelf
+import id.rak.app.ui.components.canPreview
 import id.rak.app.ui.components.sampleShelf
 import id.rak.app.ui.components.text
 import id.rak.app.ui.files.label
@@ -63,6 +64,7 @@ class HomeActions(
     val openImmich: () -> Unit = {},
     val clean: () -> Unit = {},
     val openFile: (FileEntry) -> Unit = {},
+    val preview: (FileEntry) -> Unit = {},
     val grantFiles: (() -> Unit)? = null,
 )
 
@@ -101,7 +103,7 @@ internal fun HomeContent(state: HomeUiState?, actions: HomeActions) {
             when {
                 actions.grantFiles != null -> StorageShelf(sampleShelf(), Modifier.padding(top = 14.dp), labels = false)
                 // An empty board while counting for the first time: made-up sizes would be a lie, and nothing may jump.
-                else -> StorageShelf(state?.shelf.orEmpty().map { (kind, bytes) -> shelfItem(kind, bytes) }, Modifier.padding(top = 14.dp), actions.openKind)
+                else -> StorageShelf(state?.shelf.orEmpty().map { (kind, bytes) -> shelfItem(kind, bytes) }, Modifier.padding(top = 14.dp), actions.openKind, rises = true)
             }
             when {
                 actions.grantFiles != null -> LineButton(stringResource(R.string.home_shelf_locked), R.drawable.ic_lock, actions.grantFiles)
@@ -113,7 +115,7 @@ internal fun HomeContent(state: HomeUiState?, actions: HomeActions) {
         }
         if (actions.grantFiles == null) {
             Places(state, actions)
-            Recents(state?.recents.orEmpty(), actions.openFile)
+            Recents(state?.recents.orEmpty(), actions.openFile, actions.preview)
         }
     }
 }
@@ -148,14 +150,14 @@ private fun LineButton(text: String, icon: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Recents(files: List<FileEntry>, onOpen: (FileEntry) -> Unit) {
+private fun Recents(files: List<FileEntry>, onOpen: (FileEntry) -> Unit, onPreview: (FileEntry) -> Unit) {
     if (files.isEmpty()) return
     Text(
         stringResource(R.string.home_recent),
         Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp, bottom = 8.dp).semantics { heading() }, style = RakType.section,
     )
     for (file in files) key(file.path) {
-        FileRow(file, "${Formatters.size(file.size)}, ${Formatters.date(file.modifiedAt)}", selected = false, selecting = false, onOpen = { onOpen(file) }, onSelect = null)
+        FileRow(file, "${Formatters.size(file.size)}, ${Formatters.date(file.modifiedAt)}", selected = false, selecting = false, onOpen = { onOpen(file) }, onSelect = null, longPress = true, onPreview = if (file.canPreview) ({ onPreview(file) }) else null)
     }
 }
 

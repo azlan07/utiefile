@@ -1,15 +1,8 @@
 package id.rak.app.ui.immich
 
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.graphics.graphicsLayer
-import id.rak.app.ui.theme.BACK_SHRINKS
-import id.rak.app.ui.theme.RakMotion
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -33,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -43,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -64,6 +59,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import coil3.compose.AsyncImage
@@ -73,7 +69,11 @@ import id.rak.app.core.Formatters
 import id.rak.app.data.cloud.immich.ImmichApi
 import id.rak.app.data.cloud.immich.Shot
 import id.rak.app.ui.player.LightSystemBarIcons
+import id.rak.app.ui.theme.BACK_SHRINKS
+import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /** One photo or video after the other over the whole screen. Black in every theme, so that nothing competes with the picture. */
 @Composable
@@ -145,7 +145,7 @@ private fun Picture(shot: Shot, active: Boolean, onTap: () -> Unit) {
 
 /** A picture that two fingers or a double tap enlarge. [picture] gets the modifier that holds it. */
 @Composable
-internal fun Zoomable(key: Any, spoken: String, active: Boolean, onTap: () -> Unit, failed: Boolean, picture: @Composable (Modifier) -> Unit) {
+internal fun Zoomable(key: Any, spoken: String, active: Boolean, onTap: () -> Unit, failed: Boolean, trouble: Int = R.string.viewer_failed, picture: @Composable (Modifier) -> Unit) {
     val zoom = remember(key) { Zoom() }
     LaunchedEffect(active) { if (!active) zoom.reset() }
     Box(
@@ -170,7 +170,7 @@ internal fun Zoomable(key: Any, spoken: String, active: Boolean, onTap: () -> Un
         contentAlignment = Alignment.Center,
     ) {
         picture(Modifier.graphicsLayer { scaleX = zoom.scale; scaleY = zoom.scale; translationX = zoom.offset.x; translationY = zoom.offset.y })
-        if (failed) Text(stringResource(R.string.viewer_failed), color = Color.White, style = RakType.body)
+        if (failed) Text(stringResource(trouble), Modifier.padding(horizontal = 32.dp), textAlign = TextAlign.Center, color = Color.White, style = RakType.body)
     }
 }
 

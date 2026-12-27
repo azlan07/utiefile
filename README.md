@@ -4,28 +4,57 @@
 
 File manager dan pemutar musik untuk Android dalam satu aplikasi. Ditulis dengan Kotlin dan Jetpack Compose, APK rilisnya 3,7 MB, dan berjalan di Android 8 ke atas.
 
-**[Unduh APK 0.0.1 beta](https://github.com/azlan07/utiefile/raw/main/release/utiefile-0.0.1-beta.apk)** · [Cara pasang](#pasang) · [Perubahan](CHANGELOG.md)
+**[Unduh APK 0.0.2 beta](https://github.com/azlan07/utiefile/raw/main/release/utiefile-0.0.2-beta.apk)** · [Cara pasang](#pasang) · [Perubahan](CHANGELOG.md)
 
 ## Tampilan
 | Beranda | File | Pemutar |
 |:---:|:---:|:---:|
 | <img src="docs/images/beranda.png" alt="Beranda dengan rak pemakaian penyimpanan" width="240"> | <img src="docs/images/file.png" alt="Isi folder Download dengan tombol Putar folder ini" width="240"> | <img src="docs/images/pemutar.png" alt="Pemutar musik dengan gelombang suara" width="240"> |
 
-| Equalizer | Kirim lewat Wi-Fi | Folder terkunci |
+| Pratinjau gambar | Pembaca PDF | Equalizer |
 |:---:|:---:|:---:|
-| <img src="docs/images/suara.png" alt="Equalizer lima nada" width="240"> | <img src="docs/images/kirim.png" alt="Kode QR untuk mengirim file" width="240"> | <img src="docs/images/terkunci.png" alt="Daftar file di folder terkunci" width="240"> |
+| <img src="docs/images/pratinjau.png" alt="Gambar tampil besar setelah ditekan lama" width="240"> | <img src="docs/images/pdf.png" alt="PDF terbuka di dalam utiefile" width="240"> | <img src="docs/images/suara.png" alt="Equalizer lima nada" width="240"> |
 
-Ada juga [tema gelap](docs/images/gelap.png) dan hitam pekat. Isi di gambar adalah data contoh.
+| Kirim lewat Wi-Fi | Folder terkunci | Tema gelap |
+|:---:|:---:|:---:|
+| <img src="docs/images/kirim.png" alt="Kode QR untuk mengirim file" width="240"> | <img src="docs/images/terkunci.png" alt="Daftar file di folder terkunci" width="240"> | <img src="docs/images/gelap.png" alt="Beranda dengan tema gelap" width="240"> |
+
+Isi di gambar adalah data contoh.
 
 ## Fitur
-| Bagian | Isinya |
-|---|---|
-| File | Jelajah, cari, pilih banyak, salin dan pindah dengan bentrok yang ditanyakan, ZIP, Sampah 30 hari, file besar dan duplikat |
-| Musik | Pustaka, album, artis, playlist, antrean, lirik `.lrc`, pengatur waktu tidur, equalizer dan volume rata, kontrol di notifikasi dan layar kunci |
-| Keduanya | "Putar folder ini", dan "Buka lokasi file" dari lagu yang sedang diputar |
-| Pribadi | Folder terkunci dengan kata sandi, sidik jari, atau PIN HP, lengkap dengan cadangan |
-| Berbagi | Kirim ke HP atau komputer mana pun di Wi-Fi yang sama lewat kode QR |
-| Layanan | Google Drive milikmu, dan server Immich milikmu lewat alamat rumah atau Tailscale |
+
+### File
+- Jelajahi memori internal dan kartu SD sebagai daftar atau kisi. Urutan diingat per folder.
+- Salin, pindah, ganti nama, bagikan, buat folder dan file teks. Nama yang bentrok selalu ditanyakan, dan pekerjaan lanjut di latar belakang.
+- Pilih banyak file dengan mengetuk ikonnya, atau tekan lama lalu seret.
+- Yang dihapus masuk Sampah 30 hari dan bisa diurungkan.
+- Buat, lihat, dan ekstrak ZIP.
+- Cari file dan lagu dalam satu kolom.
+- Rak di Beranda menunjukkan apa yang memenuhi HP. **Bersihkan** menemukan file besar, duplikat, dan installer lama.
+
+### Gambar dan PDF
+- **Tekan lama sebuah gambar** (JPG, PNG, WebP, HEIC, dan lainnya) untuk melihatnya besar tanpa membuka aplikasi lain. Cubit untuk memperbesar.
+- **Pembaca PDF** bawaan: gulir semua halaman, perbesar, lompat ke nomor halaman, bagikan. PDF berkata sandi bisa dibuka di Android 15 ke atas.
+
+### Musik
+- Lagu, album, artis, folder, dan playlist, termasuk Disukai dan Paling sering diputar.
+- Pemutar dengan gelombang suara, warna dari sampul, antrean yang bisa diatur, lirik `.lrc`, dan pengatur waktu tidur.
+- Equalizer lima nada dan volume rata antar lagu.
+- Kontrol dari notifikasi, layar kunci, dan headset.
+- **Putar folder ini** dari folder mana pun, dan **Buka lokasi file** dari lagu yang sedang diputar.
+
+### Pribadi dan berbagi
+- **Folder terkunci:** file dienkripsi dan dibuka dengan kata sandi, sidik jari, atau PIN HP. Bisa dicadangkan ke satu file.
+- **Kirim lewat Wi-Fi:** penerima memindai kode QR dan mengunduh lewat browser, tanpa memasang aplikasi.
+
+### Layanan milikmu
+- **Google Drive:** jelajahi, unggah, unduh, dan putar lagunya langsung.
+- **Immich:** lihat, unduh, dan unggah foto lewat alamat rumah atau Tailscale.
+
+### Tampilan
+- Tema terang, gelap, dan hitam pekat.
+- Folder terbuka dari tempat kamu mengetuk, dan pemutar ditarik dari bawah. Semua gerak berhenti kalau animasi Android dimatikan.
+- Bisa dipakai dengan pembaca layar dan ukuran huruf 200%.
 
 utiefile tidak punya server, akun, iklan, atau pelacak. Internet hanya dipakai untuk Drive dan Immich yang kamu hubungkan sendiri. "Kirim lewat Wi-Fi" berjalan langsung antar perangkat.
 
@@ -35,7 +64,7 @@ utiefile tidak punya server, akun, iklan, atau pelacak. Internet hanya dipakai u
 Versi beta. APK-nya sudah dicoba di emulator Android 11. Yang belum diuji di HP asli ada di [docs/TESTING.md](docs/TESTING.md#3-daftar-cek-di-hp).
 
 ## Pasang
-1. Unduh [`release/utiefile-0.0.1-beta.apk`](release/utiefile-0.0.1-beta.apk) ke HP, lalu ketuk filenya.
+1. Unduh [`release/utiefile-0.0.2-beta.apk`](release/utiefile-0.0.2-beta.apk) ke HP, lalu ketuk filenya.
 2. Android meminta izin "Pasang aplikasi tidak dikenal" untuk aplikasi yang membuka file itu. Izinkan, lalu kembali dan pasang.
 3. Play Protect bisa menampilkan peringatan karena utiefile tidak berasal dari Play Store. Pilih detail lainnya, lalu tetap pasang.
 4. Buka utiefile dan ketuk **Beri izin file**. Android membuka layar "Akses semua file"; nyalakan untuk utiefile.
@@ -45,7 +74,7 @@ Versi berikutnya dipasang dengan cara yang sama dan menimpa yang lama. Data teta
 ### Kalau Android menolak karena pengembang belum terverifikasi
 Menurut [tanya jawab Google](https://developer.android.com/developer-verification/guides/faq) (dicek 25 Desember 2026), aturan yang mulai 30 September 2026 di Indonesia baru berlaku untuk toko aplikasi yang ikut serta. APK yang dipasang langsung belum kena. Kalau nanti kena, ada dua jalan:
 
-- **Lewat komputer:** `adb install -r utiefile-0.0.1-beta.apk`. Tidak ada masa tunggu.
+- **Lewat komputer:** `adb install -r utiefile-0.0.2-beta.apk`. Tidak ada masa tunggu.
 - **Lewat HP:** aktifkan mode pengembang, izinkan aplikasi dari pengembang yang belum terverifikasi, mulai ulang HP, tunggu 24 jam, lalu konfirmasi dengan sidik jari atau PIN. Biarkan tetap aktif, karena pembaruan utiefile juga membutuhkannya.
 
 ## Hubungkan layanan

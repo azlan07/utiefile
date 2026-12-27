@@ -29,8 +29,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -68,18 +71,23 @@ fun FileRow(
     pointedOut: Boolean = false,
     /** For lists that do not handle the long press themselves. */
     longPress: Boolean = false,
+    /** For pictures: a long press shows them instead of selecting them. */
+    onPreview: (() -> Unit)? = null,
 ) {
     val colors = LocalRakColors.current
+    val hold = onPreview ?: onSelect
+    val holdLabel = if (onPreview != null) stringResource(R.string.action_preview) else selectLabel
     val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, RakMotion.tint(), label = "rowGround")
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 68.dp)
             .background(if (selected) colors.selected else ground)
-            .combinedClickable(role = Role.Button, onLongClick = onSelect.takeIf { longPress }, onLongClickLabel = selectLabel, onClick = if (selecting && onSelect != null) onSelect else onOpen)
+            .combinedClickable(role = Role.Button, onLongClick = hold.takeIf { longPress }, onLongClickLabel = holdLabel, onClick = if (selecting && onSelect != null) onSelect else onOpen)
             .semantics {
                 if (selecting) this.selected = selected
-                if (onSelect != null && !longPress) onLongClick(selectLabel) { onSelect(); true }
+                if (hold != null && !longPress) onLongClick(holdLabel) { hold(); true }
+                if (onPreview != null && onSelect != null && selectLabel != null) customActions = listOf(CustomAccessibilityAction(selectLabel) { onSelect(); true })
             }
             .padding(start = RakSpace.edge - TILE_TOUCH, end = RakSpace.edge),
         verticalAlignment = Alignment.CenterVertically,
@@ -126,6 +134,9 @@ fun FileTile(entry: FileEntry, selected: Boolean, modifier: Modifier = Modifier)
 fun FolderShape(modifier: Modifier) =
     Box(modifier.background(LocalRakColors.current.folder, RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp, bottomEnd = 8.dp, bottomStart = 8.dp)))
 
+/** A picture on this phone. Those in Drive or in the locked folder would have to be fetched first. */
+val FileEntry.canPreview get() = !isDirectory && kind == FileKind.Photo && path.startsWith('/')
+
 @Composable
 private fun FileFace(entry: FileEntry, modifier: Modifier, shape: RoundedCornerShape) {
     val spine = LocalRakColors.current.spines.getValue(entry.kind)
@@ -154,8 +165,10 @@ fun FileCell(
     modifier: Modifier = Modifier,
     tileHeight: Dp = 104.dp,
     pointedOut: Boolean = false,
+    onPreview: (() -> Unit)? = null,
 ) {
     val colors = LocalRakColors.current
+    val holdLabel = if (onPreview != null) stringResource(R.string.action_preview) else selectLabel
     val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, RakMotion.tint(), label = "cellGround")
     Column(
         modifier
@@ -164,7 +177,8 @@ fun FileCell(
             .clickable(role = Role.Button, onClick = if (selecting) onSelect else onOpen)
             .semantics {
                 if (selecting) this.selected = selected
-                onLongClick(selectLabel) { onSelect(); true }
+                onLongClick(holdLabel) { (onPreview ?: onSelect)(); true }
+                if (onPreview != null) customActions = listOf(CustomAccessibilityAction(selectLabel) { onSelect(); true })
             }
             .padding(4.dp),
     ) {

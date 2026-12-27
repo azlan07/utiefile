@@ -105,6 +105,9 @@ import id.rak.app.ui.music.group
 import id.rak.app.ui.permission.AccessRequester
 import id.rak.app.ui.permission.PermissionScreen
 import id.rak.app.ui.permission.rememberAccessRequester
+import id.rak.app.ui.preview.EntrySaver
+import id.rak.app.ui.preview.PicturePreview
+import id.rak.app.ui.preview.PreviewActions
 import id.rak.app.ui.search.SearchFilter
 import id.rak.app.ui.settings.ImmichFix
 import id.rak.app.ui.settings.Services
@@ -163,7 +166,8 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
     val editing by editor.state.collectAsStateWithLifecycle()
     val player = rememberPlayerHost(container, access, actions, editor::pickFor, openFile = { path -> nav.openPlace(path.substringBeforeLast('/'), show = path) })
     HandleRequests(requests, player)
-    val opener = rememberFileOpener(nav, container, player, actions, intents)
+    var previewed by rememberSaveable(stateSaver = EntrySaver) { mutableStateOf(null) }
+    val opener = rememberFileOpener(nav, container, player, actions, intents, preview = { previewed = it })
     val askToNotify = rememberNotificationRequest()
     val music = viewModel { MusicViewModel(container.music, container.playlists, container.settings) }
     val connected = remember { container.cloud.settings.let { settings -> combine(settings.driveAccount, settings.immich) { account, immich -> (account != null) to immich.isComplete } } }
@@ -189,17 +193,19 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
 
     // Behind the open player nothing can be seen, so nothing there may be read out either.
     val curtain = remember { Curtain() }
-    val covered = player.sheet.open || curtain.content != null
-    Column(Modifier.fillMaxSize().then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
+    val covered = player.sheet.open || curtain.content != null || previewed != null
+    val motion = remember { PageMotion() }
+    Column(Modifier.fillMaxSize().arrives().then(if (covered) Modifier.clearAndSetSemantics { } else Modifier)) {
         Box(
             Modifier
                 .weight(1f)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .notes(motion),
         ) {
             NavHost(
                 nav, start, Modifier.fillMaxSize(),
-                enterTransition = { fadeIn(RakMotion.fade()) },
-                exitTransition = { fadeOut(RakMotion.fade()) },
+                enterTransition = { motion.enter(this) }, exitTransition = { motion.exit(this) },
+                popEnterTransition = { motion.popEnter(this) }, popExitTransition = { motion.popExit(this) },
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
@@ -221,7 +227,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                             openDrive = dropUnlessResumed { nav.navigate(if (services.drive) Routes.drive() else Routes.DRIVE_SETTINGS) },
                             openImmich = dropUnlessResumed { nav.navigate(if (services.immich) Routes.IMMICH else Routes.immichSettings()) },
                             clean = dropUnlessResumed { nav.navigate(Routes.CLEAN) },
-                            openFile = opener::open,
+                            openFile = opener::open, preview = opener.preview,
                             grantFiles = if (access.files) null else requester.requestFiles,
                         ),
                     )
@@ -244,6 +250,9 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                 }
                 composable(Routes.ZIP, listOf(navArgument(Routes.PATH) { type = NavType.StringType })) { zip ->
                     Zip(zip.arguments?.getString(Routes.PATH).orEmpty(), nav, container, actions, askToNotify)
+                }
+                composable(Routes.PDF, listOf(navArgument(Routes.PATH) { type = NavType.StringType })) { pdf ->
+                    Pdf(pdf.arguments?.getString(Routes.PATH).orEmpty(), nav, container, actions, intents)
                 }
                 composable(Routes.CLEAN) { Clean(nav, container) }
                 composable(Routes.DUPLICATES) { Duplicates(nav, container, actions, opener, folderName) }
@@ -306,7 +315,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                 else -> null
             }
             player.Dock(
-                lastTab, onTab = { nav.openTab(it, isCurrent = it == tab) },
+                lastTab, onTab = { motion.left(); nav.openTab(it, isCurrent = it == tab) },
                 instead = if (route in Routes.selectable) fileBar(
                     files, actions, openFolder, folderName, intents, askToNotify, openFiles = { nav.openTab(DockTab.Files, isCurrent = false) },
                     backTo = { to -> if (to is Destination.Drive) nav.returnTo(Routes.drive(to.folder)) else if (!nav.popBackStack(Routes.IMMICH, inclusive = false)) nav.navigate(Routes.IMMICH) },
@@ -315,6 +324,13 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
         }
     }
     curtain.content?.invoke()
+    PicturePreview(
+        previewed,
+        PreviewActions(
+            close = { previewed = null }, open = opener::open, select = if (route in Routes.selectable) actions::toggle else null,
+            share = { if (!intents.start { intents.share(listOf(it)) }) actions.notify(UiText(R.string.share_failed)) },
+        ),
+    )
     player.Overlay()
     if (covered) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Messages(files, actions, dockHidden = true) }
     FileSheets(

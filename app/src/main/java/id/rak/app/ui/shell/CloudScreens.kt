@@ -83,7 +83,7 @@ private fun openInDrive(file: FileEntry, all: List<FileEntry>, nav: NavHostContr
         }
         else -> container.cloud.files.view(file) { copy ->
             val entry = FileEntry(copy.path, copy.name, isDirectory = false, copy.length(), copy.lastModified())
-            if (!intents.start { intents.view(entry) }) actions.notify(noAppFor(entry))
+            if (entry.extension == "pdf") nav.navigate(Routes.pdf(entry.path)) else if (!intents.start { intents.view(entry) }) actions.notify(noAppFor(entry))
         }
     }
 }

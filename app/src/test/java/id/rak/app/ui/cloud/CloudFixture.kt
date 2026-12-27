@@ -84,4 +84,6 @@ fun Rak.tap(text: String) { wait(text); onNodeWithText(text).performClick(); wai
 /** Below the fold: the action works wherever it is. */
 fun Rak.press(text: String) { wait(text); onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick); waitForIdle() }
 fun Rak.tapIcon(label: String) { wait(hasContentDescription(label)); onNodeWithContentDescription(label).performClick(); waitForIdle() }
+/** Selects a picture on the phone: a long press shows it, and from there it goes on. */
+fun Rak.pick(picture: String) { hold(picture); tap("Pilih") }
 fun Rak.hold(text: String) { wait(text); onNodeWithText(text).performSemanticsAction(SemanticsActions.OnLongClick); waitForIdle() }

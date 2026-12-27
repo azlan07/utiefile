@@ -43,6 +43,7 @@ import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakTextButton
+import id.rak.app.ui.components.canPreview
 import id.rak.app.ui.components.latest
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
@@ -53,6 +54,8 @@ import id.rak.app.ui.theme.RakType
 class DuplicatesActions(
     val back: () -> Unit = {},
     val open: (FileEntry) -> Unit = {},
+    /** Shows a picture large, after a long press on it. */
+    val preview: (FileEntry) -> Unit = {},
     val delete: (Set<String>) -> Unit = {},
     /** The user reached for the last copy. */
     val lastOne: () -> Unit = {},
@@ -99,7 +102,7 @@ fun DuplicatesScreen(groups: List<List<FileEntry>>, actions: DuplicatesActions) 
                     val meta = stringResource(if (file == group.first()) R.string.duplicates_oldest else R.string.duplicates_copy, actions.folderOf(file), Formatters.date(file.modifiedAt))
                     FileRow(
                         file, meta, file.path in selected, selected.isNotEmpty(), onOpen = { open(file) }, onSelect = { toggle(file.path) }, stringResource(R.string.action_select),
-                        Modifier.animateItem(), longPress = true,
+                        Modifier.animateItem(), longPress = true, onPreview = if (file.canPreview && selected.isEmpty()) ({ actions.preview(file) }) else null,
                     )
                 }
             }

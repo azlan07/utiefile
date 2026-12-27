@@ -60,6 +60,10 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-046 | Folder terkunci selalu punya kata sandi. Kunci layar HP hanya jalan pintas yang boleh dimatikan | Accepted | Kunci di Android Keystore hilang saat aplikasi dihapus atau kunci layar diganti; dengan kata sandi isinya tetap bisa dibuka |
 | ADR-047 | File terkunci tinggal di `.utiefile-terkunci` di memori internal, bukan di penyimpanan pribadi aplikasi | Accepted | Menghapus aplikasi tidak menghapus isinya. Pemasangan ulang cukup memasukkan kata sandi |
 | ADR-048 | Mengunci menghapus file asli langsung, tanpa lewat Sampah, setelah salinan terkuncinya dibaca ulang dan cocok. Lembar konfirmasi menyebutkannya | Accepted | Salinan di Sampah masih bisa dibaca siapa pun selama 30 hari |
+| ADR-049 | PDF dibaca dengan `PdfRenderer` bawaan Android, bukan pustaka PDF | Accepted | Tanpa dependensi dan tanpa menambah ukuran APK. Batasnya: tidak ada pencarian teks, dan PDF berkata sandi baru bisa dibuka di Android 15 |
+| ADR-050 | Tekan lama pada gambar menampilkannya, tidak lagi memilihnya | Accepted | Permintaan pemilik 2026-12-27. Memilih gambar lewat tile, lewat "Pilih" di pratinjau, atau tekan lama selagi sudah memilih |
+| ADR-051 | Folder terbuka dari titik ketukan, tab hanya memudar | Accepted | Gerakan menunjukkan dari mana halaman datang. Tanpa pustaka tambahan, dan hanya lapisan yang digambar ulang |
+| ADR-052 | Layar pembuka memakai `SplashScreen` bawaan Android 12, tanpa `core-splashscreen` | Accepted | Di Android 8 sampai 11 layar pertama naik perlahan tanpa logo |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |

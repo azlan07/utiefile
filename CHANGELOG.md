@@ -1,5 +1,16 @@
 # Perubahan
 
+## 0.0.2 beta (27 Desember 2026)
+
+### Baru
+- **Logo baru:** huruf "u" dengan tanda putar.
+- **Lihat gambar sekilas:** tekan lama gambar untuk melihatnya besar. Dari sana bisa dibuka, dibagikan, atau dipilih.
+- **Pembaca PDF:** gulir, perbesar, dan lompat ke nomor halaman tanpa aplikasi lain.
+- **Gerak yang lebih halus:** folder terbuka dari tempat yang diketuk, rak di Beranda naik satu per satu, dan logo melebur ke layar pertama di Android 12 ke atas.
+
+### Berubah
+- Tekan lama pada gambar kini menampilkannya. Untuk memilih gambar, ketuk ikonnya, atau tekan lama lalu ketuk Pilih. File lain tetap langsung terpilih.
+
 ## 0.0.1 beta (27 Desember 2026)
 Nama baru: **utiefile**, dibuat oleh **utiedev**. Versi ini dipasang di atas Rak 1.0.0, dan datanya ikut.
 

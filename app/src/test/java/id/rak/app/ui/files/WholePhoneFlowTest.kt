@@ -114,6 +114,7 @@ class WholePhoneFlowTest {
         compose.onNode(spine("Foto, 4 B")).performClick()
         waitFor(hasText("liburan.jpg"))
         select("liburan.jpg")
+        tap("Pilih")
         tap("Hapus")
         waitFor(hasText("Tidak ada file di sini"))
         assertFalse(root.resolve("DCIM/liburan.jpg").exists())
@@ -126,7 +127,8 @@ class WholePhoneFlowTest {
         waitFor(spine("Foto, 4 B"))
         compose.onNode(spine("Foto, 4 B")).performClick()
         waitFor(hasText("liburan.jpg"))
-        select("liburan.jpg")
+        select("liburan.jpg") // a picture is shown first
+        tap("Pilih")
         tap("Pindah")
         tap("Dokumen")
         tap("Pindah ke sini")

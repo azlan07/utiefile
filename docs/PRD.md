@@ -79,6 +79,9 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
 | FR-21 | Suara: equalizer dan volume rata | Should | 7 |
 | FR-22 | Kirim lewat Wi-Fi | Should | 7 |
 | FR-23 | Folder terkunci | Should | 7 |
+| FR-24 | Lihat gambar sekilas | Should | 8 |
+| FR-25 | Pembaca PDF | Should | 8 |
+| FR-26 | Gerak saat membuka | Should | 8 |
 
 ## 6. Kebutuhan fungsional
 
@@ -111,7 +114,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
 
 ### FR-04 Pilih dan operasi file
 - **Aturan:**
-  - Memilih: ketuk ikon file, atau tekan lama barisnya. Seret setelah tekan lama untuk memilih rentang.
+  - Memilih: ketuk ikon file, atau tekan lama barisnya (kecuali gambar, lihat FR-24). Seret setelah tekan lama untuk memilih rentang.
   - Operasi: salin, pindah, ganti nama, hapus, buat folder, buat file teks.
   - Salin dan pindah berjalan di latar belakang dengan progres dan tombol batal. Aturan bentrok ada di §7.2.
 - **Penerimaan:**
@@ -136,7 +139,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
 
 ### FR-07 Buka, info, dan bagikan file
 - **Penerimaan:**
-  - AC-07-1: mengetuk PDF membuka pemilih aplikasi sistem; tanpa aplikasi yang cocok, muncul pesan yang menyebut jenis filenya.
+  - AC-07-1: mengetuk file yang tidak dibuka utiefile sendiri, misalnya DOCX, membuka pemilih aplikasi sistem; tanpa aplikasi yang cocok, muncul pesan yang menyebut jenis filenya.
   - AC-07-2: membagikan 3 file mengirim ketiganya dalam satu lembar bagikan sistem.
   - AC-07-3: info file menampilkan ukuran, lokasi, tanggal ubah, dan jenis.
 
@@ -280,6 +283,36 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-23-5: kata sandi salah ditolak; mengganti kata sandi tidak menulis ulang isinya.
   - AC-23-6: cadangan bisa dipulihkan di HP lain dengan kata sandinya.
   - AC-23-7: layar tidak bisa difoto dan tidak tampil di daftar aplikasi terkini.
+
+### FR-24 Lihat gambar sekilas
+- **Aturan:**
+  - Tekan lama sebuah gambar (jenis `foto`, §7.1) di folder, daftar per jenis, pencarian, duplikat, atau "Terakhir dibuka" menampilkannya besar di atas aplikasi. Hanya file di HP: gambar di Drive dan folder terkunci harus diambil dulu.
+  - Dari sana: cubit atau ketuk dua kali untuk memperbesar, Buka, Bagikan, Pilih. Ketukan, atau tombol kembali, menutupnya.
+  - Selagi memilih, tekan lama pada gambar tetap memilih seperti file lain.
+- **Penerimaan:**
+  - AC-24-1: tekan lama pada gambar menampilkannya dan tidak memilih apa pun, juga kalau jarinya lanjut bergeser.
+  - AC-24-2: "Pilih" menutup pratinjau dan memulai pilihan dengan gambar itu.
+  - AC-24-3: pembaca layar mendapat dua aksi: "Lihat sekilas" dan "Pilih".
+  - AC-24-4: gambar yang tidak bisa dibaca menampilkan pesan, dan masih bisa dibuka di aplikasi lain.
+
+### FR-25 Pembaca PDF
+- **Aturan:**
+  - Mengetuk PDF di HP, atau di Drive setelah diunduh, membukanya di utiefile: semua halaman bersambung ke bawah, cubit atau ketuk dua kali untuk memperbesar sampai 4 kali.
+  - Nomor halaman selalu terlihat; mengetuknya membuka isian nomor halaman.
+  - Bagikan, dan "Buka di aplikasi lain".
+  - PDF berkata sandi: isian kata sandi di Android 15 ke atas. Di bawah itu Android tidak bisa membukanya, layarnya menyarankan aplikasi lain.
+  - Tidak ada: mencari teks, menyalin teks, mencoret, mengisi formulir.
+- **Penerimaan:**
+  - AC-25-1: file yang rusak, terkunci, atau hilang masing-masing punya pesan sendiri; satu halaman yang rusak tidak menghentikan halaman lain.
+  - AC-25-2: yang ada di bawah jari tetap di bawah jari selama diperbesar, dan hurufnya tajam lagi setelah jari berhenti.
+  - AC-25-3: kata sandi tidak disimpan dan tidak ditulis ke log.
+
+### FR-26 Gerak saat membuka
+- **Aturan:** DESIGN §2.4.
+- **Penerimaan:**
+  - AC-26-1: folder membesar dari tempat jari mengetuk, dan saat kembali mengecil ke tempat yang sama. Berpindah tab hanya memudar.
+  - AC-26-2: rak di Beranda naik satu per satu sekali saja setiap aplikasi dibuka.
+  - AC-26-3: dengan animasi Android dimatikan semuanya langsung di tempat.
 
 ## 7. Aturan (acuan utama)
 

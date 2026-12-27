@@ -1,5 +1,6 @@
 package id.rak.app.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,10 +17,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -37,8 +44,10 @@ import androidx.compose.ui.unit.dp
 import id.rak.app.core.FileKind
 import id.rak.app.core.Formatters
 import id.rak.app.ui.theme.LocalRakColors
+import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakType
+import id.rak.app.ui.theme.SETTLE
 
 @Immutable
 data class ShelfItem(
@@ -88,25 +97,46 @@ fun StorageShelf(
     modifier: Modifier = Modifier,
     onOpen: ((FileKind) -> Unit)? = null,
     labels: Boolean = true,
+    /** The books come up one after the other the first time there are any. */
+    rises: Boolean = false,
 ) {
     val colors = LocalRakColors.current
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val sorted = remember(items) { items.sortedByDescending { it.bytes } }
         val widths = remember(sorted, maxWidth) { shelfWidths(maxWidth.value, sorted.map { it.bytes }) }
+        val rise = rememberRise(rises, ready = items.isNotEmpty())
         Column {
             Row(
-                Modifier.fillMaxWidth().height(192.dp),
+                Modifier.fillMaxWidth().height(192.dp).clipToBounds(),
                 horizontalArrangement = Arrangement.spacedBy(GAP.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 sorted.forEachIndexed { index, item ->
                     val leaning = index == sorted.lastIndex && sorted.size > 1
-                    Spine(item, Modifier.width(widths[index].dp), leaning, labels, onOpen)
+                    Spine(item, Modifier.width(widths[index].dp).graphicsLayer { translationY = size.height * (1f - risen(rise.value, index, sorted.size)) }, leaning, labels, onOpen)
                 }
             }
             Box(Modifier.fillMaxWidth().height(6.dp).background(colors.ink))
         }
     }
+}
+
+@Composable
+private fun rememberRise(rises: Boolean, ready: Boolean): Animatable<Float, *> {
+    var done by rememberSaveable { mutableStateOf(!rises) }
+    val rise = remember { Animatable(if (done) 1f else 0f) }
+    LaunchedEffect(ready) {
+        if (!ready || done) return@LaunchedEffect
+        rise.animateTo(1f, RakMotion.arrive())
+        done = true
+    }
+    return rise
+}
+
+/** How far the book at [index] is up, when all of them together are at [progress]. Each starts a little after the one before it. */
+internal fun risen(progress: Float, index: Int, count: Int): Float {
+    val wait = 0.4f / count.coerceAtLeast(1)
+    return SETTLE.transform(((progress - index * wait) / 0.6f).coerceIn(0f, 1f))
 }
 
 @Composable

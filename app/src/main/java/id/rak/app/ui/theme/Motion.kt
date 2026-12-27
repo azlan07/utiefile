@@ -1,5 +1,7 @@
 package id.rak.app.ui.theme
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 
@@ -27,9 +29,21 @@ object RakMotion {
     /** What leaves makes room faster than what comes. */
     fun <T> leave() = tween<T>(durationMillis = 90)
 
+    /** A page that grows out of what was tapped. */
+    fun <T> page() = tween<T>(durationMillis = 340, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
+
+    /** The app coming up after it was started. Only once. */
+    fun <T> arrive() = tween<T>(durationMillis = 700, easing = LinearEasing)
+
+    /** A page waits until the one before it is almost gone. Two of them at once are a blur of words. */
+    fun <T> appear() = tween<T>(durationMillis = 200, delayMillis = 60)
+
     /** Colours that follow the cover, and a row that is pointed out. */
     fun <T> tint() = tween<T>(durationMillis = 400)
 }
+
+/** Quick away, slow to its place. */
+internal val SETTLE = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 /** How much smaller a page over everything gets while the back gesture is pulled, before it is let go. */
 const val BACK_SHRINKS = 0.12f
