@@ -531,7 +531,6 @@
     <string name="sound_equalizer_body">Atur sendiri nada rendah sampai tinggi</string>
     <string name="sound_even">Volume rata</string>
     <string name="sound_even_body">Menyamakan keras lagu yang punya tag ReplayGain. Lagu lain tidak berubah.</string>
-    <string name="sound_preset">Preset</string>
     <string name="sound_flat">Datar</string>
     <string name="sound_bass">Bass</string>
     <string name="sound_vocal">Vokal</string>

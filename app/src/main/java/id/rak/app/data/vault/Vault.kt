@@ -458,8 +458,13 @@ class Vault(
     }
 
     private suspend fun removeEmptied(folder: Path, onChange: suspend (PathChange) -> Unit) {
-        val folders = Files.walk(folder).use { all -> all.filter { Files.isDirectory(it, NOFOLLOW_LINKS) }.toList() }
-        for (each in folders.asReversed()) if (each.toFile().list()?.isEmpty() == true) try { Files.delete(each) } catch (_: IOException) { /* then it stays, empty */ }
+        Files.walkFileTree(folder, object : SimpleFileVisitor<Path>() {
+            override fun postVisitDirectory(dir: Path, error: IOException?): FileVisitResult {
+                if (dir.toFile().list()?.isEmpty() == true) try { Files.delete(dir) } catch (_: IOException) { /* then it stays, empty */ }
+                return FileVisitResult.CONTINUE
+            }
+            override fun visitFileFailed(file: Path, error: IOException) = FileVisitResult.CONTINUE
+        })
         if (!exists(folder)) onChange(PathChange(folder.toString(), null))
     }
 
