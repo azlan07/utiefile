@@ -39,16 +39,20 @@ fun SongRow(
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    /** Its place in a block of rows. Null where the rows lie on a sheet. */
+    place: Place? = null,
 ) {
+    val edge = if (place == null) RakSpace.edge else BlockEdge
     val colors = LocalRakColors.current
     Row(
         modifier
             .fillMaxWidth()
+            .then(if (place == null) Modifier else Modifier.inBlock(place))
             .background(if (current) colors.selected else colors.surface.copy(alpha = 0f))
             .combinedClickable(role = Role.Button, onLongClick = onLongClick, onLongClickLabel = longClickLabel, onClick = onClick)
             .semantics { selected = current }
             .defaultMinSize(minHeight = 66.dp)
-            .padding(start = RakSpace.edge, end = if (trailing == null) RakSpace.edge else 12.dp),
+            .padding(start = edge, end = if (trailing == null) edge else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CoverArt(cover, artwork, Modifier.size(48.dp).clip(RakShape.tile))

@@ -8,6 +8,8 @@ import id.rak.app.data.cloud.CloudFiles
 import id.rak.app.data.cloud.drive.driveId
 import id.rak.app.data.cloud.drive.isInDrive
 import id.rak.app.data.cloud.immich.isForImmich
+import id.rak.app.data.shrink.ShrinkTool
+import id.rak.app.data.shrink.ShrinkLevel
 import id.rak.app.data.files.Conflict
 import id.rak.app.data.files.ConflictChoice
 import id.rak.app.data.files.FileEntry
@@ -18,11 +20,13 @@ import id.rak.app.data.files.Operation
 import id.rak.app.data.files.OperationKind
 import id.rak.app.data.files.OperationManager
 import id.rak.app.data.files.OperationSpec
+import id.rak.app.data.files.PathChange
 import id.rak.app.data.files.Phase
+import id.rak.app.data.files.Progress
 import id.rak.app.data.files.TransferError
+import id.rak.app.data.files.TransferOutcome
 import id.rak.app.data.files.TransferRequest
 import id.rak.app.data.files.TrashRepository
-import id.rak.app.data.files.ZipTool
 import id.rak.app.data.files.checkName
 import id.rak.app.data.files.foremost
 import id.rak.app.ui.components.UiText
@@ -52,14 +56,14 @@ sealed interface FileSheet {
     data class Rename(val entry: FileEntry) : FileSheet
     /** [elsewhere] is true when the list is not the folder these files lie in. */
     data class More(val entries: List<FileEntry>, val elsewhere: Boolean = false) : FileSheet
-    data class NewZip(val entries: List<FileEntry>, val start: String) : FileSheet
     /** Only while the Trash is switched off. */
     data class DeleteForever(val entries: List<FileEntry>) : FileSheet
     data class Info(val entries: List<FileEntry>) : FileSheet
+    data class Shrink(val entries: List<FileEntry>) : FileSheet
 }
 
-/** A short message above the dock. [undo] holds what "Urungkan" brings back from the Trash. */
-data class Notice(val id: Long, val text: UiText, val undo: List<String> = emptyList())
+/** A short message above the dock. [undo] holds what "Urungkan" brings back from the Trash, [made] a new file that "Buka" opens. */
+data class Notice(val id: Long, val text: UiText, val undo: List<String> = emptyList(), val made: String? = null)
 
 @Immutable
 data class FileActionsState(
@@ -82,7 +86,7 @@ class FileActionsViewModel(
     private val operator: FileOperator,
     private val trash: TrashRepository,
     private val operations: OperationManager,
-    private val zips: ZipTool,
+    private val shrinker: ShrinkTool,
     /** "Memori internal" for a storage root, otherwise the name of the folder. */
     private val shownName: (dir: String) -> String = { it.substringAfterLast('/') },
     private val usesTrash: suspend () -> Boolean = { true },
@@ -170,11 +174,6 @@ class FileActionsViewModel(
 
     fun submitName(name: String) {
         val sheet = _state.value.sheet ?: return
-        if (sheet is FileSheet.NewZip) {
-            val error = checkName(name)
-            if (error != null) _state.update { it.copy(nameError = error) } else compress(sheet.entries, name.trim())
-            return
-        }
         viewModelScope.launch {
             val outcome = when (sheet) {
                 is FileSheet.NewFolder -> sheet.dir.driveId?.let { cloud().createFolder(it, name) } ?: operator.createFolder(sheet.dir, name)
@@ -226,20 +225,13 @@ class FileActionsViewModel(
         }
     }
 
-    /** Next to the first of [entries]. Their own folder is where people look for it. */
-    private fun compress(entries: List<FileEntry>, name: String) {
-        _state.update { it.copy(sheet = null, nameError = null, selection = emptyMap()) }
-        val dir = entries.first().path.substringBeforeLast('/')
-        operations.submit(OperationSpec(OperationKind.Compress, entries.size, dir, shownName(dir))) { _, onProgress, onChange ->
-            zips.create(entries.map { it.path }, dir, if (name.endsWith(".zip", ignoreCase = true)) name else "$name.zip", onProgress, onChange)
-        }
-    }
+    fun shrink(entries: List<FileEntry>, level: ShrinkLevel, replace: Boolean) =
+        work(OperationKind.Shrink, entries) { onProgress, onChange -> shrinker.shrink(entries.map { it.path }, level, replace, onProgress, onChange) }
 
-    /** Into a new folder next to the ZIP. */
-    fun extract(path: String) {
+    private fun work(kind: OperationKind, entries: List<FileEntry>, act: suspend (onProgress: (Progress) -> Unit, onChange: suspend (PathChange) -> Unit) -> TransferOutcome) {
         _state.update { it.copy(sheet = null, selection = emptyMap()) }
-        val dir = path.substringBeforeLast('/')
-        operations.submit(OperationSpec(OperationKind.Extract, 1, dir, shownName(dir))) { _, onProgress, onChange -> zips.extract(path, dir, onProgress, onChange) }
+        val dir = entries.first().path.substringBeforeLast('/')
+        operations.submit(OperationSpec(kind, entries.size, dir, entries.first().name)) { _, onProgress, onChange -> act(onProgress, onChange) }
     }
 
     fun undo(notice: Notice) {
@@ -266,7 +258,7 @@ class FileActionsViewModel(
         }
     }
 
-    fun notify(text: UiText, undo: List<String> = emptyList()) = _state.update { it.copy(notice = Notice(++noticeId, text, undo)) }
+    fun notify(text: UiText, undo: List<String> = emptyList(), made: String? = null) = _state.update { it.copy(notice = Notice(++noticeId, text, undo, made)) }
 
     fun dismissNotice(notice: Notice) = _state.update { if (it.notice?.id == notice.id) it.copy(notice = null) else it }
 
@@ -296,7 +288,7 @@ class FileActionsViewModel(
 
     private fun showOperations(all: List<Operation>) {
         for (operation in all) resultOf(operation)?.let { text ->
-            if (operation.spec.kind != OperationKind.Open || operation.phase !is Phase.Done) notify(text) // the file itself is the result
+            if (operation.spec.kind != OperationKind.Open || operation.phase !is Phase.Done) notify(text, made = (operation.phase as? Phase.Done)?.summary?.made?.singleOrNull()) // the file itself is the result
             operations.dismiss(operation.id)
         }
         val shown = all.filter { resultOf(it) == null }.foremost()
@@ -307,9 +299,10 @@ class FileActionsViewModel(
     private fun resultOf(operation: Operation): UiText? = when (val phase = operation.phase) {
         is Phase.Done -> when {
             phase.summary.failed.isNotEmpty() -> null
+            operation.spec.kind == OperationKind.Shrink -> operation.spec.doneText(phase.summary)
             phase.summary.already > 0 -> if (phase.summary.done == 0) UiText(R.string.immich_already, phase.summary.already) else UiText(R.string.immich_some_already, phase.summary.done, phase.summary.already)
             phase.summary.done == 0 -> UiText(R.string.operation_all_skipped)
-            else -> operation.spec.doneText(phase.summary.done)
+            else -> operation.spec.doneText(phase.summary)
         }
         is Phase.Failed -> if (phase.error == TransferError.AlreadyThere) phase.error.message() else null
         Phase.Cancelled -> UiText(R.string.operation_cancelled)

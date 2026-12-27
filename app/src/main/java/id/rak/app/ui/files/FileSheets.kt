@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -45,14 +48,18 @@ import id.rak.app.core.Formatters
 import id.rak.app.data.cloud.drive.driveId
 import id.rak.app.data.cloud.drive.isInDrive
 import id.rak.app.data.cloud.immich.isForImmich
+import id.rak.app.data.shrink.ShrinkLevel
+import id.rak.app.data.shrink.canShrink
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FolderView
 import id.rak.app.data.files.Measure
 import id.rak.app.data.files.SortBy
 import id.rak.app.data.files.suffixOf
+import id.rak.app.ui.components.FadingText
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakSheet
 import id.rak.app.ui.components.RakTextButton
+import id.rak.app.ui.components.SegmentRow
 import id.rak.app.ui.components.UiText
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
@@ -171,6 +178,37 @@ internal val FileKind.label get() = when (this) {
     FileKind.Document -> R.string.kind_document
 }
 
+private val ShrinkLevel.label get() = when (this) { ShrinkLevel.Light -> R.string.shrink_light; ShrinkLevel.Medium -> R.string.shrink_medium; ShrinkLevel.Strong -> R.string.shrink_strong }
+private val ShrinkLevel.body get() = when (this) { ShrinkLevel.Light -> R.string.shrink_light_body; ShrinkLevel.Medium -> R.string.shrink_medium_body; ShrinkLevel.Strong -> R.string.shrink_strong_body }
+
+/** How small, and whether the original has to stay. */
+@Composable
+internal fun ShrinkSheet(entries: List<FileEntry>, onShrink: (ShrinkLevel, replace: Boolean) -> Unit, onDismiss: () -> Unit) {
+    var level by rememberSaveable { mutableStateOf(ShrinkLevel.Medium) }
+    var replace by rememberSaveable { mutableStateOf(false) }
+    val colors = LocalRakColors.current
+    RakSheet(stringResource(R.string.shrink_title, countOf(entries).text()), onDismiss) {
+        Text(stringResource(R.string.shrink_now, Formatters.size(entries.sumOf { it.size })), Modifier.padding(top = 4.dp, bottom = 16.dp), style = RakType.rowMeta, color = colors.inkMuted)
+        SegmentRow(ShrinkLevel.entries.map { stringResource(it.label) }, level.ordinal, { level = ShrinkLevel.entries[it] })
+        // With large letters the words give way, never the button.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            FadingText(stringResource(level.body), RakType.body, Modifier.padding(top = 12.dp))
+            if (entries.any { it.kind != FileKind.Photo }) Text(stringResource(R.string.shrink_document_note), Modifier.padding(top = 8.dp), style = RakType.rowMeta, color = colors.inkMuted)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp).clip(RakShape.box).toggleable(replace, role = Role.Checkbox) { replace = it }.defaultMinSize(minHeight = 56.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(painterResource(if (replace) R.drawable.ic_check_box else R.drawable.ic_check_box_outline_blank), contentDescription = null, tint = if (replace) colors.primary else colors.inkMuted)
+                Column {
+                    Text(stringResource(R.string.shrink_replace), style = RakType.rowTitle)
+                    FadingText(stringResource(if (replace) R.string.shrink_replace_on else R.string.shrink_replace_off), RakType.rowMeta, color = colors.inkMuted)
+                }
+            }
+        }
+        RakButton(stringResource(R.string.shrink_action), { onShrink(level, replace) }, Modifier.fillMaxWidth())
+    }
+}
+
 /** Draws whichever sheet the actions ask for. */
 @Composable
 fun FileSheets(
@@ -207,21 +245,14 @@ fun FileSheets(
                 if (onPhone) SheetAction(stringResource(R.string.share_title), R.drawable.ic_wifi, { dismiss(); actions.clearSelection(); sendOverWifi(sheet.entries) })
                 if (onPhone && sheet.entries.any { it.isForImmich }) SheetAction(stringResource(R.string.immich_upload), R.drawable.ic_upload, { uploadToImmich(sheet.entries) })
                 SheetAction(stringResource(R.string.action_rename), R.drawable.ic_edit, { single?.let { actions.show(FileSheet.Rename(it)) } }, enabled = single != null)
-                if (onPhone && single?.extension == "zip") SheetAction(stringResource(R.string.zip_extract_here), R.drawable.ic_folder_zip, { askToNotify(); actions.extract(single.path) })
-                if (onPhone) SheetAction(stringResource(R.string.zip_create), R.drawable.ic_folder_zip, {
-                    // One file gives its name, several the name of their folder.
-                    val name = single?.let { if (it.isDirectory) it.name else it.name.substringBeforeLast('.').ifEmpty { it.name } }
-                    actions.show(FileSheet.NewZip(sheet.entries, "${name ?: sheet.entries.first().path.substringBeforeLast('/').substringAfterLast('/')}.zip"))
-                })
+                val large = sheet.entries.filter { it.canShrink }
+                if (onPhone && large.isNotEmpty()) SheetAction(stringResource(R.string.shrink_action), R.drawable.ic_compress, { actions.show(FileSheet.Shrink(large)) })
                 if (onPhone) SheetAction(stringResource(R.string.vault_lock), R.drawable.ic_lock, { dismiss(); actions.clearSelection(); lock(sheet.entries) })
                 SheetAction(stringResource(R.string.action_info), R.drawable.ic_info, { actions.show(FileSheet.Info(sheet.entries)) })
             }
         }
-        is FileSheet.NewZip -> NameSheet(
-            stringResource(R.string.zip_create), sheet.start, isDirectory = false, stringResource(R.string.action_make), state.nameError?.message(), actions::nameChanged,
-            onSubmit = { askToNotify(); actions.submitName(it) }, dismiss,
-        )
         is FileSheet.DeleteForever -> DeleteForeverSheet(sheet.entries, onDelete = { actions.deleteForever(sheet) }, dismiss)
+        is FileSheet.Shrink -> ShrinkSheet(sheet.entries, onShrink = { level, replace -> askToNotify(); actions.shrink(sheet.entries, level, replace) }, dismiss)
         is FileSheet.Info -> InfoSheet(sheet.entries, measure, dismiss)
         null -> {}
     }

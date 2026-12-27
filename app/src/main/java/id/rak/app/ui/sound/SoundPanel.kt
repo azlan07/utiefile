@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +44,7 @@ import id.rak.app.core.Formatters
 import id.rak.app.playback.sound.Preset
 import id.rak.app.playback.sound.SoundSettings
 import id.rak.app.playback.sound.SoundSettings.Companion.MAX_GAIN
+import id.rak.app.ui.components.Block
 import id.rak.app.ui.components.RakSheet
 import id.rak.app.ui.components.SegmentRow
 import id.rak.app.ui.components.latest
@@ -68,14 +71,14 @@ fun SoundSheet(sound: SoundSettings, onChange: (SoundSettings) -> Unit, onDismis
 
 @Composable
 private fun ColumnScope.SoundPanel(sound: SoundSettings, onChange: (SoundSettings) -> Unit) {
-    SwitchRow(stringResource(R.string.sound_equalizer), stringResource(R.string.sound_equalizer_body), sound.equalizer) { onChange(sound.copy(equalizer = it)) }
+    Block(Modifier.padding(top = 12.dp)) { SwitchRow(stringResource(R.string.sound_equalizer), stringResource(R.string.sound_equalizer_body), sound.equalizer) { onChange(sound.copy(equalizer = it)) } }
     Board(sound, onChange)
     Text(stringResource(R.string.sound_hint), Modifier.padding(horizontal = RakSpace.edge).padding(top = 12.dp), style = RakType.rowMeta, color = LocalRakColors.current.inkMuted)
     SegmentRow(
         Preset.entries.map { stringResource(it.label) }, sound.preset?.ordinal ?: -1,
         onSelect = { onChange(sound.copy(equalizer = true, gains = Preset.entries[it].gains)) }, Modifier.padding(horizontal = RakSpace.edge, vertical = 16.dp),
     )
-    SwitchRow(stringResource(R.string.sound_even), stringResource(R.string.sound_even_body), sound.even) { onChange(sound.copy(even = it)) }
+    Block { SwitchRow(stringResource(R.string.sound_even), stringResource(R.string.sound_even_body), sound.even) { onChange(sound.copy(even = it)) } }
 }
 
 internal val Preset.label get() = when (this) {
@@ -100,7 +103,9 @@ private fun Board(sound: SoundSettings, onChange: (SoundSettings) -> Unit) {
 @Composable
 private fun Band(hertz: Int, gain: Int, on: Boolean, onChange: (Int) -> Unit, modifier: Modifier) {
     val colors = LocalRakColors.current
-    val change = latest(onChange)
+    val haptics = LocalHapticFeedback.current
+    // One tick for every step the finger passes, like a real slider with notches.
+    val change = latest<Int> { if (it != gain) { haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick); onChange(it) } }
     val height by animateFloatAsState((gain + MAX_GAIN) / (2f * MAX_GAIN), RakMotion.select(), label = "band")
     val fill by animateColorAsState(if (on) colors.primary else colors.folder, RakMotion.fade(), label = "bandFill")
     val name = stringResource(R.string.sound_band, Formatters.count(hertz))

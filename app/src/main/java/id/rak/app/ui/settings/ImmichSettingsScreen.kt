@@ -41,6 +41,7 @@ import id.rak.app.core.Formatters
 import id.rak.app.data.cloud.immich.ImmichAlbum
 import id.rak.app.data.cloud.immich.ImmichLink
 import id.rak.app.data.cloud.immich.ImmichTrouble
+import id.rak.app.ui.components.Block
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakSheet
 import id.rak.app.ui.components.RakTextButton
@@ -138,14 +139,18 @@ fun ImmichSettingsScreen(state: ImmichSettingsState?, actions: ImmichSettingsAct
         }
 
         Section(R.string.tailscale)
-        if (state.tailscaleInstalled) LinkRow(stringResource(R.string.tailscale_open), stringResource(if (state.vpn) R.string.tailscale_on else R.string.tailscale_off), actions.openTailscale)
-        else LinkRow(stringResource(R.string.fix_install_tailscale), stringResource(R.string.tailscale_missing), actions.openTailscale)
-        SwitchRow(stringResource(R.string.tailscale_auto), stringResource(R.string.tailscale_auto_body), saved.connectTailscale, actions.setConnectTailscale)
+        Block {
+            if (state.tailscaleInstalled) LinkRow(stringResource(R.string.tailscale_open), stringResource(if (state.vpn) R.string.tailscale_on else R.string.tailscale_off), actions.openTailscale)
+            else LinkRow(stringResource(R.string.fix_install_tailscale), stringResource(R.string.tailscale_missing), actions.openTailscale)
+            SwitchRow(stringResource(R.string.tailscale_auto), stringResource(R.string.tailscale_auto_body), saved.connectTailscale, actions.setConnectTailscale)
+        }
 
         Section(R.string.immich_uploads)
-        SwitchRow(stringResource(R.string.immich_wifi_only), stringResource(R.string.immich_wifi_only_body), saved.wifiOnly, actions.setWifiOnly)
+        Block {
+            SwitchRow(stringResource(R.string.immich_wifi_only), stringResource(R.string.immich_wifi_only_body), saved.wifiOnly, actions.setWifiOnly)
+            if (saved.isComplete) LinkRow(stringResource(R.string.immich_album_target), saved.albumName ?: stringResource(R.string.immich_album_none), actions.chooseAlbum)
+        }
         if (saved.isComplete) {
-            LinkRow(stringResource(R.string.immich_album_target), saved.albumName ?: stringResource(R.string.immich_album_none), actions.chooseAlbum)
             RakTextButton(stringResource(R.string.immich_disconnect), { leaving = true }, Modifier.fillMaxWidth().padding(start = RakSpace.edge, end = RakSpace.edge, top = 16.dp))
         }
     }

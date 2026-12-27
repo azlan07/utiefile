@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +40,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import id.rak.app.data.db.SongEntity
+import id.rak.app.data.music.Cover
+import id.rak.app.data.music.PlayerColors
+import id.rak.app.ui.components.Block
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,11 +83,18 @@ class HomeActions(
     val openDrive: () -> Unit = {},
     val openImmich: () -> Unit = {},
     val clean: () -> Unit = {},
-    val openPdfs: () -> Unit = {},
+    val openShrink: () -> Unit = {},
+    /** To choose what goes to another phone. */
+    val openSend: () -> Unit = {},
     val openSound: () -> Unit = {},
     val openMusic: () -> Unit = {},
     /** Plays every song in no order. */
     val shuffleAll: () -> Unit = {},
+    /** Goes on with this song, or stops it. */
+    val resume: (SongEntity) -> Unit = {},
+    /** The song heard last is playing right now. */
+    val playing: Boolean = false,
+    val colorsOf: suspend (Cover) -> PlayerColors? = { null },
     val openFile: (FileEntry) -> Unit = {},
     val preview: (FileEntry) -> Unit = {},
     val grantFiles: (() -> Unit)? = null,
@@ -135,6 +146,12 @@ internal fun HomeContent(state: HomeUiState?, actions: HomeActions) {
             }
         }
         if (actions.grantFiles == null) {
+            state?.music?.let { music ->
+                Column(Modifier.comesUp(1)) {
+                    Heading(R.string.tab_music, stringResource(R.string.count_songs, Formatters.count(music.songs)))
+                    MusicCard(music, actions)
+                }
+            }
             Column(Modifier.comesUp(1)) {
                 Heading(R.string.home_features)
                 Features(state, actions)
@@ -154,9 +171,12 @@ private fun shelfItem(kind: FileKind, bytes: Long): ShelfItem {
     return ShelfItem(kind, name, Formatters.size(bytes), bytes, spokenName = if (kind == FileKind.App) stringResource(R.string.home_app_spoken) else name)
 }
 
+/** [aside] stands at the other end of the line. */
 @Composable
-private fun Heading(text: Int) =
-    Text(stringResource(text), Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp, bottom = 12.dp).semantics { heading() }, style = RakType.section)
+private fun Heading(text: Int, aside: String? = null) = Row(Modifier.fillMaxWidth().padding(start = RakSpace.edge, end = RakSpace.edge, top = 28.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
+    Text(stringResource(text), Modifier.weight(1f).semantics { heading() }, style = RakType.section)
+    if (aside != null) Text(aside, style = RakType.rowMeta, color = LocalRakColors.current.inkMuted)
+}
 
 /** One line that leads somewhere. */
 @Composable
@@ -185,12 +205,14 @@ private fun LineButton(text: String, icon: Int, onClick: () -> Unit) {
 private fun Recents(files: List<FileEntry>, onOpen: (FileEntry) -> Unit, onPreview: (FileEntry) -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }
     Heading(R.string.home_recent)
-    Rows(files.take(FEW), onOpen, onPreview)
     val more = files.drop(FEW)
-    if (more.isEmpty()) return
-    AnimatedVisibility(all, enter = expandVertically(RakMotion.page()) + fadeIn(RakMotion.appear()), exit = shrinkVertically(RakMotion.page()) + fadeOut(RakMotion.leave())) {
-        Column { Rows(more, onOpen, onPreview) }
+    Block {
+        Rows(files.take(FEW), onOpen, onPreview)
+        AnimatedVisibility(all && more.isNotEmpty(), enter = expandVertically(RakMotion.page()) + fadeIn(RakMotion.appear()), exit = shrinkVertically(RakMotion.page()) + fadeOut(RakMotion.leave())) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { Rows(more, onOpen, onPreview) }
+        }
     }
+    if (more.isEmpty()) return
     RakTextButton(if (all) stringResource(R.string.home_recent_less) else stringResource(R.string.home_recent_more, more.size), { all = !all }, Modifier.padding(horizontal = 12.dp))
 }
 
@@ -200,7 +222,7 @@ private const val FEW = 5
 @Composable
 private fun Rows(files: List<FileEntry>, onOpen: (FileEntry) -> Unit, onPreview: (FileEntry) -> Unit) {
     for (file in files) key(file.path) {
-        FileRow(file, "${Formatters.size(file.size)}, ${Formatters.date(file.modifiedAt)}", selected = false, selecting = false, onOpen = { onOpen(file) }, onSelect = null, longPress = true, onPreview = if (file.canPreview) ({ onPreview(file) }) else null)
+        FileRow(file, "${Formatters.size(file.size)}, ${Formatters.date(file.modifiedAt)}", selected = false, selecting = false, onOpen = { onOpen(file) }, onSelect = null, longPress = true, onPreview = if (file.canPreview) ({ onPreview(file) }) else null, place = null)
     }
 }
 
@@ -210,38 +232,40 @@ private fun Places(state: HomeUiState?, actions: HomeActions) {
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = RakSpace.edge),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-        maxItemsInEachRow = if (hasLargeText()) 2 else 3,
+        maxItemsInEachRow = if (hasLargeText()) 1 else 2,
     ) {
         val free = @Composable { space: Space -> stringResource(R.string.place_free, Formatters.size(space.free)) }
-        PlaceBox(stringResource(R.string.place_internal), state?.space?.let { free(it) }.orEmpty()) { actions.openFolder(null) }
+        PlaceBox(stringResource(R.string.place_internal), state?.space?.let { free(it) }.orEmpty(), R.drawable.ic_mobile) { actions.openFolder(null) }
         val volumes = state?.cards.orEmpty().map { it.volume }
-        for (card in state?.cards.orEmpty()) PlaceBox(card.volume.label(volumes).text(), free(card.space)) { actions.openFolder(card.volume.path) }
+        for (card in state?.cards.orEmpty()) PlaceBox(card.volume.label(volumes).text(), free(card.space), R.drawable.ic_sd_card) { actions.openFolder(card.volume.path) }
         val linked = @Composable { on: Boolean -> stringResource(if (on) R.string.service_connected else R.string.service_connect) }
-        PlaceBox(stringResource(R.string.drive), linked(state?.drive == true), actions.openDrive)
-        PlaceBox(stringResource(R.string.immich), linked(state?.immich == true), actions.openImmich)
+        PlaceBox(stringResource(R.string.drive), linked(state?.drive == true), R.drawable.ic_cloud, actions.openDrive)
+        PlaceBox(stringResource(R.string.immich), linked(state?.immich == true), R.drawable.ic_photo_library, actions.openImmich)
         val trash = state?.trashBytes ?: 0
-        PlaceBox(stringResource(R.string.trash_title), if (trash == 0L) stringResource(R.string.place_trash_empty) else Formatters.size(trash), actions.openTrash)
-        PlaceBox(stringResource(R.string.vault_title), stringResource(R.string.vault_place), actions.openVault)
+        PlaceBox(stringResource(R.string.trash_title), if (trash == 0L) stringResource(R.string.place_trash_empty) else Formatters.size(trash), R.drawable.ic_delete, actions.openTrash)
     }
 }
 
 @Composable
-private fun FlowRowScope.PlaceBox(name: String, detail: String, onClick: () -> Unit) {
+private fun FlowRowScope.PlaceBox(name: String, detail: String, icon: Int, onClick: () -> Unit) {
     val colors = LocalRakColors.current
     val source = remember { MutableInteractionSource() }
-    Column(
+    Row(
         Modifier
             .weight(1f)
             .yields(source)
-            .clip(RakShape.box)
-            .border(1.dp, colors.line, RakShape.box)
+            .clip(RakShape.action)
+            .background(colors.surface)
             .clickable(role = Role.Button, interactionSource = source, onClick = onClick)
             .defaultMinSize(minHeight = 72.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(name, style = RakType.crumbHere.copy(fontSize = RakType.segment.fontSize))
-        FadingText(detail, RakType.rowMeta.copy(fontSize = RakType.barLabel.fontSize), color = colors.inkMuted)
+        Icon(painterResource(icon), contentDescription = null, tint = colors.primary)
+        Column(Modifier.weight(1f)) {
+            Text(name, style = RakType.crumbHere.copy(fontSize = RakType.segment.fontSize), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            FadingText(detail, RakType.rowMeta.copy(fontSize = RakType.barLabel.fontSize), color = colors.inkMuted)
+        }
     }
 }
 

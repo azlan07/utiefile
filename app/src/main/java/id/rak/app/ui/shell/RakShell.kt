@@ -59,8 +59,10 @@ import id.rak.app.data.cloud.drive.driveId
 import id.rak.app.data.cloud.drive.drivePath
 import id.rak.app.data.cloud.drive.isInDrive
 import id.rak.app.data.db.SongEntity
+import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.Measure
 import id.rak.app.data.files.Phase
+import id.rak.app.data.files.entryOf
 import id.rak.app.data.files.name
 import id.rak.app.data.files.textId
 import id.rak.app.ui.components.ActionBar
@@ -84,7 +86,6 @@ import id.rak.app.ui.files.OperationSheet
 import id.rak.app.ui.files.TrashScreen
 import id.rak.app.ui.files.countOf
 import id.rak.app.ui.files.label
-import id.rak.app.ui.files.pdfCount
 import id.rak.app.ui.files.title
 import id.rak.app.ui.home.HomeActions
 import id.rak.app.ui.home.HomeScreen
@@ -117,11 +118,14 @@ import id.rak.app.ui.settings.SettingsScreen
 import id.rak.app.ui.sound.SoundScreen
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
+import java.nio.file.Paths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -160,7 +164,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
     val tab = tabFor(route)?.also { lastTab = it }
 
     val folderName = rememberFolderNames(container)
-    val actions = viewModel { FileActionsViewModel(container.operator, container.trash, container.operations, container.zips, folderName, usesTrash = { container.settings.settings.first().useTrash }, cloud = { container.cloud.files }) }
+    val actions = viewModel { FileActionsViewModel(container.operator, container.trash, container.operations, container.shrinker, folderName, usesTrash = { container.settings.settings.first().useTrash }, cloud = { container.cloud.files }) }
     val files by actions.state.collectAsStateWithLifecycle()
     val intents = FileIntents(LocalActivity.current ?: LocalContext.current)
     LaunchedEffect(access.files) { if (access.files) container.tidyUp() }
@@ -171,6 +175,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
     HandleRequests(requests, player)
     var previewed by rememberSaveable(stateSaver = EntrySaver) { mutableStateOf(null) }
     val opener = rememberFileOpener(nav, container, player, actions, intents, preview = { previewed = it })
+    val openMade = { path: String -> actions.dropDestination(); opener.open(entryOf(Paths.get(path))) }
     val askToNotify = rememberNotificationRequest()
     val music = viewModel { MusicViewModel(container.music, container.playlists, container.settings) }
     val connected = remember { container.cloud.settings.let { settings -> combine(settings.driveAccount, settings.immich) { account, immich -> (account != null) to immich.isComplete } } }
@@ -212,7 +217,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
-                        viewModel { HomeViewModel(container.storage, container.volumes, container.trash, container.usage, container.recents, container.cleaner, connected, pdfCount(container.catalog.state, container.settings), container.sound.state, libraryOf(container.music, container.settings)) },
+                        viewModel { HomeViewModel(container.storage, container.volumes, container.trash, container.usage, container.recents, container.cleaner, connected, container.sound.state, libraryOf(container.music, container.settings), container.playback.state.map { it.current?.path }.distinctUntilChanged()) },
                         HomeActions(
                             settings = dropUnlessResumed { nav.navigate(Routes.SETTINGS) },
                             search = dropUnlessResumed { nav.navigate(Routes.search()) },
@@ -230,10 +235,13 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                             openDrive = dropUnlessResumed { nav.navigate(if (services.drive) Routes.drive() else Routes.DRIVE_SETTINGS) },
                             openImmich = dropUnlessResumed { nav.navigate(if (services.immich) Routes.IMMICH else Routes.immichSettings()) },
                             clean = dropUnlessResumed { nav.navigate(Routes.CLEAN) },
-                            openPdfs = dropUnlessResumed { nav.navigate(Routes.list(FileGroup.Pdfs)) },
                             openSound = dropUnlessResumed { nav.navigate(Routes.SOUND) },
+                            openShrink = dropUnlessResumed { nav.navigate(Routes.list(FileGroup.Shrinkable)) },
+                            openSend = dropUnlessResumed { nav.navigate(Routes.list(FileGroup.Sendable)) },
                             openMusic = { nav.openTab(DockTab.Music, isCurrent = false) },
                             shuffleAll = { container.scope.launch { player.play(libraryOf(container.music, container.settings).first().map { it.path }, shuffled = true) } },
+                            resume = { song -> container.scope.launch { player.resume(song, libraryOf(container.music, container.settings).first().map { it.path }) } },
+                            playing = player.isPlaying, colorsOf = container.coverColors::of,
                             openFile = opener::open, preview = opener.preview,
                             grantFiles = if (access.files) null else requester.requestFiles,
                         ),
@@ -254,12 +262,6 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                 }
                 composable(Routes.SEARCH, listOf(navArgument(Routes.NAME) { type = NavType.StringType; defaultValue = SearchFilter.All.name })) { search ->
                     Search(SearchFilter.valueOf(search.arguments?.getString(Routes.NAME).orEmpty()), access, nav, container, actions, files.selection, opener, player, folderName)
-                }
-                composable(Routes.ZIP, listOf(navArgument(Routes.PATH) { type = NavType.StringType })) { zip ->
-                    Zip(zip.arguments?.getString(Routes.PATH).orEmpty(), nav, container, actions, askToNotify)
-                }
-                composable(Routes.PDF, listOf(navArgument(Routes.PATH) { type = NavType.StringType })) { pdf ->
-                    Pdf(pdf.arguments?.getString(Routes.PATH).orEmpty(), nav, container, actions, intents)
                 }
                 composable(Routes.CLEAN) { Clean(nav, container) }
                 composable(Routes.DUPLICATES) { Duplicates(nav, container, actions, opener, folderName) }
@@ -296,7 +298,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                     val sound by container.sound.state.collectAsStateWithLifecycle()
                     SoundScreen(sound, container.sound::change, onBack = dropUnlessResumed { nav.popBackStack() })
                 }
-                composable(Routes.DRIVE_SETTINGS) { DriveSettings(nav, container) }
+                composable(Routes.DRIVE_SETTINGS) { DriveSettings(nav, container, actions, intents) }
                 composable(Routes.DRIVE, listOf(navArgument(Routes.ID) { type = NavType.StringType; defaultValue = DRIVE_ROOT })) { drive ->
                     DriveFolder(drive.arguments?.getString(Routes.ID) ?: DRIVE_ROOT, nav, container, actions, files.selection, picking = files.clipboard != null, player = player, intents = intents)
                 }
@@ -313,8 +315,9 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             }
         }
         // Screens without tabs still need the bar with "Salin", "Hapus" and so on.
-        val dockShown = tab != null || route in Routes.selectable && files.selection.isNotEmpty()
-        if (!covered) Messages(files, actions, dockHidden = !dockShown)
+        val task = if (route == Routes.LIST) entry?.arguments?.getString(Routes.NAME)?.let(FileGroup::valueOf)?.takeIf { it.isTask } else null
+        val dockShown = tab != null || task != null || route in Routes.selectable && files.selection.isNotEmpty()
+        if (!covered) Messages(files, actions, dockHidden = !dockShown, openMade)
         AnimatedVisibility(dockShown, enter = expandVertically(RakMotion.player()), exit = shrinkVertically(RakMotion.player())) {
             val openFolder = when {
                 tab == DockTab.Files -> entry?.arguments?.getString(Routes.PATH) ?: container.volumes.primaryPath
@@ -324,7 +327,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             player.Dock(
                 lastTab, onTab = { motion.left(); nav.openTab(it, isCurrent = it == tab) },
                 instead = if (route in Routes.selectable) fileBar(
-                    files, actions, openFolder, folderName, intents, askToNotify, openFiles = { nav.openTab(DockTab.Files, isCurrent = false) },
+                    files, actions, task, send = { container.sending = it; actions.clearSelection(); nav.navigate(Routes.SHARE) { launchSingleTop = true } }, leaveTask = { nav.popBackStack() }, openFolder, folderName, intents, askToNotify, openFiles = { nav.openTab(DockTab.Files, isCurrent = false) },
                     backTo = { to -> if (to is Destination.Drive) nav.returnTo(Routes.drive(to.folder)) else if (!nav.popBackStack(Routes.IMMICH, inclusive = false)) nav.navigate(Routes.IMMICH) },
                 ) else null,
             )
@@ -335,11 +338,12 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
         previewed,
         PreviewActions(
             close = { previewed = null }, open = opener::open, select = if (route in Routes.selectable) actions::toggle else null,
+            shrink = { actions.show(FileSheet.Shrink(listOf(it))) },
             share = { if (!intents.start { intents.share(listOf(it)) }) actions.notify(UiText(R.string.share_failed)) },
         ),
     )
     player.Overlay()
-    if (covered) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Messages(files, actions, dockHidden = true) }
+    if (covered) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { Messages(files, actions, dockHidden = true, openMade) }
     FileSheets(
         files, actions, askToNotify, showInFolder = { path -> nav.openPlace(path.substringBeforeLast('/'), show = path) }, addToPlaylist = { files -> editor.pickForPaths(files.map { it.path }) },
         uploadTo = uploadTo,
@@ -378,7 +382,7 @@ private fun PlaylistOf(list: SongList?, nav: NavHostController, player: PlayerHo
  */
 @Composable
 private fun fileBar(
-    files: FileActionsState, actions: FileActionsViewModel, folder: String?, folderName: (String) -> String, intents: FileIntents, askToNotify: () -> Unit, openFiles: () -> Unit,
+    files: FileActionsState, actions: FileActionsViewModel, task: FileGroup?, send: (List<FileEntry>) -> Unit, leaveTask: () -> Unit, folder: String?, folderName: (String) -> String, intents: FileIntents, askToNotify: () -> Unit, openFiles: () -> Unit,
     backTo: (Destination) -> Unit,
 ): (@Composable () -> Unit)? {
     val selected = files.selection.values.toList()
@@ -388,6 +392,17 @@ private fun fileBar(
     val more = BarAction(stringResource(R.string.action_more), R.drawable.ic_more_vert) { actions.show(FileSheet.More(selected, elsewhere = folder == null)) }
     val inDrive = selected.any { it.isInDrive }
     return when {
+        task != null -> {
+            {
+                val sends = task == FileGroup.Sendable
+                PasteBar(
+                    if (selected.isEmpty()) stringResource(R.string.pick_title) else countOf(selected).text(),
+                    stringResource(if (selected.isNotEmpty()) if (sends) R.string.task_send_ready else R.string.task_ready else if (sends) R.string.task_send_hint else R.string.task_shrink_hint),
+                    if (selected.isEmpty()) null else stringResource(if (sends) R.string.action_send else R.string.shrink_action),
+                    onConfirm = { if (sends) send(selected) else actions.show(FileSheet.Shrink(selected)) }, onCancel = { if (selected.isEmpty()) leaveTask() else actions.clearSelection() },
+                )
+            }
+        }
         destination != null && !inDrive -> {
             {
                 val name = if (destination is Destination.Drive) destination.name else stringResource(R.string.immich)
@@ -448,9 +463,9 @@ private fun fileBar(
     }
 }
 
-/** Results with "Urungkan", and work that was sent to the background. */
+/** Results with "Urungkan" or "Buka", and work that was sent to the background. */
 @Composable
-private fun Messages(files: FileActionsState, actions: FileActionsViewModel, dockHidden: Boolean) {
+private fun Messages(files: FileActionsState, actions: FileActionsViewModel, dockHidden: Boolean, open: (path: String) -> Unit) {
     val insets = if (dockHidden) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) else Modifier
     val notice = files.notice
     val background = files.operation?.takeIf { files.operationHidden }
@@ -459,7 +474,7 @@ private fun Messages(files: FileActionsState, actions: FileActionsViewModel, doc
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(notice?.id) {
         if (notice == null) return@LaunchedEffect
-        delay(accessibility?.calculateRecommendedTimeoutMillis(NOTICE_MILLIS, containsText = true, containsControls = notice.undo.isNotEmpty()) ?: NOTICE_MILLIS)
+        delay(accessibility?.calculateRecommendedTimeoutMillis(NOTICE_MILLIS, containsText = true, containsControls = notice.undo.isNotEmpty() || notice.made != null) ?: NOTICE_MILLIS)
         actions.dismissNotice(notice)
     }
     Column(insets) {
@@ -472,7 +487,7 @@ private fun Messages(files: FileActionsState, actions: FileActionsViewModel, doc
         }
         AnimatedVisibility(notice != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             last?.let { shown ->
-                MessageBar(shown.text.text(), action = if (shown.undo.isEmpty()) null else stringResource(R.string.action_undo), onAction = { actions.undo(shown) })
+                MessageBar(shown.text.text(), action = if (shown.undo.isNotEmpty()) stringResource(R.string.action_undo) else if (shown.made != null) stringResource(R.string.preview_open) else null, onAction = { if (shown.undo.isNotEmpty()) actions.undo(shown) else shown.made?.let { actions.dismissNotice(shown); open(it) } })
             }
         }
     }

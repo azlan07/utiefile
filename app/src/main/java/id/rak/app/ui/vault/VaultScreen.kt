@@ -15,15 +15,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -73,6 +73,7 @@ import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.DockSurface
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
+import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakSheet
 import id.rak.app.ui.components.RakTextButton
@@ -232,10 +233,10 @@ private fun Contents(vault: VaultState.Open, state: VaultUiState, canUsePhone: B
         if (vault.damaged > 0) Text(stringResource(R.string.vault_damaged, Formatters.count(vault.damaged)), Modifier.padding(horizontal = RakSpace.edge, vertical = 8.dp), style = RakType.rowTitle)
         Box(Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(vault.files, key = { it.id }) { file ->
+                itemsIndexed(vault.files, key = { _, file -> file.id }) { index, file ->
                     FileRow(
                         file.entry, "${Formatters.size(file.meta.size)}, ${file.meta.dir.substringAfterLast('/')}", file.id in picked, selecting = selection.isNotEmpty(),
-                        onOpen = { if (file.isPhoto) viewing = file.id else actions.open(file) }, onSelect = { toggle(file) }, stringResource(R.string.action_select), Modifier.animateItem(), longPress = true,
+                        onOpen = { if (file.isPhoto) viewing = file.id else actions.open(file) }, onSelect = { toggle(file) }, stringResource(R.string.action_select), Modifier.animateItem(), longPress = true, place = Place.of(index, vault.files.size),
                     )
                 }
             }

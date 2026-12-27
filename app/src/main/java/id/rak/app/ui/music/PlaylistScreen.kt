@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
@@ -40,11 +39,14 @@ import id.rak.app.R
 import id.rak.app.core.Formatters
 import id.rak.app.data.db.SongEntity
 import id.rak.app.ui.components.Artwork
+import id.rak.app.ui.components.BlockEdge
 import id.rak.app.ui.components.CoverArt
 import id.rak.app.ui.components.DragHandle
 import id.rak.app.ui.components.EmptyState
+import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.PlayAllButton
 import id.rak.app.ui.components.RakSheet
+import id.rak.app.ui.components.inBlock
 import id.rak.app.ui.components.rememberOrdered
 import id.rak.app.ui.components.reordered
 import id.rak.app.ui.components.rowActions
@@ -58,9 +60,9 @@ import id.rak.app.ui.theme.RakType
 @Composable
 internal fun Playlists(lists: List<SongList>, actions: MusicActions) {
     LazyColumn(Modifier.fillMaxSize().testTag("groups"), contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {
-        items(lists, key = { it.key }) { list ->
+        itemsIndexed(lists, key = { _, list -> list.key }) { index, list ->
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { actions.openPlaylist(list) }.defaultMinSize(minHeight = 68.dp).padding(start = RakSpace.edge, end = 16.dp),
+                Modifier.fillMaxWidth().inBlock(Place.of(index, lists.size)).clickable(role = Role.Button) { actions.openPlaylist(list) }.defaultMinSize(minHeight = 72.dp).padding(start = BlockEdge, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ListCover(list, Modifier.size(52.dp).clip(RakShape.tile))
@@ -73,7 +75,7 @@ internal fun Playlists(lists: List<SongList>, actions: MusicActions) {
         }
         item(key = "create") {
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = actions.createPlaylist).defaultMinSize(minHeight = 68.dp).padding(horizontal = RakSpace.edge),
+                Modifier.fillMaxWidth().padding(top = 10.dp).inBlock(Place.Only).clickable(role = Role.Button, onClick = actions.createPlaylist).defaultMinSize(minHeight = 72.dp).padding(horizontal = BlockEdge),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(52.dp).clip(RakShape.tile).background(LocalRakColors.current.surfaceHigh), Alignment.Center) { Icon(painterResource(R.drawable.ic_add), contentDescription = null) }
@@ -120,15 +122,15 @@ fun PlaylistScreen(list: SongList, current: String?, music: MusicActions, action
             item(key = "header") { Header(list, music) }
             itemsIndexed(ordered.rows, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
                 val play = { music.play(ordered.rows, index) }
-                if (!own) return@itemsIndexed SongLine(song, song.path == current, music.songMenu, play, Modifier.animateItem())
+                if (!own) return@itemsIndexed SongLine(song, song.path == current, music.songMenu, play, Modifier.animateItem(), place = Place.of(index, ordered.rows.size))
                 SongLine(
                     song, song.path == current, music.songMenu, play,
-                    reordered(ordered.reorder, song.id).background(LocalRakColors.current.ground).rowActions(
+                    reordered(ordered.reorder, song.id).rowActions(
                         onUp = if (index > 0) ({ move(index, index - 1) }) else null,
                         onDown = if (index < ordered.rows.lastIndex) ({ move(index, index + 1) }) else null,
                         stringResource(R.string.playlist_remove), onRemove = { actions.remove(song) },
                     ),
-                    trailing = { DragHandle(ordered.reorder, song.id, song.title) },
+                    trailing = { DragHandle(ordered.reorder, song.id, song.title) }, place = Place.of(index, ordered.rows.size),
                 )
             }
         }

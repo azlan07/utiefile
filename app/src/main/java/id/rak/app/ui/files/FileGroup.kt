@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import id.rak.app.R
 import id.rak.app.core.FileKind
 import id.rak.app.core.Formatters
+import id.rak.app.data.shrink.canShrink
 import id.rak.app.data.files.Catalog
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FolderView
@@ -36,9 +37,12 @@ enum class FileGroup(@param:StringRes val title: Int, val view: FolderView, val 
     Videos(R.string.kind_video, newest.copy(grid = true), FileKind.Video),
     Documents(R.string.kind_document, newest, FileKind.Document),
     Others(R.string.kind_other, newest, FileKind.Other),
-    Pdfs(R.string.kind_pdf, newest),
+    /** Here a tap chooses what to work on. */
+    Shrinkable(R.string.group_shrink, largest), Sendable(R.string.group_send, newest),
     Large(R.string.clean_large, largest),
     Installers(R.string.clean_installers, largest);
+
+    val isTask get() = this == Shrinkable || this == Sendable
 
     companion object {
         /** Null for kinds that have a place of their own. */
@@ -46,12 +50,8 @@ enum class FileGroup(@param:StringRes val title: Int, val view: FolderView, val 
     }
 }
 
-private val FileEntry.isPdf get() = !isDirectory && extension == "pdf"
-
-/** How many files the list of [FileGroup.Pdfs] shows. Null while nobody knows yet. */
-fun pdfCount(catalog: Flow<Catalog?>, settings: SettingsRepository): Flow<Int?> =
-    combine(catalog, settings.settings.map { it.showHidden }.distinctUntilChanged()) { files, showHidden -> files?.entries?.count { it.isPdf && (showHidden || !it.isTuckedAway) } }
-        .distinctUntilChanged().flowOn(Dispatchers.Default)
+/** Below this there is nothing worth the trouble. */
+private const val WORTH_SHRINKING = 100_000
 
 /** A [FileGroup] in the clothes of a folder, so that it can be shown, sorted and selected in the same way. */
 class FileGroupViewModel(
@@ -63,7 +63,8 @@ class FileGroupViewModel(
     private val files: Flow<List<FileEntry>?> = when (group) {
         FileGroup.Large -> report.map { it?.large }
         FileGroup.Installers -> report.map { it?.installers }
-        FileGroup.Pdfs -> catalog.map { files -> files?.entries?.filter { it.isPdf } }
+        FileGroup.Shrinkable -> catalog.map { files -> files?.entries?.filter { it.canShrink && it.size >= WORTH_SHRINKING } }
+        FileGroup.Sendable -> catalog.map { files -> files?.entries?.filter { !it.isDirectory } }
         else -> catalog.map { files -> files?.entries?.filter { !it.isDirectory && it.kind == group.kind } }
     }
 

@@ -1,14 +1,11 @@
 package id.rak.app.ui.screens
 
 import android.graphics.Bitmap
-import android.graphics.Paint
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
-import kotlin.math.sin
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,9 +22,7 @@ import id.rak.app.data.vault.LockedMeta
 import id.rak.app.data.vault.VaultState
 import id.rak.app.playback.sound.Preset
 import id.rak.app.playback.sound.SoundSettings
-import id.rak.app.ui.pdf.PdfActions
-import id.rak.app.ui.pdf.PdfScreen
-import id.rak.app.ui.pdf.PdfState
+import id.rak.app.ui.files.ShrinkSheet
 import id.rak.app.ui.preview.PicturePreview
 import id.rak.app.ui.preview.PreviewActions
 import id.rak.app.ui.share.ShareScreen
@@ -37,6 +32,7 @@ import id.rak.app.ui.sound.SoundSheet
 import id.rak.app.ui.vault.VaultActions
 import id.rak.app.ui.vault.VaultScreen
 import id.rak.app.ui.vault.VaultUiState
+import kotlin.math.sin
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,17 +78,11 @@ class ExtrasScreenshotTest(private val look: String) {
         compose.capture(look, "preview_failed") { PicturePreview(photo, PreviewActions()) }
     }
 
-    private fun pdf(name: String, state: PdfState, window: Boolean = false, after: () -> Unit = {}) = compose.capture(look, name, window = window, after = after) { PdfScreen("Brosur rumah Bandung.pdf", state, { page, width -> drawnPage(page, width) }, PdfActions()) }
+    private val documents = listOf(FileEntry("/s/0/Download/Proposal katering.pdf", "Proposal katering.pdf", false, 8_400_000, TODAY), FileEntry("/s/0/Download/Surat kontrak.docx", "Surat kontrak.docx", false, 1_200_000, TODAY))
 
-    @Test fun pdf() = pdf("pdf", PdfState.Open(mutableStateListOf(1.414f, 1.414f, 0.7f)))
+    @Test fun shrink() = compose.capture(look, "shrink", window = true) { ShrinkSheet(documents, { _, _ -> }, {}) }
 
-    @Test fun pdfJump() = pdf("pdf_jump", PdfState.Open(mutableStateListOf(1.414f, 1.414f, 0.7f)), window = true) { compose.onNode(hasContentDescription("pindah halaman", substring = true)).performClick() }
-
-    @Test fun pdfLocked() = pdf("pdf_locked", PdfState.Locked(canTry = true, wrong = true))
-
-    @Test fun pdfLockedOld() = pdf("pdf_locked_old", PdfState.Locked(canTry = false))
-
-    @Test fun pdfBroken() = pdf("pdf_broken", PdfState.Broken)
+    @Test fun shrinkReplace() = compose.capture(look, "shrink_replace", window = true, after = { compose.onNodeWithText("Ringan").performClick(); compose.onNodeWithText("Ganti file aslinya").performClick() }) { ShrinkSheet(listOf(photo), { _, _ -> }, {}) }
 
     private fun locked(name: String, size: Long, dir: String) = LockedFile(name, LockedMeta(name, "/s/0/$dir", size, TODAY))
     private val vault = VaultState.Open(listOf(locked("KTP dan KK.pdf", 1_840_000, "Dokumen"), locked("IMG_2041.jpg", 3_200_000, "DCIM/Camera"), locked("Catatan ulang tahun.txt", 1_200, "Download"), locked("Video kejutan.mp4", 214_000_000, "Movies")), 0, withPhone = true)
@@ -141,22 +131,6 @@ internal fun landscape(): Bitmap {
             lineTo(900f, 1125f); close()
         }
         canvas.drawPath(hills, paint)
-    }
-    return bitmap
-}
-
-/** Something that looks like a page of text. */
-internal fun drawnPage(page: Int, width: Int): Bitmap {
-    val bitmap = createBitmap(width, (width * 1.414f).toInt())
-    val ink = Paint().apply { color = 0xFF2A3A40.toInt() }
-    Canvas(bitmap).run {
-        drawColor(0xFFFFFFFF.toInt())
-        val unit = width / 100f
-        drawRect(10 * unit, 12 * unit, (58 - page * 9) * unit, 18 * unit, ink)
-        ink.color = 0xFF0E4E52.toInt()
-        drawRect(10 * unit, 24 * unit, 90 * unit, 60 * unit, ink)
-        ink.color = 0xFFAFBBC0.toInt()
-        repeat(16) { line -> drawRect(10 * unit, (68 + line * 4) * unit, (if (line % 5 == 4) 52 else 90 - line % 3 * 2) * unit, (69.6f + line * 4) * unit, ink) }
     }
     return bitmap
 }

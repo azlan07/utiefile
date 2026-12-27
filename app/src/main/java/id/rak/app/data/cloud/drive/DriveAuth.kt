@@ -15,6 +15,7 @@ import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Task
 import id.rak.app.data.cloud.CloudSite
 import id.rak.app.data.cloud.Credential
+import id.rak.app.data.cloud.HttpFailure
 import id.rak.app.data.cloud.SignInNeeded
 import id.rak.app.data.prefs.CloudSettings
 import java.io.IOException
@@ -29,14 +30,16 @@ import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-enum class SignInTrouble { NoPlayServices, NotSetUp, Offline, Cancelled, Unknown }
+/** [ApiOff]: signed in, but the Drive API is not switched on in the owner's Google Cloud project. */
+enum class SignInTrouble { NoPlayServices, NotSetUp, ApiOff, Offline, Cancelled, Unknown }
 
 /** Google's answer to a request for access. */
 sealed interface Grant {
     class Token(val value: String) : Grant
     /** Google wants to show its own screen first. */
     class Ask(val screen: PendingIntent) : Grant
-    data class Refused(val trouble: SignInTrouble) : Grant
+    /** [code] is what Google called it, for a trouble that utiefile has no words for. */
+    data class Refused(val trouble: SignInTrouble, val code: String? = null) : Grant
 }
 
 interface GoogleAccess {
@@ -90,7 +93,13 @@ class DriveAuth(private val google: GoogleAccess, private val settings: CloudSet
         return try {
             if (settings.setDriveAccount(whoAmI())) grant else Grant.Refused(SignInTrouble.Unknown)
         } catch (_: SignInNeeded) {
-            Grant.Refused(SignInTrouble.Unknown)
+            Grant.Refused(SignInTrouble.Unknown, "401")
+        } catch (failure: HttpFailure) {
+            when {
+                failure.isPassing -> Grant.Refused(SignInTrouble.Offline)
+                failure.reason == "accessNotConfigured" || "SERVICE_DISABLED" in failure.body -> Grant.Refused(SignInTrouble.ApiOff)
+                else -> Grant.Refused(SignInTrouble.Unknown, listOfNotNull(failure.code, failure.reason).joinToString(" "))
+            }
         } catch (_: IOException) {
             Grant.Refused(SignInTrouble.Offline)
         }
@@ -117,10 +126,11 @@ class PlayGoogleAccess(context: Context) : GoogleAccess {
 
     override suspend fun authorize(): Grant = asking { grantOf(client.authorize(AuthorizationRequest.builder().setRequestedScopes(scopes).build()).await()) }
 
-    override fun resultOf(data: Intent?): Grant = try {
+    /** Without [data] the owner has closed Google's screen. The library would call that an internal error. */
+    override fun resultOf(data: Intent?): Grant = if (data == null) Grant.Refused(SignInTrouble.Cancelled) else try {
         grantOf(client.getAuthorizationResultFromIntent(data))
     } catch (error: ApiException) {
-        Grant.Refused(error.trouble)
+        refusal(error)
     }
 
     override suspend fun forget(token: String) {
@@ -144,17 +154,24 @@ class PlayGoogleAccess(context: Context) : GoogleAccess {
         }
     }
 
-    private inline fun asking(ask: () -> Grant): Grant = try { ask() } catch (error: ApiException) { Grant.Refused(error.trouble) }
+    private inline fun asking(ask: () -> Grant): Grant = try { ask() } catch (error: ApiException) { refusal(error) }
+}
 
-    private val ApiException.trouble get() = when (statusCode) {
+internal fun refusal(error: ApiException): Grant.Refused {
+    // Newer Play services put their own number in front of the text: "[28444] Developer console is not set up correctly."
+    val number = Regex("^(?:\\d+: )?\\[(\\d+)]").find(error.message.orEmpty())?.groupValues?.get(1)
+    val trouble = when (error.statusCode) {
         CommonStatusCodes.NETWORK_ERROR, CommonStatusCodes.TIMEOUT -> SignInTrouble.Offline
         CommonStatusCodes.CANCELED -> SignInTrouble.Cancelled
         // Package name and signature are not known to the owner's Google Cloud project.
         CommonStatusCodes.DEVELOPER_ERROR -> SignInTrouble.NotSetUp
         CommonStatusCodes.API_NOT_CONNECTED -> SignInTrouble.NoPlayServices
-        else -> SignInTrouble.Unknown
+        else -> if (number == NOT_SET_UP) SignInTrouble.NotSetUp else SignInTrouble.Unknown
     }
+    return Grant.Refused(trouble, listOfNotNull(error.statusCode.toString(), number).joinToString(", ").takeIf { trouble == SignInTrouble.Unknown })
 }
+
+private const val NOT_SET_UP = "28444"
 
 private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { waiting ->
     addOnSuccessListener { waiting.resumeWith(Result.success(it)) }

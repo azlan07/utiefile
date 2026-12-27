@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.rak.app.ui.theme.RakMotion
 
@@ -60,8 +61,8 @@ internal fun Modifier.comesUp(order: Int = 0): Modifier {
 
 /** A line whose words change: the new ones fade in instead of jumping there. [modifier] goes to the text itself. */
 @Composable
-internal fun FadingText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified) =
-    AnimatedContent(text, transitionSpec = { fades() using SizeTransform(clip = false) }, label = "text") { Text(it, modifier, style = style, color = color) }
+internal fun FadingText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified, maxLines: Int = Int.MAX_VALUE) =
+    AnimatedContent(text, transitionSpec = { fades() using SizeTransform(clip = false) }, label = "text") { Text(it, modifier, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Ellipsis) }
 
 /** One content takes the place of another. */
 internal fun fades(): ContentTransform = fadeIn(RakMotion.fade()) togetherWith fadeOut(RakMotion.leave())

@@ -29,7 +29,7 @@ Kecocokan Gradle, AGP, dan Kotlin terbukti di P1-T01, KSP dan Room di fase 2.
 
 - Fase 5: `com.google.android.gms:play-services-auth` 22.0.0 (izin Drive), `com.squareup.okhttp3:okhttp` 5.5.1 (HTTP), `androidx.media3:media3-datasource-okhttp` (putar audio Drive), `coil-network-okhttp` (thumbnail Immich), `org.jetbrains.kotlinx:kotlinx-serialization-json` 1.13.0. Tanpa SDK Drive dan tanpa SDK Tailscale.
 
-ZIP memakai `java.util.zip`. Ikon disalin sebagai vector, tanpa paket ikon.
+ZIP (cadangan folder terkunci dan unduhan folder) ditulis `SteadyZip` di atas `java.util.zip`. Ikon disalin sebagai vector, tanpa paket ikon.
 
 ## 3. Arsitektur
 ```
@@ -56,7 +56,7 @@ app/src/main/
     core/       FileKind.kt  Formatters.kt  NaturalOrder.kt  Permissions.kt
     data/db/    RakDatabase.kt  Entities.kt  Daos.kt
     data/files/ FileRepository.kt  FileOperator.kt  Disk.kt  Names.kt  TrashRepository.kt
-                OperationManager.kt  OperationService.kt  MediaIndex.kt  ZipTool.kt  FileSearch.kt
+                OperationManager.kt  OperationService.kt  MediaIndex.kt  SteadyZip.kt  FileSearch.kt
                 FileCatalog.kt  MediaStoreFiles.kt  RecentFiles.kt  ViewCache.kt
     data/storage/ StorageRepository.kt  Volumes.kt  Usage.kt  UsageRepository.kt  JunkScanner.kt  Cleaner.kt  ApkVersions.kt
     data/music/ MediaStoreAudio.kt  MusicRepository.kt  WaveformExtractor.kt  Covers.kt  CoverColors.kt  LrcParser.kt  PlaylistRepository.kt
@@ -65,14 +65,14 @@ app/src/main/
     data/cloud/drive/   DriveAuth.kt  DriveApi.kt  DriveRepository.kt
     data/cloud/immich/  ImmichApi.kt  ImmichConnector.kt  ImmichTransfers.kt  TailscaleBridge.kt
     data/share/ QrCode.kt  ShareServer.kt  SharePage.kt  LocalAddresses.kt
-    data/pdf/   PdfPages.kt
+    data/shrink/ ShrinkTool.kt  PictureShrink.kt  PdfShrink.kt  PdfFile.kt  OfficeShrink.kt
     data/vault/ VaultFormat.kt  VaultKeys.kt  Vault.kt  DeviceLock.kt
     playback/   PlaybackService.kt  PlaybackController.kt  QueueStore.kt  QueueFiles.kt  QueueItems.kt  ExternalAudio.kt  SleepTimer.kt
     playback/sound/ SoundSettings.kt  Filters.kt  SoundProcessor.kt  ReplayGain.kt  SoundControl.kt
     ui/theme/   Color.kt  Type.kt  Shape.kt  Motion.kt  RakTheme.kt
     ui/components/ (daftar di DESIGN §3)
     ui/shell/   RakShell.kt  Transitions.kt  FileScreens.kt  CloudScreens.kt  PlayerHost.kt  Routes.kt
-    ui/{permission,home,files,search,clean,music,player,settings,immich,sound,share,vault,preview,pdf}/
+    ui/{permission,home,files,search,clean,music,player,settings,immich,sound,share,vault,preview}/
 app/src/test/java/id/rak/app/   uji unit, Robolectric, Roborazzi
 app/src/test/screenshots/       gambar acuan
 ```
@@ -122,11 +122,18 @@ Pindah dalam satu volume memakai `Files.move(ATOMIC_MOVE)`. Jika gagal karena be
 **Suara**
 `SoundProcessor` duduk di `DefaultAudioSink` dan menghitung lima filter per sampel. `SoundControl` memberinya setelan yang tersimpan. Penguatan ReplayGain dibaca dari `Format.metadata` dan berganti tepat di batas lagu.
 
-**PDF**
-1. `openPdf(file, password)` membuka `android.graphics.pdf.PdfRenderer`. Hasilnya `Ready`, `NeedsPassword`, `Broken`, atau `Missing`.
-2. `PdfRenderer` hanya boleh satu halaman terbuka sekaligus, jadi semua pekerjaan antre di satu `Mutex` di `Dispatchers.IO`.
-3. `PdfViewModel` menyimpan halaman yang sudah digambar (maksimal seperenam memori aplikasi). Bentuk 60 halaman pertama dibaca di awal, sisanya saat digambar.
-4. `PageZoom` mengubah lebar halaman di dalam `LazyColumn`. Setelah jari berhenti 180 ms, halaman digambar ulang 2 atau 3 kali lebih rapat, maksimal 8 juta piksel per halaman.
+**Mengecilkan**
+1. `shrinkPicture` membuka gambar sudah diperkecil (`inSampleSize`), jadi foto 200 MP pun muat di memori.
+2. `PdfFile` membaca objek PDF langsung dari file yang dipetakan ke memori, dan membangun ulang daftar isi yang rusak. `shrinkPdf` menulis ulang hanya objek yang masih dipakai, dengan gambar baru dan aliran objek terkompresi. Hasilnya dibuka lagi dan jumlah halamannya dicocokkan sebelum diberi nama.
+3. `shrinkOffice` mengganti isi `media/`. PNG yang menjadi JPG diikuti di `.rels` dan `[Content_Types].xml`.
+
+`ShrinkTool` menjalankan ketiganya sebagai operasi biasa: ditulis ke `.RakTrash/parts`, disinkronkan, baru diberi nama. Saat mengganti, urutannya: file baru muncul, yang asli masuk Sampah, lalu yang baru mengambil namanya.
+
+**ZIP**
+`SteadyZip` punya dua `Deflater` yang tingkatnya tidak pernah berubah: satu yang mengecilkan, satu tanpa kompresi untuk isi yang sudah padat (foto, musik, video). Mengganti tingkat `Deflater` di antara dua entri merusak file berikutnya di Android 11.
+
+**Kirim file dari Beranda**
+`FileGroup.Sendable` membuka daftar semua file dari yang terbaru. Pilihannya ditaruh di `AppContainer.sending`, lalu `share` dibuka, sama seperti dari menu file.
 
 **Mengunci**
 1. "Kunci" di menu file menaruh pilihannya di `AppContainer.locking` lalu membuka `vault`. Setelah terbuka, lembar konfirmasi muncul.

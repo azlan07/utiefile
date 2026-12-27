@@ -57,7 +57,7 @@ import id.rak.app.ui.settings.ImmichSettingsActions
 import id.rak.app.ui.settings.ImmichSettingsScreen
 import id.rak.app.ui.settings.ImmichSettingsViewModel
 import id.rak.app.ui.settings.fix
-import id.rak.app.ui.settings.text
+import id.rak.app.ui.settings.message
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -69,8 +69,14 @@ private fun driveLink(container: AppContainer): DriveLinkViewModel {
 }
 
 @Composable
-internal fun DriveSettings(nav: NavHostController, container: AppContainer) =
-    DriveSettingsScreen(driveLink(container), onBack = dropUnlessResumed { nav.popBackStack() }, onOpen = dropUnlessResumed { nav.navigate(Routes.drive()) { popUpTo(Routes.HOME) } })
+internal fun DriveSettings(nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, intents: FileIntents) =
+    DriveSettingsScreen(
+        driveLink(container), onBack = dropUnlessResumed { nav.popBackStack() }, onOpen = dropUnlessResumed { nav.navigate(Routes.drive()) { popUpTo(Routes.HOME) } },
+        onGuide = { if (!intents.start { Intent(Intent.ACTION_VIEW, DRIVE_GUIDE.toUri()) }) actions.notify(UiText(R.string.drive_guide_no_browser)) },
+    )
+
+/** Opened in the browser: utiefile itself never calls GitHub. */
+private const val DRIVE_GUIDE = "https://github.com/azlan07/utiefile/blob/main/docs/SETUP-DRIVE.md"
 
 /** Opens what is tapped in Drive: folders here, songs in the player, the rest in other apps after a copy was fetched. */
 private fun openInDrive(file: FileEntry, all: List<FileEntry>, nav: NavHostController, api: DriveApi, container: AppContainer, player: PlayerHost, actions: FileActionsViewModel, intents: FileIntents) {
@@ -83,7 +89,7 @@ private fun openInDrive(file: FileEntry, all: List<FileEntry>, nav: NavHostContr
         }
         else -> container.cloud.files.view(file) { copy ->
             val entry = FileEntry(copy.path, copy.name, isDirectory = false, copy.length(), copy.lastModified())
-            if (entry.extension == "pdf") nav.navigate(Routes.pdf(entry.path)) else if (!intents.start { intents.view(entry) }) actions.notify(noAppFor(entry))
+            if (!intents.start { intents.view(entry) }) actions.notify(noAppFor(entry))
         }
     }
 }
@@ -96,7 +102,7 @@ internal fun DriveFolder(folder: String, nav: NavHostController, container: AppC
     val state by viewModel.state.collectAsStateWithLifecycle()
     val linked by link.state.collectAsStateWithLifecycle()
     GoogleScreen(link)
-    LaunchedEffect(linked?.trouble) { linked?.trouble?.let { actions.notify(UiText(it.text)) } }
+    LaunchedEffect(linked?.trouble) { linked?.message?.let(actions::notify) }
     val content = state.content
     val entries = remember(content) { (content as? FolderContent.Ready)?.entries.orEmpty() }
     LaunchedEffect(content) { if (content is FolderContent.Ready) actions.keepOnly(content.entries) }

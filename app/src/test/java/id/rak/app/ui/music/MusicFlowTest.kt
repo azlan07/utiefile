@@ -15,6 +15,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -207,6 +209,21 @@ class MusicFlowTest {
         compose.onNodeWithContentDescription("Acak semua").performSemanticsAction(SemanticsActions.OnClick)
         until { playback.playing }
         assertTrue(queue.containsAll(listOf("01 pertama", "02 kedua", "10 kesepuluh")))
+        // The card and the little player both show what is heard, and both can stop it.
+        val song = queue[playback.index]
+        until { compose.onAllNodesWithText(song).fetchSemanticsNodes().size == 2 }
+        val before = queue
+        compose.onAllNodes(hasContentDescription("Jeda")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        until { !playback.playing }
+        compose.onAllNodes(hasContentDescription("Putar")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        until { playback.playing }
+        assertEquals("it goes on, it does not start a new queue", before, queue)
+        // A song that is only waiting in the player was never heard, and still it is the one that both name.
+        compose.onAllNodes(hasContentDescription("Jeda")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        until { !playback.playing }
+        compose.onAllNodes(hasContentDescription("Lagu berikutnya")).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        until { queue[playback.index] != song }
+        until { compose.onAllNodesWithText(queue[playback.index]).fetchSemanticsNodes().size == 2 }
     }
 
     @Test

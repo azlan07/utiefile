@@ -130,8 +130,6 @@ class OperationService : Service() {
 val OperationSpec.titleId get() = when (kind) {
     OperationKind.Copy -> R.string.operation_copying
     OperationKind.Move -> R.string.operation_moving
-    OperationKind.Extract -> R.string.operation_extracting
-    OperationKind.Compress -> R.string.operation_compressing
     OperationKind.Upload -> R.string.operation_uploading
     OperationKind.Download -> R.string.operation_downloading
     OperationKind.Open -> R.string.operation_opening
@@ -139,6 +137,7 @@ val OperationSpec.titleId get() = when (kind) {
     OperationKind.Unlock -> R.string.operation_unlocking
     OperationKind.Backup -> R.string.operation_backing_up
     OperationKind.Restore -> R.string.operation_restoring
+    OperationKind.Shrink -> R.string.operation_shrinking
 }
 
 val Hold.textId get() = when (this) {

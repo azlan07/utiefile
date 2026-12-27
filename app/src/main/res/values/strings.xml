@@ -22,7 +22,6 @@
     <string name="kind_audio">Musik</string>
     <string name="kind_other">Lainnya</string>
     <string name="kind_document">Dokumen</string>
-    <string name="kind_pdf">PDF</string>
 
     <string name="permission_title">Semua file dan musikmu, dalam satu rak</string>
     <string name="permission_body_1">utiefile perlu izin mengelola file supaya bisa menampilkan, memindahkan, dan memutar isi HP ini.</string>
@@ -80,28 +79,12 @@
     <string name="duplicates_none_title">Tidak ada duplikat</string>
     <string name="duplicates_none_body">Semua file yang diperiksa isinya berbeda.</string>
 
-    <string name="zip_summary">%1$s, %2$s setelah diekstrak</string>
-    <string name="zip_inside">Di dalam %1$s</string>
-    <string name="zip_extract_all">Ekstrak semua</string>
-    <string name="zip_extract_here">Ekstrak di sini</string>
-    <string name="zip_create">Jadikan ZIP</string>
-    <string name="zip_empty_title">Tidak ada isinya</string>
-    <string name="zip_empty_body">Folder ini kosong di dalam ZIP.</string>
-    <string name="zip_encrypted_title">ZIP ini memakai kata sandi dan belum bisa dibuka</string>
-    <string name="zip_encrypted_body">utiefile belum mendukung ZIP dengan kata sandi. File aslinya tetap utuh.</string>
-    <string name="zip_broken_title">ZIP ini tidak bisa dibaca</string>
-    <string name="zip_extract_first">Ekstrak dulu ZIP ini untuk membuka filenya.</string>
-
     <string name="channel_operations">Salin dan pindah</string>
     <string name="channel_questions">Perlu jawaban</string>
     <string name="operation_copying">Menyalin %1$s file ke %2$s</string>
     <string name="operation_moving">Memindahkan %1$s file ke %2$s</string>
     <string name="operation_copied">%1$s file disalin ke %2$s</string>
     <string name="operation_moved">%1$s file dipindah ke %2$s</string>
-    <string name="operation_extracting">Mengekstrak ke %2$s</string>
-    <string name="operation_compressing">Membuat ZIP dari %1$s file di %2$s</string>
-    <string name="operation_extracted">%1$s file diekstrak ke %2$s</string>
-    <string name="operation_compressed">ZIP berisi %1$s file dibuat di %2$s</string>
     <string name="operation_uploading">Mengunggah %1$s item ke %2$s</string>
     <string name="operation_uploaded">%1$s file diunggah ke %2$s</string>
     <string name="operation_downloading">Mengunduh %1$s item ke %2$s</string>
@@ -125,8 +108,6 @@
     <string name="operation_failed_title">Belum bisa dilakukan</string>
     <string name="operation_partly_title">Selesai, tapi %1$s file gagal</string>
     <string name="operation_partly_body">File aslinya masih utuh di tempat semula:</string>
-    <string name="operation_partly_extract">Yang ini tidak diekstrak karena rusak atau ingin ditulis ke luar foldernya:</string>
-    <string name="operation_partly_compress">Yang ini tidak bisa dibaca dan tidak masuk ke ZIP:</string>
     <string name="operation_and_more">dan %1$s lainnya</string>
     <string name="conflict_title">%1$s sudah ada di %2$s</string>
     <string name="conflict_incoming">Yang disalin</string>
@@ -142,9 +123,7 @@
     <string name="error_protected">%1$s adalah folder sistem dan tidak bisa dipindah atau diisi dari sini.</string>
     <string name="error_read_only">Sampai Android 10, aplikasi hanya boleh membaca kartu SD, tidak boleh mengubah isinya.</string>
     <string name="error_target_gone">Folder tujuannya sudah tidak ada.</string>
-    <string name="error_encrypted">ZIP ini memakai kata sandi dan belum bisa dibuka.</string>
-    <string name="error_broken_archive">ZIP ini rusak atau belum selesai diunduh, jadi isinya tidak bisa dibaca.</string>
-    <string name="error_too_many_files">ZIP ini berisi lebih dari 100.000 file. Itu terlalu banyak untuk diekstrak di HP.</string>
+    <string name="error_broken_archive">Cadangan ini rusak atau belum selesai diunduh, jadi isinya tidak bisa dibaca.</string>
     <string name="error_write_failed">Hasilnya gagal ditulis ke penyimpanan. File aslinya tidak berubah.</string>
     <string name="error_cloud_full">Ruang di akun Google penuh. Kosongkan dulu di Drive, lalu coba lagi.</string>
     <string name="error_unknown">Ada yang tidak beres dan utiefile berhenti sebelum selesai. File yang belum dipindah tetap di tempat asalnya.</string>
@@ -244,8 +223,6 @@
     <string name="trash_delete_failed">%1$s belum bisa dihapus permanen.</string>
     <string name="home_places">Tempat</string>
     <string name="home_features">Fitur utama</string>
-    <string name="home_pdf_none">Belum ada PDF</string>
-    <string name="home_music_last">Terakhir: %1$s</string>
     <string name="home_music_unplayed">Belum ada yang diputar</string>
     <string name="home_recent_more">Tampilkan %1$d lainnya</string>
     <string name="home_recent_less">Tampilkan lebih sedikit</string>
@@ -386,6 +363,9 @@
     <string name="drive">Google Drive</string>
     <string name="drive_intro">Buka, unduh, dan unggah file Drive langsung dari utiefile.</string>
     <string name="drive_intro_access">Kamu masuk lewat layar Google sendiri. utiefile tidak pernah melihat kata sandimu, dan file cuma berjalan antara HP ini dan Google.</string>
+    <string name="drive_intro_setup">Sebelum masuk pertama kali, utiefile perlu didaftarkan sekali di Google Cloud. Gratis, sekitar 10 menit.</string>
+    <string name="drive_guide">Buka panduan</string>
+    <string name="drive_guide_no_browser">Tidak ada browser di HP ini. Panduannya ada di github.com/azlan07/utiefile, file SETUP-DRIVE.</string>
     <string name="drive_sign_in">Masuk dengan Google</string>
     <string name="drive_waiting">Menunggu Google…</string>
     <string name="drive_open">Buka Google Drive</string>
@@ -394,10 +374,12 @@
     <string name="drive_disconnect_body">Izin utiefile di akun Google dicabut dan daftar file Drive dihapus dari HP ini. File di Drive tetap ada. Transfer yang belum selesai dibatalkan.</string>
     <string name="drive_not_revoked">Google belum bisa dihubungi, jadi izinnya mungkin masih tercatat. Cek di setelan akun Google, bagian aplikasi pihak ketiga.</string>
     <string name="drive_no_play_services">HP ini tidak punya Layanan Google Play, jadi Drive tidak bisa dihubungkan.</string>
-    <string name="drive_not_set_up">Google belum mengenal utiefile. Daftarkan dulu di Google Cloud, langkahnya ada di panduan SETUP-DRIVE.</string>
+    <string name="drive_not_set_up">Google belum mengenal utiefile. Daftarkan dulu di Google Cloud, langkahnya ada di panduan. Kalau baru saja didaftarkan, tunggu beberapa menit.</string>
+    <string name="drive_api_off">Akunmu sudah dikenali, tetapi Google Drive API belum dinyalakan di Google Cloud. Lihat langkah 2 di panduan.</string>
     <string name="drive_offline">Google tidak bisa dihubungi. Cek internet, lalu coba lagi.</string>
-    <string name="drive_cancelled">Belum jadi masuk. Coba lagi kalau sudah siap.</string>
-    <string name="drive_refused">Google menolak tanpa menyebut sebabnya. Coba lagi sebentar lagi.</string>
+    <string name="drive_cancelled">Belum jadi masuk. Kalau Google tadi menampilkan "Akses diblokir", penyebabnya ada di panduan.</string>
+    <string name="drive_refused">Google menolak tanpa menyebut sebabnya. Paling sering karena utiefile belum didaftarkan di Google Cloud. Langkahnya ada di panduan.</string>
+    <string name="drive_refused_code">Google menolak dengan kode %1$s. Paling sering karena utiefile belum didaftarkan di Google Cloud. Langkahnya ada di panduan.</string>
     <string name="drive_search">Cari di Google Drive</string>
     <string name="drive_search_title">Cari di seluruh Drive</string>
     <string name="drive_search_body">Ketik sebagian nama file atau folder.</string>
@@ -644,24 +626,46 @@
     <string name="operation_partly_unlock">Yang ini tidak bisa dikembalikan dan masih ada di folder terkunci:</string>
     <string name="operation_partly_restore">Sebagian isi cadangan ini rusak dan tidak dipulihkan:</string>
     <string name="action_preview">Lihat sekilas</string>
-    <string name="action_open_elsewhere">Buka di aplikasi lain</string>
     <string name="preview_open">Buka</string>
     <string name="preview_spoken">Foto %1$s</string>
     <string name="preview_failed">Gambar ini tidak bisa ditampilkan di sini. Coba buka di aplikasi lain.</string>
-    <string name="pdf_opening">Membuka PDF</string>
-    <string name="pdf_page_short">%1$d / %2$d</string>
-    <string name="pdf_page_button">Halaman %1$d dari %2$d, pindah halaman</string>
-    <string name="pdf_page_spoken">Halaman %1$d dari %2$d</string>
-    <string name="pdf_page_failed">Halaman ini tidak bisa ditampilkan.</string>
-    <string name="pdf_jump_title">Pindah halaman</string>
-    <string name="pdf_jump_label">Nomor halaman, 1 sampai %1$d</string>
-    <string name="pdf_jump_wrong">Tulis angka dari 1 sampai %1$d.</string>
-    <string name="pdf_jump">Pindah</string>
-    <string name="pdf_locked_title">PDF ini dikunci</string>
-    <string name="pdf_locked_body">Masukkan kata sandinya untuk membacanya. Kata sandi ini tidak disimpan.</string>
-    <string name="pdf_locked_elsewhere">PDF ini memakai kata sandi. Di versi Android ini utiefile belum bisa membukanya, coba aplikasi lain.</string>
-    <string name="pdf_broken_title">PDF ini tidak bisa dibuka</string>
-    <string name="pdf_broken_body">Filenya rusak, atau unduhannya belum selesai.</string>
-    <string name="pdf_missing_title">PDF ini tidak ditemukan</string>
-    <string name="pdf_missing_body">Mungkin sudah dipindah atau dihapus.</string>
+
+    <!-- Smaller files -->
+    <string name="shrink_action">Kecilkan</string>
+    <string name="shrink_title">Kecilkan %1$s</string>
+    <string name="shrink_now">Ukuran sekarang %1$s</string>
+    <string name="shrink_light">Ringan</string>
+    <string name="shrink_medium">Sedang</string>
+    <string name="shrink_strong">Kuat</string>
+    <string name="shrink_light_body">Gambar tetap tajam, cocok untuk dicetak atau disimpan.</string>
+    <string name="shrink_medium_body">Tetap jelas di layar, cocok untuk dikirim atau diunggah.</string>
+    <string name="shrink_strong_body">Paling kecil. Detail halus di gambar bisa hilang.</string>
+    <string name="shrink_document_note">Di PDF dan dokumen Office, yang dikecilkan hanya gambarnya. Tulisannya tetap tajam.</string>
+    <string name="shrink_replace">Ganti file aslinya</string>
+    <string name="shrink_replace_on">Aslinya pindah ke Sampah</string>
+    <string name="shrink_replace_off">Aslinya tetap, hasilnya jadi file baru</string>
+    <!-- The name of the result -->
+    <string name="shrink_name">%1$s (kecil)</string>
+    <string name="task_shrink_hint">Ketuk file yang mau dikecilkan</string>
+    <string name="task_ready">Hasilnya disimpan di folder yang sama</string>
+    <string name="home_send">Kirim file</string>
+    <string name="home_send_detail">Lewat Wi-Fi</string>
+    <string name="home_music_start">Mulai dari lagu mana saja</string>
+    <string name="group_send">Kirim file</string>
+    <string name="task_send_hint">Pilih yang mau dikirim</string>
+    <string name="task_send_ready">Penerima cukup memindai kode</string>
+    <string name="action_send">Kirim</string>
+    <string name="home_shrink">Kecilkan file</string>
+    <string name="home_shrink_detail">Gambar, PDF, Office</string>
+    <string name="group_shrink">Kecilkan file</string>
+    <string name="operation_shrinking">Mengecilkan %1$s file</string>
+    <string name="operation_shrunk">Hemat %1$s</string>
+    <string name="operation_shrunk_some">Hemat %1$s. %2$s file lain memang sudah kecil.</string>
+    <string name="operation_small_already">Sudah kecil, jadi tidak diubah</string>
+    <string name="operation_partly_document">Yang ini tidak berhasil, dan file aslinya tidak berubah:</string>
+    <string name="error_locked_document">Dokumen ini dikunci atau dibatasi pembuatnya. Buka kuncinya dulu di aplikasi yang membuatnya.</string>
+    <string name="error_broken_document">Dokumen ini rusak, belum selesai diunduh, atau isinya bukan seperti namanya.</string>
+    <string name="error_signed_document">Dokumen ini punya tanda tangan digital. Kalau dikecilkan, tanda tangannya tidak berlaku lagi.</string>
+    <string name="error_too_large">File ini terlalu besar atau terlalu rumit untuk dikerjakan di HP ini.</string>
+    <string name="error_animated">Gambar ini bergerak. Kalau dikecilkan, gerakannya hilang.</string>
 </resources>

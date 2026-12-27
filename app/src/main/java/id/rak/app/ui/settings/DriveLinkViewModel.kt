@@ -24,6 +24,8 @@ data class DriveLinkState(
     /** Google is thinking, or shows its own screen. */
     val busy: Boolean = false,
     val trouble: SignInTrouble? = null,
+    /** What Google called it. */
+    val code: String? = null,
     /** Google could not be told about the last goodbye. */
     val notRevoked: Boolean = false,
     /** Google's own screen, to be opened now. */
@@ -61,7 +63,7 @@ class DriveLinkViewModel(private val auth: DriveAuth, account: Flow<String?>, pr
         own.value = when (grant) {
             is Grant.Token -> DriveLinkState()
             is Grant.Ask -> DriveLinkState(busy = true, ask = grant.screen)
-            is Grant.Refused -> DriveLinkState(trouble = grant.trouble)
+            is Grant.Refused -> DriveLinkState(trouble = grant.trouble, code = grant.code)
         }
     }
 }

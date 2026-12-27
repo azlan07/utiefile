@@ -253,6 +253,7 @@ class FilesFlowTest {
         compose.onNodeWithTag("name-field").performTextReplacement("Kuliah")
         compose.onNodeWithText("Buat").performClick()
         waitUntil { root.resolve("Dokumen/Kuliah").isDirectory }
+        compose.waitUntil(8_000) { compose.onAllNodes(hasTestTag("name-field")).fetchSemanticsNodes().isEmpty() } // only then can a finger reach the list
 
         select("tiket.pdf")
         compose.onNodeWithText("Lainnya").performClick()
@@ -287,9 +288,9 @@ class FilesFlowTest {
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false)
         open("Download")
         open("tiket.pdf")
-        waitFor(hasContentDescription("Buka di aplikasi lain"))
-        compose.onNodeWithContentDescription("Buka di aplikasi lain").performClick()
-        val intent = shadowOf(compose.activity).nextStartedActivity
+        var started: Intent? = null
+        compose.waitUntil(8_000) { shadowOf(compose.activity).nextStartedActivity?.also { started = it } != null }
+        val intent = started!!
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals("application/pdf", intent.type)
         assertEquals("content", intent.data!!.scheme)

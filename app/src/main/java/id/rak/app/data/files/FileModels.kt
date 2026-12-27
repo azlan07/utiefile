@@ -79,7 +79,15 @@ data class Progress(val bytes: Long, val totalBytes: Long, val files: Int, val t
 data class PathChange(val from: String?, val to: String?)
 
 /** [already] counts what the other side had before. */
-data class Summary(val done: Int = 0, val skipped: Int = 0, val failed: List<String> = emptyList(), val already: Int = 0)
+data class Summary(
+    val done: Int = 0, val skipped: Int = 0, val failed: List<String> = emptyList(), val already: Int = 0,
+    /** Why, by the names in [failed]. */
+    val reasons: Map<String, TransferError> = emptyMap(),
+    /** New files that are worth a look. */
+    val made: List<String> = emptyList(),
+    /** Bytes that are not needed any more. */
+    val saved: Long = 0,
+)
 
 sealed interface TransferError {
     data class NoSpace(val missing: Long) : TransferError
@@ -88,14 +96,17 @@ sealed interface TransferError {
     data class Protected(val name: String) : TransferError
     data object TargetGone : TransferError
     data object ReadOnly : TransferError
-    data object Encrypted : TransferError
     data object BrokenArchive : TransferError
-    data object TooManyFiles : TransferError
     data object WriteFailed : TransferError
     /** The account has no room left. */
     data object CloudFull : TransferError
     data object KeyRefused : TransferError
     data class MissingPermission(val name: String) : TransferError
+    data object LockedDocument : TransferError
+    data object BrokenDocument : TransferError
+    data object SignedDocument : TransferError
+    data object TooLarge : TransferError
+    data object Animated : TransferError
 }
 
 sealed interface TransferOutcome {

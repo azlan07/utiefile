@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -41,6 +41,7 @@ import id.rak.app.data.storage.selectable
 import id.rak.app.ui.components.DockSurface
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
+import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakTextButton
 import id.rak.app.ui.components.canPreview
@@ -95,14 +96,14 @@ fun DuplicatesScreen(groups: List<List<FileEntry>>, actions: DuplicatesActions) 
                 item(key = "group:${group.first().path}", contentType = "group") {
                     Text(
                         stringResource(R.string.duplicates_group, Formatters.count(group.size), Formatters.size(group.first().size)),
-                        Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 20.dp, bottom = 4.dp).semantics { heading() }, style = RakType.section,
+                        Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 24.dp, bottom = 8.dp).semantics { heading() }, style = RakType.section,
                     )
                 }
-                items(group, key = { it.path }, contentType = { "file" }) { file ->
+                itemsIndexed(group, key = { _, file -> file.path }, contentType = { _, _ -> "file" }) { index, file ->
                     val meta = stringResource(if (file == group.first()) R.string.duplicates_oldest else R.string.duplicates_copy, actions.folderOf(file), Formatters.date(file.modifiedAt))
                     FileRow(
                         file, meta, file.path in selected, selected.isNotEmpty(), onOpen = { open(file) }, onSelect = { toggle(file.path) }, stringResource(R.string.action_select),
-                        Modifier.animateItem(), longPress = true, onPreview = if (file.canPreview && selected.isEmpty()) ({ actions.preview(file) }) else null,
+                        Modifier.animateItem(), longPress = true, place = Place.of(index, group.size), onPreview = if (file.canPreview && selected.isEmpty()) ({ actions.preview(file) }) else null,
                     )
                 }
             }

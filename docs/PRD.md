@@ -63,7 +63,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
 | FR-05 | Sampah | Must | 2 |
 | FR-06 | Pencarian gabungan | Must | 4 |
 | FR-07 | Buka, info, dan bagikan file | Must | 2 |
-| FR-08 | ZIP | Should | 4 |
+| FR-08 | ZIP | Dihapus di 0.0.4 | 4 |
 | FR-09 | Bersihkan penyimpanan | Should | 4 |
 | FR-10 | Pustaka musik | Must | 3 |
 | FR-11 | Pemutaran latar belakang | Must | 3 |
@@ -80,8 +80,10 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
 | FR-22 | Kirim lewat Wi-Fi | Should | 7 |
 | FR-23 | Folder terkunci | Should | 7 |
 | FR-24 | Lihat gambar sekilas | Should | 8 |
-| FR-25 | Pembaca PDF | Should | 8 |
-| FR-26 | Gerak | Should | 8, 9 |
+| FR-25 | Pembaca PDF | Dihapus di 0.0.4 | 8 |
+| FR-26 | Gerak | Should | 8, 9, 10 |
+| FR-27 | PDF ke Word dan sebaliknya | Dihapus di 0.0.4 | 10 |
+| FR-28 | Kecilkan file | Should | 10 |
 
 ## 6. Kebutuhan fungsional
 
@@ -97,16 +99,17 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-01-3: jika izin dicabut saat aplikasi berjalan, tab File menampilkan ajakan izin.
 
 ### FR-02 Beranda dengan rak penyimpanan
-- **Aturan:** Beranda merangkum seluruh aplikasi. Isi berurutan: sisa ruang, rak, baris "bisa dikosongkan", fitur utama (PDF, Equalizer, musik), tempat (Internal, Kartu SD, Google Drive, Immich, Sampah, Terkunci), terakhir dibuka (5 file, sisanya sampai 20 lewat "Tampilkan lainnya"). Hitungan jenis ada di §7.1.
+- **Aturan:** Beranda merangkum seluruh aplikasi. Isi berurutan: sisa ruang, rak, baris "bisa dikosongkan", musik, fitur utama (Equalizer, Kecilkan file, Kirim file, Terkunci), tempat (Internal, Kartu SD, Google Drive, Immich, Sampah), terakhir dibuka (5 file, sisanya sampai 20 lewat "Tampilkan lainnya"). Hitungan jenis ada di §7.1.
 - **Penerimaan:**
   - AC-02-1: jumlah semua punggung sama dengan ruang terpakai, selisih maksimal 0,1 GB.
   - AC-02-2: mengetuk punggung Musik membuka tab Musik; Foto, Video, Dokumen, dan Lainnya membuka daftar jenis itu; Aplikasi membuka pengaturan penyimpanan sistem.
   - AC-02-3: tanpa kartu SD, kotak Kartu SD tidak ditampilkan.
   - AC-02-4: Google Drive dan Immich yang belum terhubung tampil dengan keterangan "Hubungkan" dan membuka halaman pengaturannya.
-  - AC-02-5: kartu PDF menyebut jumlah PDF di HP dan membuka daftarnya; jumlahnya sama dengan isi daftar.
+  - AC-02-5: kartu Terkunci membuka folder terkunci.
   - AC-02-6: kartu Equalizer menggambar kelima nada yang sedang dipakai, menyebut "Mati", nama pilihannya, atau "Atur sendiri", dan membuka pengaturannya.
-  - AC-02-7: kartu musik menyebut jumlah lagu dan lagu terakhir, membuka tab Musik, dan tombolnya memutar semua lagu secara acak. Tanpa lagu, kartunya tidak ada.
+  - AC-02-7: kartu musik memakai sampul dan warna lagu yang ada di pemutar, atau lagu yang terakhir didengar. Tombolnya melanjutkan atau menjeda lagu itu, dan mengacak semua lagu. Mengetuk kartunya membuka tab Musik. Tanpa lagu, kartunya tidak ada.
   - AC-02-8: hanya 5 file terakhir yang tampil sampai pengguna meminta sisanya.
+  - AC-02-9: kartu "Kecilkan file" membuka daftar file yang bisa dikecilkan, dan "Kirim file" daftar semua file dari yang terbaru. Di sana satu ketukan memilih, dan dok berisi tombolnya.
 
 ### FR-03 Jelajah folder
 - **Aturan:** folder selalu di atas file; urut nama, tanggal, ukuran, atau jenis, naik atau turun, diingat per folder; tampilan daftar atau kisi; file berawalan titik tersembunyi secara bawaan; jejak lokasi bisa diketuk; tombol kembali naik satu folder. Urutan nama memakai angka alami.
@@ -115,6 +118,8 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-03-2: kembali ke folder induk memulihkan posisi gulir semula.
   - AC-03-3: folder kosong menampilkan pesan dan cara mengisinya.
   - AC-03-4: file yang ditambah aplikasi lain muncul ≤ 2 detik tanpa memuat ulang manual.
+  - AC-03-5: selama daftar berada di atas, file baru yang urutannya paling depan langsung terlihat. Yang sedang membaca lebih jauh ke bawah tidak dipindahkan.
+  - AC-03-6: judul besar mengecil ke baris atas saat daftar digulir, dan kembali di atas.
 
 ### FR-04 Pilih dan operasi file
 - **Aturan:**
@@ -148,10 +153,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-07-3: info file menampilkan ukuran, lokasi, tanggal ubah, dan jenis.
 
 ### FR-08 ZIP
-- **Aturan:** lihat isi, ekstrak semua, buat ZIP dari pilihan. Tanpa kata sandi di v1.
-- **Penerimaan:**
-  - AC-08-1: entri `../x` di dalam ZIP tidak pernah menulis ke luar folder tujuan.
-  - AC-08-2: ZIP berkata sandi menampilkan "ZIP ini memakai kata sandi dan belum bisa dibuka".
+Dihapus di 0.0.4 atas permintaan pemilik (ADR-059). File ZIP dibuka di aplikasi lain, seperti file lain (FR-07).
 
 ### FR-09 Bersihkan penyimpanan
 - **Aturan:** empat kelompok: file besar (> 200 MB), duplikat, installer lama (APK dengan versi sama atau lebih lama dari yang terpasang), Sampah. Tidak ada yang dipilih otomatis.
@@ -221,6 +223,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-18-3: tanpa internet, folder yang pernah dibuka tetap tampil dengan keterangan "Terakhir diperbarui ...".
   - AC-18-4: "Putuskan" mencabut izin di Google dan menghapus data Drive dari HP.
   - AC-18-5: izin yang kedaluwarsa menampilkan "Masuk lagi" dan tidak menghapus daftar yang sedang tampil.
+  - AC-18-7: masuk yang gagal menyebut sebabnya: belum didaftarkan, Drive API belum dinyalakan, tidak ada internet, atau layar Google ditutup. Selain itu kode dari Google ditampilkan. Tombol "Buka panduan" selalu ada.
 
 ### FR-19 Immich: lihat, unduh, unggah
 - **Aturan:**
@@ -300,16 +303,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-24-4: gambar yang tidak bisa dibaca menampilkan pesan, dan masih bisa dibuka di aplikasi lain.
 
 ### FR-25 Pembaca PDF
-- **Aturan:**
-  - Mengetuk PDF di HP, atau di Drive setelah diunduh, membukanya di utiefile: semua halaman bersambung ke bawah, cubit atau ketuk dua kali untuk memperbesar sampai 4 kali.
-  - Nomor halaman selalu terlihat; mengetuknya membuka isian nomor halaman.
-  - Bagikan, dan "Buka di aplikasi lain".
-  - PDF berkata sandi: isian kata sandi di Android 15 ke atas. Di bawah itu Android tidak bisa membukanya, layarnya menyarankan aplikasi lain.
-  - Tidak ada: mencari teks, menyalin teks, mencoret, mengisi formulir.
-- **Penerimaan:**
-  - AC-25-1: file yang rusak, terkunci, atau hilang masing-masing punya pesan sendiri; satu halaman yang rusak tidak menghentikan halaman lain.
-  - AC-25-2: yang ada di bawah jari tetap di bawah jari selama diperbesar, dan hurufnya tajam lagi setelah jari berhenti.
-  - AC-25-3: kata sandi tidak disimpan dan tidak ditulis ke log.
+Dihapus di 0.0.4 atas permintaan pemilik (ADR-059). PDF dibuka di aplikasi lain (FR-07).
 
 ### FR-26 Gerak
 - **Aturan:** DESIGN §2.4.
@@ -319,6 +313,30 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-26-3: dengan animasi Android dimatikan semuanya langsung di tempat.
   - AC-26-4: tombol dan kartu mengecil sedikit selama ditekan dan kembali setelah dilepas.
   - AC-26-5: yang datang dan pergi (isi daftar, tab, pemutar mini, bilah aksi, tanda centang) berganti dengan memudar, tidak melompat.
+
+### FR-27 PDF ke Word dan sebaliknya
+Dihapus di 0.0.4 atas permintaan pemilik (ADR-059). Tidak pernah masuk versi yang dirilis.
+
+### FR-28 Kecilkan file
+- **Aturan:**
+  - Gambar (JPG, PNG, WebP, HEIC, BMP), PDF, dan Office (`docx`, `xlsx`, `pptx`, dan versi makronya).
+  - Tiga tingkat. Sisi terpanjang gambar dan mutunya: Ringan 3.000 px dan 85, Sedang 2.000 px dan 80, Kuat 1.280 px dan 70. Gambar di dalam dokumen: 2.200 dan 80, 1.600 dan 70, 1.100 dan 55. Gambar tidak pernah diperbesar.
+  - Foto disimpan sebagai JPG dengan tanggal, lokasi, dan data kameranya. Gambar yang tembus pandang disimpan sebagai WebP.
+  - Di dokumen hanya gambarnya yang diubah. Tulisan, tata letak, dan tautan tetap.
+  - Bawaan: file baru bernama "nama (kecil)". Dengan "Ganti file aslinya", hasilnya memakai nama aslinya dan file asli pindah ke Sampah.
+  - Hasil yang tidak lebih kecil dari 95% aslinya dibuang, dan file aslinya dibiarkan.
+  - Dibuka dari kartu di Beranda, dari "Lainnya" di menu file, dan dari pratinjau gambar. Beberapa file bisa sekaligus.
+  - Tidak ada: video, musik, dan ZIP.
+- **Penerimaan:**
+  - AC-28-1: foto lebih kecil, berdiri tegak, dan tanggalnya tetap.
+  - AC-28-2: yang tembus pandang tetap tembus pandang; gambar bergerak ditolak dengan alasannya.
+  - AC-28-3: teks, jumlah halaman, dan urutan halaman PDF tidak berubah.
+  - AC-28-4: dokumen bertanda tangan digital ditolak, karena tanda tangannya akan batal. Yang terkunci atau rusak punya pesan sendiri, dan tidak menghentikan file lain.
+  - AC-28-5: gambar di Office mengecil dan semua yang merujuknya ikut.
+  - AC-28-6: salinannya berdiri di sebelah aslinya, dengan tanggal yang sama.
+  - AC-28-7: "Ganti file aslinya" menaruh yang asli di Sampah.
+  - AC-28-8: file yang memang sudah kecil tidak disentuh.
+  - AC-28-9: membatalkan tidak meninggalkan file setengah jadi.
 
 ## 7. Aturan (acuan utama)
 

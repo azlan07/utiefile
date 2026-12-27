@@ -27,11 +27,8 @@ import id.rak.app.MainActivity
 import id.rak.app.TestAccess
 import id.rak.app.data.storage.Scan
 import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -43,7 +40,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** What looks at all files at once: the shelf, the lists by kind, the search, cleaning up, and ZIPs. */
+/** What looks at all files at once: the shelf, the lists by kind, the search, and cleaning up. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp")
 class WholePhoneFlowTest {
@@ -63,9 +60,7 @@ class WholePhoneFlowTest {
             file("DCIM/liburan.jpg", "foto")
             file("Lagu/lagu.mp3", "lagu")
             file(".cache/rapat rahasia.txt", "x")
-            ZipOutputStream(root.resolve("Download/arsip.zip").outputStream()).use { zip ->
-                for (name in listOf("baca.txt", "gambar/satu.txt")) { zip.putNextEntry(ZipEntry(name)); zip.write(name.toByteArray()); zip.closeEntry() }
-            }
+            file("Download/arsip.zip", "arsip")
         }
     }).around(compose)
 
@@ -74,6 +69,8 @@ class WholePhoneFlowTest {
     private fun waitForNo(matcher: SemanticsMatcher) = compose.waitUntil(8_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
     private fun waitUntil(condition: () -> Boolean) = compose.waitUntil(8_000, condition)
     private fun tap(text: String) { waitFor(hasText(text)); compose.onAllNodesWithText(text)[0].performClick(); compose.waitForIdle() }
+    /** The places on the home screen stand below the cards, so a finger has to scroll first. */
+    private fun openInternal() { waitFor(hasText("Internal")); compose.onNodeWithText("Internal").performScrollTo().performClick(); compose.waitForIdle() }
     private fun tapIcon(label: String) { waitFor(hasContentDescription(label)); compose.onNodeWithContentDescription(label).performClick(); compose.waitForIdle() }
     private fun select(name: String) = compose.onNodeWithText(name).performSemanticsAction(SemanticsActions.OnLongClick)
     private fun back() {
@@ -177,49 +174,17 @@ class WholePhoneFlowTest {
         waitFor(hasText("Tidak ada duplikat"))
     }
 
-    @Test // FR-08
-    fun `a ZIP can be looked into and extracted`() {
-        tap("Internal")
-        tap("Download")
-        tap("arsip.zip")
-        waitFor(hasText("2 file, 23 B setelah diekstrak"))
-        tap("gambar")
-        waitFor(hasText("satu.txt"))
-        back()
-        waitFor(hasText("baca.txt"))
-        tap("Ekstrak semua")
-        waitUntil { root.resolve("Download/arsip/gambar/satu.txt").exists() }
-        waitFor(hasText("2 file diekstrak ke Download"))
-        waitFor(hasText("arsip"))
-        assertEquals("baca.txt", root.resolve("Download/arsip/baca.txt").readText())
-    }
-
-    @Test
-    fun `selected files become a ZIP`() {
-        tap("Internal")
-        tap("Download")
-        waitFor(hasText("rapat asli.pdf"))
-        select("rapat asli.pdf"); select("Undangan rapat.pdf")
-        tap("Lainnya")
-        tap("Jadikan ZIP")
-        waitFor(hasText("Download.zip"))
-        compose.onNodeWithText("Buat").performClick()
-        waitUntil { root.resolve("Download/Download.zip").exists() }
-        waitFor(hasText("ZIP berisi 2 file dibuat di Download"))
-    }
-
     @Test
     fun `what was opened comes back on the home screen`() {
         compose.onNodeWithText("Terakhir dibuka").assertDoesNotExist()
-        tap("Internal")
+        openInternal()
         tap("Download")
         tap("arsip.zip")
-        waitFor(hasText("Ekstrak semua"))
-        back(); back(); back()
+        waitUntil { nextIntent()?.type == "application/zip" } // in another app
+        back(); back()
         waitFor(hasText("Terakhir dibuka"))
         compose.onNodeWithText("arsip.zip").performScrollTo().performClick()
-        waitFor(hasText("Ekstrak semua"))
-        assertNull(nextIntent())
+        waitUntil { nextIntent()?.type == "application/zip" }
     }
 
     @Test // AC-17-2
@@ -229,7 +194,7 @@ class WholePhoneFlowTest {
         compose.onNodeWithText("Pakai Sampah").performScrollTo().performClick()
         waitFor(hasText("File langsung hilang permanen setelah kamu setuju"))
         back()
-        tap("Internal"); tap("Download")
+        openInternal(); tap("Download")
         waitFor(hasText("Undangan rapat.pdf"))
         select("Undangan rapat.pdf")
         tap("Hapus")

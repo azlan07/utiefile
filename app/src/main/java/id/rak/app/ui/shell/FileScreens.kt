@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,10 +29,7 @@ import id.rak.app.core.Access
 import id.rak.app.data.files.Catalog
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.RecentFiles
-import id.rak.app.data.files.ZipListing
 import id.rak.app.data.files.name
-import id.rak.app.data.pdf.openPdf
-import id.rak.app.data.pdf.pdfPasswordsWork
 import id.rak.app.data.share.SharePage
 import id.rak.app.data.storage.Cleaner
 import id.rak.app.data.storage.Scan
@@ -54,14 +50,9 @@ import id.rak.app.ui.files.FilesViewModel
 import id.rak.app.ui.files.FolderActions
 import id.rak.app.ui.files.FolderContent
 import id.rak.app.ui.files.FolderScreen
-import id.rak.app.ui.files.ZipActions
-import id.rak.app.ui.files.ZipScreen
 import id.rak.app.ui.files.crumbsOf
 import id.rak.app.ui.files.isSong
 import id.rak.app.ui.files.label
-import id.rak.app.ui.pdf.PdfActions
-import id.rak.app.ui.pdf.PdfScreen
-import id.rak.app.ui.pdf.PdfViewModel
 import id.rak.app.ui.permission.rememberNearbyRequest
 import id.rak.app.ui.search.SearchActions
 import id.rak.app.ui.search.SearchFilter
@@ -77,7 +68,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
-/** Opens anything that can be tapped in a list of files: folders, ZIPs and PDFs inside utiefile, songs in the player, the rest in other apps. */
+/** Opens anything that can be tapped in a list of files: folders and backups inside utiefile, songs in the player, the rest in other apps. */
 @Stable
 internal class FileOpener(
     private val nav: NavHostController, private val lifecycle: Lifecycle, private val scope: CoroutineScope, private val recents: RecentFiles,
@@ -88,17 +79,10 @@ internal class FileOpener(
     /** [songs] become the queue when [file] is one of them. While files are picked for an upload, a tap picks. */
     fun open(file: FileEntry, songs: List<String> = listOf(file.path)) {
         if (!file.isDirectory && actions.state.value.destination != null) return actions.toggle(file)
-        if (file.isDirectory || file.extension in OWN_PAGES || file.name.endsWith(BACKUP_SUFFIX, ignoreCase = true)) {
+        if (file.isDirectory || file.name.endsWith(BACKUP_SUFFIX, ignoreCase = true)) {
             // A second tap during the transition would open it twice. Not launchSingleTop: that would replace this folder, because all folders share one destination.
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
-            nav.navigate(
-                when {
-                    file.isDirectory -> Routes.folder(file.path)
-                    file.extension == "zip" -> Routes.zip(file.path)
-                    file.extension == "pdf" -> Routes.pdf(file.path)
-                    else -> Routes.vault(file.path)
-                },
-            )
+            nav.navigate(if (file.isDirectory) Routes.folder(file.path) else Routes.vault(file.path))
         } else if (file.isSong) {
             player.play(songs, songs.indexOf(file.path).coerceAtLeast(0), open = true)
         } else if (!intents.start { intents.view(file) }) {
@@ -108,9 +92,6 @@ internal class FileOpener(
         if (!file.isDirectory) scope.launch { recents.opened(file.path) }
     }
 }
-
-/** What utiefile shows itself. */
-private val OWN_PAGES = setOf("zip", "pdf")
 
 internal fun noAppFor(file: FileEntry) = if (file.extension.isEmpty()) UiText(R.string.open_no_app_unknown) else UiText(R.string.open_no_app, file.extension.uppercase())
 
@@ -170,7 +151,7 @@ internal fun GroupList(group: FileGroup, nav: NavHostController, container: AppC
     FolderScreen(
         state, selection, picking,
         FolderActions(
-            open = { opener.open(it) }, back = dropUnlessResumed { nav.popBackStack() },
+            open = { if (group.isTask) actions.toggle(it) else opener.open(it) }, back = dropUnlessResumed { nav.popBackStack() },
             sortBy = viewModel::sortBy, toggleGrid = viewModel::toggleGrid, toggleHidden = viewModel::toggleHidden,
             openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
             toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, preview = opener.preview,
@@ -197,16 +178,6 @@ internal fun Search(
             toggle = actions::toggle, select = actions::select, clearSelection = actions::clearSelection, folderOf = { folderName(it.path.substringBeforeLast('/')) },
             preview = opener.preview,
         ),
-    )
-}
-
-@Composable
-internal fun Zip(path: String, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, askToNotify: () -> Unit) {
-    val listing by produceState<ZipListing?>(null, path) { value = container.zips.list(path) }
-    val back = dropUnlessResumed { nav.popBackStack() }
-    ZipScreen(
-        path.substringAfterLast('/'), listing,
-        ZipActions(back, extract = { askToNotify(); actions.extract(path); back() }, openFile = { actions.notify(UiText(R.string.zip_extract_first)) }),
     )
 }
 
@@ -301,21 +272,5 @@ internal fun LockedFolder(backup: String?, nav: NavHostController, container: Ap
                 onDispose { curtain.content = null }
             }
         },
-    )
-}
-
-/** A PDF in utiefile's own reader. */
-@Composable
-internal fun Pdf(path: String, nav: NavHostController, container: AppContainer, actions: FileActionsViewModel, intents: FileIntents) {
-    val viewModel = viewModel { PdfViewModel(container.scope, pdfPasswordsWork) { password -> openPdf(File(path), password) } }
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val file = remember(path) { File(path).let { FileEntry(path, it.name, isDirectory = false, it.length(), it.lastModified()) } }
-    PdfScreen(
-        file.name, state, viewModel::page,
-        PdfActions(
-            back = dropUnlessResumed { nav.popBackStack() }, unlock = viewModel::unlock,
-            share = { if (!intents.start { intents.share(listOf(file)) }) actions.notify(UiText(R.string.share_failed)) },
-            openElsewhere = { if (!intents.start { intents.view(file) }) actions.notify(noAppFor(file)) },
-        ),
     )
 }

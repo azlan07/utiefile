@@ -13,7 +13,7 @@ Google hanya memberi akses Drive ke aplikasi yang terdaftar. Karena utiefile apl
 1. Menu **APIs & Services**, lalu **Library**.
 2. Cari **Google Drive API**, buka, klik **Enable**.
 
-Tanpa langkah ini masuk akun tetap berhasil, tetapi isi Drive tidak pernah tampil.
+Tanpa langkah ini Google mengenali akunmu, tetapi utiefile tidak bisa masuk.
 
 ## 3. Kenalkan aplikasinya
 1. Buka **Google Auth Platform** (dulu bernama "OAuth consent screen"), klik **Get started**.
@@ -30,7 +30,7 @@ Dengan External berstatus *Testing*, izinnya habis setiap 7 hari dan utiefile ak
 2. Jenis aplikasi: **Android**.
 3. Isi persis seperti ini, lalu simpan:
 
-| Kolom | Isi untuk `utiefile-0.0.3-beta.apk` |
+| Kolom | Isi untuk `utiefile-0.0.4-beta.apk` |
 |---|---|
 | Package name | `id.rak.app` |
 | SHA-1 | `A0:D1:DD:5B:CD:08:A7:79:F0:65:A4:96:D8:71:46:58:F2:03:A1:6B` |
@@ -55,9 +55,12 @@ Client yang baru dibuat bisa butuh beberapa menit sampai beberapa jam sebelum di
 | utiefile menampilkan | Artinya |
 |---|---|
 | Google belum mengenal utiefile | Nama paket atau SHA-1 di langkah 4 tidak cocok, atau client-nya baru saja dibuat |
+| Google Drive API belum dinyalakan | Langkah 2 terlewat, atau dinyalakan di proyek yang lain |
+| Google menolak dengan kode ... | Cek langkah 4 lebih dulu. Kalau sudah cocok, sertakan kodenya saat melapor |
+| Belum jadi masuk | Layar Google ditutup sebelum selesai. Kalau di sana tertulis "Akses diblokir" (Error 403: access_denied), emailmu belum ada di **Test users** (langkah 3) |
 | HP ini tidak punya layanan Google Play | Masuk Google memang butuh layanan itu |
 | Google minta kamu masuk lagi | Izin dicabut atau habis. Lihat catatan 7 hari di langkah 3 |
-| Masuk berhasil, folder tidak tampil | Drive API belum dinyalakan (langkah 2) |
+| Google menolak tanpa menyebut sebabnya (0.0.3 dan sebelumnya) | Salah satu dari semua yang di atas. Pasang versi terbaru supaya sebabnya terlihat |
 
 ## Mencabut akses
 Di utiefile: Pengaturan, Google Drive, **Putuskan Google Drive**. Izin dicabut di Google dan daftar Drive di HP dihapus. Bisa juga lewat <https://myaccount.google.com/connections>.

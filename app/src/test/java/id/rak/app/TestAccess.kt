@@ -6,13 +6,17 @@ import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.app.AppOpsManager
 import android.app.Application
 import android.content.ComponentName
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
 import android.os.Build
 import android.os.Process
 import androidx.core.content.FileProvider
+import androidx.core.graphics.createBitmap
 import id.rak.app.playback.PlaybackService
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowEnvironment
+import java.io.File
 
 /** Plays the part of the system's permission screens. */
 object TestAccess {
@@ -30,6 +34,22 @@ object TestAccess {
         FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.let { (it.get(null) as MutableMap<*, *>).clear() }
         setFiles(false)
         setAudio(false)
+        readOnePicture()
+    }
+
+    /**
+     * Robolectric's picture reader looks up its Java classes with the first picture. When that picture is given up halfway,
+     * as a preview does that is closed at once, the lookup is interrupted and takes the whole test process down.
+     */
+    private fun readOnePicture() {
+        if (Build.VERSION.SDK_INT < 28) return
+        val file = File.createTempFile("satu", ".png", app.cacheDir)
+        try {
+            file.outputStream().use { createBitmap(1, 1).compress(Bitmap.CompressFormat.PNG, 100, it) }
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file))
+        } finally {
+            file.delete()
+        }
     }
 
     fun setFiles(granted: Boolean) {

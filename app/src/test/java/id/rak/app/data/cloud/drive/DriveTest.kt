@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.Status
 import id.rak.app.data.cloud.CloudHttp
 import id.rak.app.data.cloud.FakeResponse
 import id.rak.app.data.cloud.TransferQueue
@@ -354,6 +356,29 @@ class DriveTest {
         repository.refresh(DRIVE_ROOT)
         assertEquals(listOf("t1"), google.forgotten)
         assertFalse(auth.needsSignIn.value)
+    }
+
+    @Test // AC-18-7
+    fun `a Drive API that is switched off is told apart from a lost connection`() = runBlocking {
+        drive.failures += FakeResponse(403, """{"error":{"code":403,"errors":[{"reason":"accessNotConfigured"}],"status":"PERMISSION_DENIED"}}""")
+        assertEquals(Grant.Refused(SignInTrouble.ApiOff), auth.begin(api::account))
+        drive.failures += FakeResponse(403, """{"error":{"code":403,"errors":[{"reason":"insufficientPermissions"}]}}""")
+        assertEquals(Grant.Refused(SignInTrouble.Unknown, "403 insufficientPermissions"), auth.begin(api::account))
+        drive.failures += FakeResponse(503, "")
+        assertEquals(Grant.Refused(SignInTrouble.Offline), auth.begin(api::account))
+        assertNull(settings.driveAccount.first())
+    }
+
+    @Test // AC-18-7
+    fun `what Google says becomes a trouble with a way out`() {
+        fun of(code: Int, text: String?) = refusal(ApiException(Status(code, text)))
+        assertEquals(Grant.Refused(SignInTrouble.NotSetUp), of(10, null))
+        assertEquals(Grant.Refused(SignInTrouble.NotSetUp), of(8, "[28444] Developer console is not set up correctly."))
+        assertEquals(Grant.Refused(SignInTrouble.Unknown, "8"), of(8, null))
+        assertEquals(Grant.Refused(SignInTrouble.Unknown, "13, 28000"), of(13, "[28000] Something else"))
+        assertEquals(Grant.Refused(SignInTrouble.Offline), of(7, null))
+        // Whoever closes Google's screen was not refused.
+        assertEquals(Grant.Refused(SignInTrouble.Cancelled), PlayGoogleAccess(ApplicationProvider.getApplicationContext()).resultOf(null))
     }
 
     @Test // AC-18-5

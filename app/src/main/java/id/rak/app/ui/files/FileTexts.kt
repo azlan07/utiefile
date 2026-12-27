@@ -6,6 +6,7 @@ import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.NameError
 import id.rak.app.data.files.OperationKind
 import id.rak.app.data.files.OperationSpec
+import id.rak.app.data.files.Summary
 import id.rak.app.data.files.TransferError
 import id.rak.app.data.files.titleId
 import id.rak.app.data.storage.Volume
@@ -23,18 +24,21 @@ fun countOf(entries: Collection<FileEntry>): UiText {
 
 fun OperationSpec.title() = UiText(titleId, count, targetName)
 
-fun OperationSpec.doneText(done: Int) = when (kind) {
+fun OperationSpec.doneText(summary: Summary): UiText { val done = summary.done; return when (kind) {
     OperationKind.Copy -> UiText(R.string.operation_copied, done, targetName)
     OperationKind.Move -> UiText(R.string.operation_moved, done, targetName)
-    OperationKind.Extract -> UiText(R.string.operation_extracted, done, targetName)
-    OperationKind.Compress -> UiText(R.string.operation_compressed, done, targetName)
     OperationKind.Upload -> UiText(R.string.operation_uploaded, done, targetName)
     OperationKind.Download, OperationKind.Open -> UiText(R.string.operation_downloaded, done, targetName)
     OperationKind.Lock -> UiText(R.string.operation_locked, done)
     OperationKind.Unlock -> UiText(R.string.operation_unlocked, done)
     OperationKind.Backup -> UiText(R.string.operation_backed_up, targetName)
     OperationKind.Restore -> UiText(R.string.operation_restored, done)
-}
+    OperationKind.Shrink -> when {
+        done == 0 -> UiText(R.string.operation_small_already)
+        summary.already > 0 -> UiText(R.string.operation_shrunk_some, Formatters.size(summary.saved), summary.already)
+        else -> UiText(R.string.operation_shrunk, Formatters.size(summary.saved))
+    }
+} }
 
 fun TransferError?.message(): UiText = when (this) {
     is TransferError.NoSpace -> UiText(R.string.error_no_space, Formatters.size(missing))
@@ -43,12 +47,15 @@ fun TransferError?.message(): UiText = when (this) {
     is TransferError.Protected -> UiText(R.string.error_protected, name)
     TransferError.ReadOnly -> UiText(R.string.error_read_only)
     TransferError.TargetGone -> UiText(R.string.error_target_gone)
-    TransferError.Encrypted -> UiText(R.string.error_encrypted)
     TransferError.BrokenArchive -> UiText(R.string.error_broken_archive)
-    TransferError.TooManyFiles -> UiText(R.string.error_too_many_files)
     TransferError.WriteFailed -> UiText(R.string.error_write_failed)
     TransferError.CloudFull -> UiText(R.string.error_cloud_full)
     TransferError.KeyRefused -> UiText(R.string.immich_key_refused)
+    TransferError.LockedDocument -> UiText(R.string.error_locked_document)
+    TransferError.BrokenDocument -> UiText(R.string.error_broken_document)
+    TransferError.SignedDocument -> UiText(R.string.error_signed_document)
+    TransferError.TooLarge -> UiText(R.string.error_too_large)
+    TransferError.Animated -> UiText(R.string.error_animated)
     is TransferError.MissingPermission -> UiText(R.string.immich_missing_permission, name)
     null -> UiText(R.string.error_unknown)
 }

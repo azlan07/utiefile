@@ -19,10 +19,10 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-enum class OperationKind(val isCloud: Boolean = false) { Copy, Move, Extract, Compress, Upload(true), Download(true),
+enum class OperationKind(val isCloud: Boolean = false) { Copy, Move, Upload(true), Download(true),
     /** A look at a file that is elsewhere. */
     Open(true),
-    Lock, Unlock, Backup, Restore }
+    Lock, Unlock, Backup, Restore, Shrink }
 
 /** What the user asked for, in the words of the progress sheet. */
 data class OperationSpec(val kind: OperationKind, val count: Int, val targetPath: String, val targetName: String)

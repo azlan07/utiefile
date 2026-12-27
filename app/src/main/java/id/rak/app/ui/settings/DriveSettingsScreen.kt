@@ -25,6 +25,8 @@ import id.rak.app.data.cloud.drive.SignInTrouble
 import id.rak.app.ui.components.RakButton
 import id.rak.app.ui.components.RakSheet
 import id.rak.app.ui.components.RakTextButton
+import id.rak.app.ui.components.UiText
+import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
@@ -43,14 +45,14 @@ fun GoogleScreen(viewModel: DriveLinkViewModel) {
 }
 
 @Composable
-fun DriveSettingsScreen(viewModel: DriveLinkViewModel, onBack: () -> Unit, onOpen: () -> Unit) {
+fun DriveSettingsScreen(viewModel: DriveLinkViewModel, onBack: () -> Unit, onOpen: () -> Unit, onGuide: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     GoogleScreen(viewModel)
-    DriveSettingsContent(state, onBack, onOpen, viewModel::signIn, viewModel::disconnect)
+    DriveSettingsContent(state, onBack, onOpen, viewModel::signIn, viewModel::disconnect, onGuide)
 }
 
 @Composable
-internal fun DriveSettingsContent(state: DriveLinkState?, onBack: () -> Unit, onOpen: () -> Unit, onSignIn: () -> Unit, onDisconnect: () -> Unit) {
+internal fun DriveSettingsContent(state: DriveLinkState?, onBack: () -> Unit, onOpen: () -> Unit, onSignIn: () -> Unit, onDisconnect: () -> Unit, onGuide: () -> Unit = {}) {
     var leaving by rememberSaveable { mutableStateOf(false) }
     SettingsPage(stringResource(R.string.drive), onBack) {
         if (state == null) return@SettingsPage
@@ -58,16 +60,18 @@ internal fun DriveSettingsContent(state: DriveLinkState?, onBack: () -> Unit, on
         val edge = Modifier.fillMaxWidth().padding(horizontal = RakSpace.edge)
         if (state.account == null) {
             Text(stringResource(R.string.drive_intro), edge.padding(top = 8.dp), style = RakType.body, color = muted)
-            Text(stringResource(R.string.drive_intro_access), edge.padding(top = 8.dp), style = RakType.body, color = muted)
-            state.trouble?.let { Text(stringResource(it.text), edge.padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = RakType.rowTitle) }
+            Text(stringResource(R.string.drive_intro_access), edge.padding(top = 12.dp), style = RakType.body, color = muted)
+            Text(stringResource(R.string.drive_intro_setup), edge.padding(top = 12.dp), style = RakType.body, color = muted)
+            state.message?.let { Text(it.text(), edge.padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = RakType.rowTitle) }
             if (state.notRevoked) Text(stringResource(R.string.drive_not_revoked), edge.padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = RakType.rowTitle)
             RakButton(stringResource(if (state.busy) R.string.drive_waiting else R.string.drive_sign_in), onSignIn, edge.padding(top = 24.dp))
+            RakTextButton(stringResource(R.string.drive_guide), onGuide, edge.padding(top = 4.dp))
         } else {
             StatusCard(
                 stringResource(if (state.needsSignIn) R.string.drive_sign_in_again else R.string.service_connected), state.account, urgent = state.needsSignIn,
                 action = if (state.needsSignIn) stringResource(R.string.action_sign_in_again) else null, onAction = onSignIn,
             )
-            state.trouble?.let { Text(stringResource(it.text), edge.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = RakType.rowTitle) }
+            state.message?.let { Text(it.text(), edge.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = RakType.rowTitle) }
             RakButton(stringResource(R.string.drive_open), onOpen, edge.padding(top = 24.dp))
             RakTextButton(stringResource(R.string.drive_disconnect), { leaving = true }, edge.padding(top = 4.dp))
         }
@@ -84,10 +88,13 @@ internal fun DisconnectSheet(title: Int, body: Int, onConfirm: () -> Unit, onDis
     }
 }
 
-internal val SignInTrouble.text get() = when (this) {
-    SignInTrouble.NoPlayServices -> R.string.drive_no_play_services
-    SignInTrouble.NotSetUp -> R.string.drive_not_set_up
-    SignInTrouble.Offline -> R.string.drive_offline
-    SignInTrouble.Cancelled -> R.string.drive_cancelled
-    SignInTrouble.Unknown -> R.string.drive_refused
+/** What went wrong with signing in, and what to do about it. */
+internal val DriveLinkState.message: UiText? get() = when (trouble) {
+    null -> null
+    SignInTrouble.NoPlayServices -> UiText(R.string.drive_no_play_services)
+    SignInTrouble.NotSetUp -> UiText(R.string.drive_not_set_up)
+    SignInTrouble.ApiOff -> UiText(R.string.drive_api_off)
+    SignInTrouble.Offline -> UiText(R.string.drive_offline)
+    SignInTrouble.Cancelled -> UiText(R.string.drive_cancelled)
+    SignInTrouble.Unknown -> if (code == null) UiText(R.string.drive_refused) else UiText(R.string.drive_refused_code, code)
 }

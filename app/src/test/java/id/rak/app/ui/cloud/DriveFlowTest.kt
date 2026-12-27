@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -71,7 +72,15 @@ class DriveFlowTest {
         fx.google.grant = { Grant.Refused(SignInTrouble.NotSetUp) }
         compose.press("Google Drive")
         compose.tap("Masuk dengan Google")
-        compose.wait("Google belum mengenal utiefile. Daftarkan dulu di Google Cloud, langkahnya ada di panduan SETUP-DRIVE.")
+        compose.wait("Google belum mengenal utiefile.", part = true)
+        fx.google.grant = { Grant.Refused(SignInTrouble.Unknown, "8, 28000") }
+        compose.tap("Masuk dengan Google")
+        compose.wait("Google menolak dengan kode 8, 28000.", part = true)
+        compose.tap("Buka panduan")
+        assertEquals("https://github.com/azlan07/utiefile/blob/main/docs/SETUP-DRIVE.md", shadowOf(compose.activity).nextStartedActivity.dataString)
+        shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true) // a phone without a browser
+        compose.tap("Buka panduan")
+        compose.wait("Tidak ada browser di HP ini.", part = true)
     }
 
     @Test

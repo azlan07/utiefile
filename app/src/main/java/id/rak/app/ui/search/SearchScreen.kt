@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
@@ -55,6 +54,7 @@ import id.rak.app.data.db.SongEntity
 import id.rak.app.data.files.FileEntry
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
+import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.RakTextButton
 import id.rak.app.ui.components.SegmentRow
 import id.rak.app.ui.components.canPreview
@@ -119,7 +119,7 @@ private fun Results(filter: SearchFilter, state: SearchUiState, selection: Map<S
             val shown = if (filter == SearchFilter.All && state.files.isNotEmpty()) state.songs.take(SONGS_FIRST) else state.songs
             item(key = "songs") { Heading(R.string.music_tab_songs) }
             itemsIndexed(shown, key = { _, song -> "song:${song.id}" }, contentType = { _, _ -> "song" }) { index, song ->
-                SongLine(song, song.path == current, actions.songMenu, { onLeave(); actions.play(state.songs, index) }, Modifier.animateItem())
+                SongLine(song, song.path == current, actions.songMenu, { onLeave(); actions.play(state.songs, index) }, Modifier.animateItem(), place = Place.of(index, shown.size))
             }
             if (shown.size < state.songs.size) item(key = "more songs") {
                 RakTextButton(stringResource(R.string.search_all_songs, Formatters.count(state.songs.size)), { actions.filterBy(SearchFilter.Music) }, Modifier.padding(horizontal = 12.dp))
@@ -127,13 +127,14 @@ private fun Results(filter: SearchFilter, state: SearchUiState, selection: Map<S
         }
         if (state.files.isNotEmpty()) {
             item(key = "files") { Heading(R.string.tab_files) }
-            items(state.files, key = { it.path }, contentType = { "file" }) { entry ->
+            itemsIndexed(state.files, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { index, entry ->
                 val folder = actions.folderOf(entry)
                 val meta = if (entry.isDirectory) stringResource(R.string.search_folder_in, folder) else stringResource(R.string.search_file_in, Formatters.size(entry.size), folder)
                 FileRow(
                     entry, meta, entry.path in selection, selection.isNotEmpty(), onOpen = { open(entry) }, onSelect = { toggle(entry) },
                     stringResource(R.string.action_select), Modifier.animateItem(), longPress = true,
                     onPreview = actions.preview?.takeIf { entry.canPreview && selection.isEmpty() }?.let { show -> { onLeave(); show(entry) } },
+                    place = Place.of(index, state.files.size),
                 )
             }
         }

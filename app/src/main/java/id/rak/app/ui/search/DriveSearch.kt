@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
@@ -20,6 +20,7 @@ import id.rak.app.data.cloud.drive.DriveRepository
 import id.rak.app.data.files.FileEntry
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
+import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.latest
 import id.rak.app.ui.files.LoadingRows
 import id.rak.app.ui.files.SelectionHeader
@@ -83,10 +84,10 @@ fun DriveSearchScreen(text: String, state: DriveFinds, selection: Map<String, Fi
                 val open = latest<FileEntry> { keyboard?.hide(); actions.open(it) }
                 val toggle = latest<FileEntry> { keyboard?.hide(); actions.toggle(it) }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 20.dp)) {
-                    items(files, key = { it.path }) { entry ->
+                    itemsIndexed(files, key = { _, entry -> entry.path }) { index, entry ->
                         FileRow(
                             entry, driveMetaOf(entry), entry.path in selection, selection.isNotEmpty(), onOpen = { open(entry) }, onSelect = { toggle(entry) },
-                            stringResource(R.string.action_select), Modifier.animateItem(), longPress = true,
+                            stringResource(R.string.action_select), Modifier.animateItem(), longPress = true, place = Place.of(index, files.size),
                         )
                     }
                 }

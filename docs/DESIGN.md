@@ -121,11 +121,15 @@ const val BACK_SHRINKS = 0.12f // pemutar dan foto Immich mengecil sejauh ini se
 | `yields` | Mengecil ke 96% selama ditekan, kembali dengan pegas `press` | `RakButton`, `CornerButton`, `PlayAllButton`, kartu dan kotak di Beranda, album, tombol pemutar |
 | `comesUp` | Memudar masuk sambil naik 20 dp, sekali saja | Bagian Beranda bergiliran, `EmptyState`, kode QR |
 | `FadingText` | Kata lama memudar, yang baru masuk | Angka dan keterangan di Beranda |
-| `fades` | Isi lama hilang dalam 90 ms, yang baru masuk dalam 200 ms | Memuat ke daftar, daftar ke kisi, tab ke bilah aksi, judul di dok, keadaan PDF |
+| `fades` | Isi lama hilang dalam 90 ms, yang baru masuk dalam 200 ms | Memuat ke daftar, daftar ke kisi, tab ke bilah aksi, judul di dok |
 | `sideways` | Isi baru datang dari sisi tabnya, 1/8 lebar | Tab Musik dan Immich |
 | `popIn`, `popOut` | Membesar dari 50% | Tanda centang di kisi, tombol tambah |
 
-Selain itu: latar baris terpilih dan gambar kecil memudar masuk, halaman PDF memudar masuk setelah digambar, pemutar mini naik dari dok, dan tanda suka berdenyut sekali saat lagu disukai.
+Selain itu: latar baris terpilih dan gambar kecil memudar masuk, pemutar mini naik dari dok, dan tanda suka berdenyut sekali saat lagu disukai.
+
+**Judul yang mengecil** (`CollapsingTitle`): judul besar terdorong ke atas oleh daftar dan berganti menjadi judul kecil di baris tombol. Kalau dilepas di tengah, ia menuju yang terdekat. Tombol tambah pergi selama daftar digulir ke bawah dan kembali begitu digulir ke atas.
+
+**Getar halus:** segmen, sakelar, dan tiap langkah batang equalizer. Mengikuti setelan getar Android.
 
 Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke keadaan akhir (ADR-037). Tidak ada animasi yang berulang sendiri kecuali posisi gelombang saat lagu berjalan.
 
@@ -137,6 +141,8 @@ Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke kea
 | `Waveform` | `ui/components/Waveform.kt` | 57 batang (pemutar) atau 38 (mini), jarak 3 dp, tinggi minimal 3 dp, digambar di `Canvas` |
 | `FileRow`, `FileCell` | `ui/components/FileRow.kt` | Tile bertuliskan ekstensi; foto dan video memakai thumbnail |
 | `SongRow` | `ui/components/SongRow.kt` | Sampul 48 dp, durasi di kanan |
+| `Block` | `ui/components/Block.kt` | Baris dikelompokkan dalam satu blok `surface`: tepi luar 8 dp, sudut luar 20 dp, sudut dalam 4 dp, celah 2 dp di antara baris. Teksnya tetap sejajar di 24 dp. Dipakai semua daftar dan Pengaturan |
+| `CollapsingTitle` | `ui/components/CollapsingTitle.kt` | §2.4 |
 | `SegmentRow` | `ui/components/SegmentRow.kt` | Aktif: `ink`, bulat penuh. Tidak aktif: `surfaceHigh`, 10 dp |
 | `PlayButton` | `ui/components/PlayButton.kt` | Jeda: radius 28 dp. Berhenti: 44 dp (bulat penuh) |
 | `RakSheet` | `ui/components/RakSheet.kt` | Lembar bawah, latar gelap 56% |
@@ -151,9 +157,11 @@ Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke kea
 | `DriveBanner` | `ui/files/DriveNotes.kt` | "Terakhir diperbarui ..." atau "Masuk lagi" di atas daftar Drive |
 | `ShotViewer` | `ui/immich/ShotViewer.kt` | Foto Immich satu layar penuh, selalu hitam: geser, cubit, ketuk dua kali. Menutupi dok |
 | `SoundPanel` | `ui/sound/SoundPanel.kt` | Lima batang nada seperti punggung rak, digeser naik turun. Dipakai di Pengaturan dan pemutar |
-| `PicturePreview` | `ui/preview/PicturePreview.kt` | Gambar di atas hitam 92%, nama dan ukuran di atas, tiga aksi di bawah |
-| `PdfScreen` | `ui/pdf/PdfScreen.kt` | Halaman selebar layar, jarak 8 dp, latar `surfaceHigh`. Nomor halaman: bulat penuh, `ink` |
-| `Features` | `ui/home/Features.kt` | Dua kartu berwarna jenisnya di rak: PDF (`Document`) dan Equalizer (`Audio`), masing-masing gambar 64 dp di atas papan 3 dp. Di bawahnya kartu musik `surfaceHigh` dengan sampul 48 dp dan tombol acak. Huruf besar: kartu bersusun |
+| `PicturePreview` | `ui/preview/PicturePreview.kt` | Gambar di atas hitam 92%, nama dan ukuran di atas, aksi di bawah: empat sebaris, dua sebaris di huruf besar |
+| `MusicCard` | `ui/home/Features.kt` | Kartu selebar layar dalam warna sampul lagu terakhir: sampul rata kiri, judul, artis, tombol putar dan acak. Belum ada yang diputar: ajakan dan tombol acak |
+| `Features` | `ui/home/Features.kt` | Empat kartu berwarna jenisnya di rak, dua sebaris: Equalizer (`Audio`), Kecilkan file (`Photo`), Kirim file (`Other`), Terkunci (`App`). Masing-masing gambar 64 dp di atas papan 3 dp. Huruf besar: kartu bersusun |
+| `PlaceBox` | `ui/home/HomeScreen.kt` | Tempat di Beranda: ikon, nama, dan keadaannya, dua sebaris |
+| `ShrinkSheet` | `ui/files/FileSheets.kt` | Tiga tingkat di `SegmentRow` dengan satu kalimat per tingkat, kotak centang "Ganti file aslinya", lalu satu tombol |
 | `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
 
 **Logo:** huruf "u" (`#F1F4F5`) yang menampung tanda putar (`#F2B632`) di atas `#0E4E52`. Satu tebal garis, tanpa bayangan dan gradasi. File: `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `splash_icon.xml`; versi gambar di `docs/images/logo.png`.
@@ -178,7 +186,6 @@ Tinggi tetap per jenis supaya ritmenya seperti rak asli dan **bukan data**: 180,
 | Cari | Cari file dan lagu | `search` |
 | Bersihkan, duplikat | Bersihkan penyimpanan | `clean`, `duplicates` |
 | Daftar per jenis | (memakai layar Jelajah) | `list/{jenis}` |
-| Isi ZIP | (memakai baris Jelajah) | `zip?path=` |
 | Musik | Pustaka musik, Album | `music`, `songs/{tab}?key=` |
 | Pemutar, antrean | Sedang diputar, Antrean | lapisan di atas dok |
 | Pengaturan | Pengaturan | `settings` |
@@ -189,7 +196,7 @@ Tinggi tetap per jenis supaya ritmenya seperti rak asli dan **bukan data**: 180,
 | Suara | (tidak ada di mockup) | `settings/sound` |
 | Kirim lewat Wi-Fi | (tidak ada di mockup) | `share` |
 | Terkunci | (memakai baris Jelajah) | `vault?path=` |
-| Pembaca PDF | (tidak ada di mockup) | `pdf?path=` |
+| Kecilkan file, Kirim file | (tidak ada di mockup) | `list/Shrinkable`, `list/Sendable`, dok memakai `PasteBar` |
 | Pratinjau gambar | (tidak ada di mockup) | lapisan di atas dok |
 
 Setiap layar punya keadaan: memuat (kerangka, muncul setelah 200 ms), kosong, galat, dan tanpa izin.

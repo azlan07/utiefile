@@ -101,6 +101,8 @@ class CloudScreenshotTest(private val look: String) {
 
     @Test fun driveSearchFailed() = compose.capture(look, "drive_search_failed", DockTab.Home) { DriveSearchScreen("li", DriveFinds.OutOfReach, emptyMap(), SearchActions()) {} }
 
+    @Test fun driveRefused() = compose.capture(look, "drive_settings_refused") { DriveSettingsContent(DriveLinkState(trouble = SignInTrouble.Unknown, code = "8, 28000"), {}, {}, {}, {}) }
+
     @Test fun driveNotConnected() = compose.capture(look, "drive_settings_start") { DriveSettingsContent(DriveLinkState(trouble = SignInTrouble.NotSetUp), {}, {}, {}, {}) }
 
     @Test fun driveConnected() = compose.capture(look, "drive_settings") { DriveSettingsContent(DriveLinkState(account = "nama@contoh.com"), {}, {}, {}, {}) }

@@ -55,15 +55,18 @@ import id.rak.app.data.music.Cover
 import id.rak.app.data.music.PlayerColors
 import id.rak.app.ui.components.AlbumShelf
 import id.rak.app.ui.components.AlbumWidth
+import id.rak.app.ui.components.BlockEdge
 import id.rak.app.ui.components.CoverArt
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FolderShape
+import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.PlayAllButton
 import id.rak.app.ui.components.RakSheet
 import id.rak.app.ui.components.ScreenColumn
 import id.rak.app.ui.components.SegmentRow
 import id.rak.app.ui.components.Sleeve
 import id.rak.app.ui.components.SongRow
+import id.rak.app.ui.components.inBlock
 import id.rak.app.ui.components.sideways
 import id.rak.app.ui.components.yields
 import id.rak.app.ui.theme.LocalRakColors
@@ -135,7 +138,7 @@ private fun SongList(state: MusicUiState, current: String?, actions: MusicAction
     LazyColumn(Modifier.fillMaxSize().testTag("songs"), contentPadding = PaddingValues(bottom = 16.dp)) {
         item(key = "shelf", contentType = "shelf") { Shelf(state, actions) }
         itemsIndexed(state.songs, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
-            SongLine(song, song.path == current, actions.songMenu, { actions.play(state.songs, index) }, Modifier.animateItem())
+            SongLine(song, song.path == current, actions.songMenu, { actions.play(state.songs, index) }, Modifier.animateItem(), place = Place.of(index, state.songs.size))
         }
     }
 }
@@ -143,9 +146,10 @@ private fun SongList(state: MusicUiState, current: String?, actions: MusicAction
 @Composable
 internal fun SongLine(
     song: SongEntity, current: Boolean, onMenu: (SongEntity) -> Unit, onPlay: () -> Unit, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null,
+    place: Place = Place.Only,
 ) = SongRow(
     song.title, detailOf(song), Formatters.duration(song.durationMs), song.cover, song.artwork, current, onPlay, modifier,
-    onLongClick = { onMenu(song) }, longClickLabel = stringResource(R.string.action_song_menu), trailing = trailing,
+    onLongClick = { onMenu(song) }, longClickLabel = stringResource(R.string.action_song_menu), trailing = trailing, place = place,
 )
 
 @Composable
@@ -228,9 +232,9 @@ private fun Albums(albums: List<SongGroup>, actions: MusicActions) {
 private fun Groups(groups: List<SongGroup>, tab: MusicTab, actions: MusicActions, emptyTitle: Int, emptyBody: Int) {
     if (groups.isEmpty()) return EmptyState(stringResource(emptyTitle), stringResource(emptyBody))
     LazyColumn(Modifier.fillMaxSize().testTag("groups"), rememberLazyListState(), contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {
-        items(groups, key = { it.key }) { group ->
+        itemsIndexed(groups, key = { _, group -> group.key }) { index, group ->
             Row(
-                Modifier.animateItem().fillMaxWidth().clickable(role = Role.Button) { actions.openGroup(tab, group) }.defaultMinSize(minHeight = 66.dp).padding(start = RakSpace.edge, end = 16.dp),
+                Modifier.animateItem().fillMaxWidth().inBlock(Place.of(index, groups.size)).clickable(role = Role.Button) { actions.openGroup(tab, group) }.defaultMinSize(minHeight = 68.dp).padding(start = BlockEdge, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (tab == MusicTab.Folders) Box(Modifier.size(48.dp), Alignment.Center) { FolderShape(Modifier.size(44.dp, 36.dp)) }
@@ -269,7 +273,7 @@ fun SongGroupScreen(group: SongGroup?, tab: MusicTab, current: String?, onBack: 
                 }
             }
             itemsIndexed(group.songs, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
-                SongLine(song, song.path == current, actions.songMenu, { actions.play(group.songs, index) }, Modifier.animateItem())
+                SongLine(song, song.path == current, actions.songMenu, { actions.play(group.songs, index) }, Modifier.animateItem(), place = Place.of(index, group.songs.size))
             }
         }
     }

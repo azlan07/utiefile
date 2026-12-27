@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -14,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import id.rak.app.MusicSamples
 import id.rak.app.R
 import id.rak.app.core.FileKind
+import id.rak.app.data.shrink.canShrink
 import id.rak.app.data.db.TrashEntity
 import id.rak.app.data.files.Conflict
 import id.rak.app.data.files.FileEntry
@@ -26,7 +30,6 @@ import id.rak.app.data.files.Progress
 import id.rak.app.data.files.SortBy
 import id.rak.app.data.files.Summary
 import id.rak.app.data.files.TransferError
-import id.rak.app.data.files.ZipListing
 import id.rak.app.data.files.sortedFor
 import id.rak.app.data.prefs.Settings
 import id.rak.app.data.storage.JunkReport
@@ -56,8 +59,6 @@ import id.rak.app.ui.files.FolderContent
 import id.rak.app.ui.files.FolderScreen
 import id.rak.app.ui.files.OperationContent
 import id.rak.app.ui.files.TrashScreen
-import id.rak.app.ui.files.ZipActions
-import id.rak.app.ui.files.ZipScreen
 import id.rak.app.ui.files.crumbsOf
 import id.rak.app.ui.files.title
 import id.rak.app.ui.home.Card
@@ -116,7 +117,7 @@ class ScreenScreenshotTest(private val look: String) {
         val cards = listOf(Card(Volume("/storage/1", true, ""), Space(64_000_000_000, 32_600_000_000)))
         HomeContent(
             HomeUiState(
-                space, cards, 600_000_000, shelf, freeable = 6_400_000_000, recents = entries.subList(1, 5), pdfs = 24, sound = SoundSettings(equalizer = true, gains = Preset.Bass.gains),
+                space, cards, 600_000_000, shelf, freeable = 6_400_000_000, recents = entries.subList(1, 5), sound = SoundSettings(equalizer = true, gains = Preset.Bass.gains),
                 music = MusicSummary(312, MusicSamples.library.songs.first(), MusicSamples.library.songs.first()),
             ),
             HomeActions(),
@@ -125,7 +126,7 @@ class ScreenScreenshotTest(private val look: String) {
 
     /** What is further down, and how it looks before anything was set up. */
     @Test fun homeFresh() = compose.capture(look, "home_fresh", DockTab.Home, after = { compose.onNodeWithText("Tampilkan 2 lainnya").performScrollTo() }) {
-        HomeContent(HomeUiState(space, shelf = shelf, recents = entries.drop(1).take(7), pdfs = 0, sound = SoundSettings(), music = MusicSamples.library.songs.first().let { MusicSummary(8, null, it) }), HomeActions())
+        HomeContent(HomeUiState(space, shelf = shelf, recents = entries.drop(1).take(7), sound = SoundSettings(), music = MusicSamples.library.songs.first().let { MusicSummary(8, null, it) }), HomeActions())
     }
 
     @Test fun homeCounting() = capture("home_counting", DockTab.Home) { HomeContent(HomeUiState(space), HomeActions()) }
@@ -154,6 +155,10 @@ class ScreenScreenshotTest(private val look: String) {
     private val folderActions = FolderActions(back = {}, childCount = { 6 })
 
     @Test fun files() = capture("files", DockTab.Files) { FolderScreen(folder(FolderContent.Ready(entries)), emptyMap(), false, folderActions) }
+
+    @Test fun filesScrolled() = compose.capture(look, "files_scrolled", DockTab.Files, after = {
+        compose.onNodeWithTag("files").performTouchInput { swipeUp(durationMillis = 400) }
+    }) { FolderScreen(folder(FolderContent.Ready(List(30) { entries[it % entries.size].copy(path = "/s/0/Download/$it") })), emptyMap(), false, folderActions) }
 
     @Test fun filesRoot() = capture("files_root", DockTab.Files) {
         FolderScreen(folder(FolderContent.Ready(entries.take(1)), path = "/s/0"), emptyMap(), false, FolderActions(childCount = { 6 }))
@@ -192,6 +197,14 @@ class ScreenScreenshotTest(private val look: String) {
         content = if (files == null) FolderContent.Loading else FolderContent.Ready(files.sortedFor(group.view)),
     )
 
+    @Test fun shrinkList() = capture("shrink_list", DockTab.Home, { PasteBar("2 file", "Hasilnya disimpan di folder yang sama", "Kecilkan", {}, {}) }) {
+        Column {
+            val files = entries.filter { it.canShrink }.sortedByDescending { it.size }
+            Box(Modifier.weight(1f)) { FolderScreen(group(FileGroup.Shrinkable, files), files.take(2).associateBy { it.path }, true, folderActions) }
+            MessageBar("Hemat 7,2 MB", action = "Buka")
+        }
+    }
+
     @Test fun groupPhotos() = capture("group_photos", DockTab.Home) {
         FolderScreen(group(FileGroup.Photos, List(14) { file("IMG_20251$it.jpg", 3_000_000L + it, it) }), emptyMap(), false, folderActions)
     }
@@ -222,14 +235,6 @@ class ScreenScreenshotTest(private val look: String) {
         DuplicatesScreen(junk.duplicates!!, DuplicatesActions())
     }
 
-    private val zip = ZipListing.Ready(
-        listOf(FileEntry("Foto", "Foto", true, 0, now), FileEntry("Foto/a.jpg", "a.jpg", false, 3_400_000, now), FileEntry("Brosur.pdf", "Brosur.pdf", false, 11_200_000, now - day)),
-    )
-
-    @Test fun zip() = capture("zip") { ZipScreen("Kiriman_Kantor.zip", zip, ZipActions()) }
-
-    @Test fun zipEncrypted() = capture("zip_encrypted") { ZipScreen("Rahasia.zip", ZipListing.Encrypted, ZipActions()) }
-
     @Test fun trash() = capture("trash") {
         val rows = listOf("Brosur_Rumah.pdf" to 0, "Video_Ultah.mp4" to 12, "lama.zip" to 30).map { (name, days) ->
             TrashEntity(name, "/s/0/Download/$name", "/s/0", 200_000_000, false, now - days * day)
@@ -242,7 +247,7 @@ class ScreenScreenshotTest(private val look: String) {
     private val spec = OperationSpec(OperationKind.Copy, 3, "/s/0/Dokumen", "Dokumen")
     private val progress = Progress(7_700_000, 12_400_000, 1, 3, "Tiket_Kereta.pdf")
 
-    private fun operation(name: String, phase: Phase) = capture(name) {
+    private fun operation(name: String, phase: Phase, spec: OperationSpec = this.spec) = capture(name) {
         Column(Modifier.background(LocalRakColors.current.surface).padding(24.dp)) { OperationContent(Operation(1, spec, phase), { _, _ -> }, {}, {}) }
     }
 
@@ -254,6 +259,11 @@ class ScreenScreenshotTest(private val look: String) {
     )
 
     @Test fun operationNoSpace() = operation("operation_no_space", Phase.Failed(TransferError.NoSpace(2_300_000_000)))
+
+    @Test fun operationDocuments() = operation(
+        "operation_documents", Phase.Done(Summary(2, failed = listOf("Rekening koran.pdf", "Kontrak final.pdf"), reasons = mapOf("Rekening koran.pdf" to TransferError.LockedDocument, "Kontrak final.pdf" to TransferError.SignedDocument))),
+        OperationSpec(OperationKind.Shrink, 4, "/s/0/Download", "Rekening koran.pdf"),
+    )
 
     @Test fun operationPartly() = operation("operation_partly", Phase.Done(Summary(9, 0, List(7) { "File ke-$it.jpg" })))
 

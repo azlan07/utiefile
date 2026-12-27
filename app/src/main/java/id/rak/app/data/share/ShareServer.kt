@@ -1,6 +1,7 @@
 package id.rak.app.data.share
 
 import id.rak.app.data.files.FileEntry
+import id.rak.app.data.files.SteadyZip
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.IOException
@@ -20,9 +21,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
-import java.util.zip.Deflater
 import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -138,8 +137,7 @@ class ShareServer(private val items: List<ShareItem>, private val page: (List<Sh
         answer(200, attachment("$name.zip") + ("Content-Type" to "application/zip"))
         if (!withBody) return flush()
         counted {
-            val zip = ZipOutputStream(this)
-            zip.setLevel(Deflater.NO_COMPRESSION) // pictures and music do not get smaller, and Wi-Fi is quicker than the processor
+            val zip = SteadyZip(this)
             for (item in wanted) {
                 val top = File(item.path).toPath()
                 Files.walkFileTree(top, object : SimpleFileVisitor<Path>() {
@@ -154,7 +152,7 @@ class ShareServer(private val items: List<ShareItem>, private val page: (List<Sh
                         if (!attributes.isRegularFile) return FileVisitResult.CONTINUE // links are not followed
                         val input = try { Files.newInputStream(file) } catch (_: IOException) { return FileVisitResult.CONTINUE }
                         input.use {
-                            zip.putNextEntry(ZipEntry(nameOf(file)).also { it.time = attributes.lastModifiedTime().toMillis() })
+                            zip.start(ZipEntry(nameOf(file)).also { it.time = attributes.lastModifiedTime().toMillis() }, asIs = true) // Wi-Fi is quicker than the processor
                             val buffer = ByteArray(BUFFER)
                             while (true) {
                                 val count = input.read(buffer)

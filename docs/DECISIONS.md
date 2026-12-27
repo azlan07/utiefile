@@ -36,7 +36,7 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-022 | `ACCESS_NETWORK_STATE` yang dibawa Media3 dibuang dari manifest sampai fase 5 | Accepted | Rak belum memakai jaringan; daftar izin tetap jujur |
 | ADR-023 | Semua layar yang melihat seluruh HP memakai satu katalog: indeks Android dulu, lalu penelusuran folder yang mengoreksinya | Accepted | Hasil langsung tampil, tetapi tetap benar untuk file yang belum diindeks. Katalog dibuang dari memori 30 detik setelah tidak dipakai |
 | ADR-024 | Angka di punggung rak selalu GB, file APK dihitung sebagai "Aplikasi", isi Sampah sebagai "Lainnya" | Accepted | Angka yang berdampingan harus sebanding, dan jumlahnya harus sama dengan ruang terpakai |
-| ADR-025 | ZIP diekstrak ke folder baru di sebelahnya, ZIP baru dibuat di sebelah file pertama, tidak pernah menimpa | Accepted | Aturan yang sama dengan operasi lain: file pengguna tidak pernah hilang. File di dalam ZIP dibuka setelah diekstrak |
+| ADR-025 | ZIP diekstrak ke folder baru di sebelahnya, ZIP baru dibuat di sebelah file pertama, tidak pernah menimpa | Superseded oleh ADR-059 | Aturan yang sama dengan operasi lain: file pengguna tidak pernah hilang. File di dalam ZIP dibuka setelah diekstrak |
 | ADR-026 | Duplikat baru boleh dihapus setelah satu salinannya dicek ulang masih utuh di penyimpanan | Accepted | Daftar bisa sudah basi beberapa menit |
 | ADR-027 | Dengan "Pakai Sampah" mati, hapus selalu bertanya dulu, dan tetap lewat Sampah sebelum dihapus permanen | Accepted | Aturan folder sistem tetap berlaku, dan hapus yang terputus masih bisa dipulihkan |
 | ADR-028 | Satu lagu hanya sekali di tiap playlist, dan nama playlist tidak boleh kembar | Accepted | Menambah folder dua kali tidak menggandakan isinya |
@@ -60,12 +60,21 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-046 | Folder terkunci selalu punya kata sandi. Kunci layar HP hanya jalan pintas yang boleh dimatikan | Accepted | Kunci di Android Keystore hilang saat aplikasi dihapus atau kunci layar diganti; dengan kata sandi isinya tetap bisa dibuka |
 | ADR-047 | File terkunci tinggal di `.utiefile-terkunci` di memori internal, bukan di penyimpanan pribadi aplikasi | Accepted | Menghapus aplikasi tidak menghapus isinya. Pemasangan ulang cukup memasukkan kata sandi |
 | ADR-048 | Mengunci menghapus file asli langsung, tanpa lewat Sampah, setelah salinan terkuncinya dibaca ulang dan cocok. Lembar konfirmasi menyebutkannya | Accepted | Salinan di Sampah masih bisa dibaca siapa pun selama 30 hari |
-| ADR-049 | PDF dibaca dengan `PdfRenderer` bawaan Android, bukan pustaka PDF | Accepted | Tanpa dependensi dan tanpa menambah ukuran APK. Batasnya: tidak ada pencarian teks, dan PDF berkata sandi baru bisa dibuka di Android 15 |
+| ADR-049 | PDF dibaca dengan `PdfRenderer` bawaan Android, bukan pustaka PDF | Superseded oleh ADR-059 | Tanpa dependensi dan tanpa menambah ukuran APK. Batasnya: tidak ada pencarian teks, dan PDF berkata sandi baru bisa dibuka di Android 15 |
 | ADR-050 | Tekan lama pada gambar menampilkannya, tidak lagi memilihnya | Accepted | Permintaan pemilik 2026-12-27. Memilih gambar lewat tile, lewat "Pilih" di pratinjau, atau tekan lama selagi sudah memilih |
 | ADR-051 | Folder terbuka dari titik ketukan, tab hanya memudar | Accepted | Gerakan menunjukkan dari mana halaman datang. Tanpa pustaka tambahan, dan hanya lapisan yang digambar ulang |
 | ADR-052 | Layar pembuka memakai `SplashScreen` bawaan Android 12, tanpa `core-splashscreen` | Accepted | Di Android 8 sampai 11 layar pertama naik perlahan tanpa logo |
-| ADR-053 | Beranda memuat kartu PDF, Equalizer, dan musik. Terakhir dibuka dipotong ke 5 file | Accepted | Permintaan pemilik 2026-12-27: Beranda merangkum aplikasi. Setiap kartu menyebut keadaannya, jadi bukan sekadar pintasan |
+| ADR-053 | Beranda memuat kartu PDF, Equalizer, dan musik. Terakhir dibuka dipotong ke 5 file | Superseded oleh ADR-060 | Permintaan pemilik 2026-12-27: Beranda merangkum aplikasi. Setiap kartu menyebut keadaannya, jadi bukan sekadar pintasan |
 | ADR-054 | Gerak kecil dikumpulkan di `Moving.kt`, dan yang berubah tiap bingkai hanya lapisan gambar | Accepted | Komponen baru bergerak dengan cara yang sama, dan daftar panjang tidak disusun ulang selama animasi |
+| ADR-055 | PDF ke Word dan Word ke PDF ditulis sendiri di Kotlin (`data/convert`), tanpa pustaka dan tanpa server | Superseded oleh ADR-059 | Permintaan pemilik 2026-12-27. PDFBox dan Apache POI menambah belasan MB dan tidak menyusun halaman; layanan online berarti dokumen pribadi keluar dari HP. Batasnya di FR-27 |
+| ADR-056 | Hasil mengecilkan adalah file baru. Mengganti aslinya pilihan, dan aslinya masuk Sampah | Accepted | Mengecilkan membuang detail yang tidak bisa kembali |
+| ADR-057 | Foto yang dikecilkan disimpan sebagai JPG, bukan WebP atau HEIC | Accepted | Bisa dibuka di mana pun, termasuk formulir unggahan. WebP hanya untuk yang tembus pandang |
+| ADR-058 | Video dan musik belum bisa dikecilkan | Accepted | Butuh Media3 Transformer, dependensi baru yang harus disetujui pemilik dulu |
+| ADR-059 | Fitur ZIP, pembaca PDF, dan PDF ke Word atau sebaliknya dihapus. PDF dan ZIP dibuka di aplikasi lain | Accepted | Permintaan pemilik 2026-12-27. "Kecilkan file" tetap, termasuk untuk PDF dan Office. ZIP tetap dipakai di dalam untuk cadangan folder terkunci dan unduhan folder |
+| ADR-060 | Beranda: kartu musik dalam warna sampul, lalu Equalizer, Kecilkan file, Kirim file, dan Terkunci. Tempat menjadi kotak berikon | Accepted | Permintaan pemilik 2026-12-27 untuk tampilan yang lebih menarik. Rak tetap satu-satunya bentuk yang menonjol; sisanya mengikuti warnanya |
+| ADR-061 | Baris daftar dan Pengaturan dikelompokkan dalam `Block`, dan judul halaman mengecil saat digulir | Accepted | Kelompok terlihat tanpa garis pemisah, dan daftar mendapat ruang lebih |
+| ADR-062 | Tingkat kompresi sebuah `Deflater` tidak pernah diganti; `SteadyZip` memakai dua `Deflater` | Accepted | Ditemukan di emulator 2026-12-27: mengganti tingkat di antara entri merusak isinya di Android 11 (60 dari 60 percobaan). Setelah diganti, 0 dari 150 |
+| ADR-063 | Panduan Google Cloud dibuka di browser dari halaman Google Drive | Accepted | Pemilik mentok saat masuk 2026-12-28: pesannya tidak menyebut sebab maupun langkah berikutnya. utiefile sendiri tidak menghubungi GitHub |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |

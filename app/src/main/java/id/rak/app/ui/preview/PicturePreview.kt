@@ -54,6 +54,7 @@ import coil3.request.ImageRequest
 import coil3.size.Precision
 import id.rak.app.R
 import id.rak.app.core.Formatters
+import id.rak.app.data.shrink.canShrink
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.name
 import id.rak.app.ui.immich.Zoomable
@@ -63,6 +64,7 @@ import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
+import id.rak.app.ui.theme.hasLargeText
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -73,6 +75,7 @@ class PreviewActions(
     val close: () -> Unit = {},
     val open: (FileEntry) -> Unit = {},
     val share: (FileEntry) -> Unit = {},
+    val shrink: (FileEntry) -> Unit = {},
     val select: ((FileEntry) -> Unit)? = null,
 )
 
@@ -116,14 +119,16 @@ private fun Preview(file: FileEntry, open: Boolean, size: () -> Float, actions: 
             Text(file.name, color = Color.White, style = RakType.rowTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("${Formatters.size(file.size)}, ${Formatters.date(file.modifiedAt)}", color = Color.White.copy(alpha = 0.8f), style = RakType.rowMeta)
         }
-        Row(
+        Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(start = 12.dp, end = 12.dp, top = 28.dp, bottom = 12.dp),
         ) {
             val then = { act: (FileEntry) -> Unit -> { actions.close(); act(file) } }
-            Action(R.drawable.ic_open_in_new, R.string.preview_open, then(actions.open))
-            Action(R.drawable.ic_share, R.string.action_share, then(actions.share))
-            actions.select?.let { Action(R.drawable.ic_check_box, R.string.action_select, then(it)) }
+            val all = listOfNotNull(
+                Triple(R.drawable.ic_open_in_new, R.string.preview_open, actions.open), Triple(R.drawable.ic_share, R.string.action_share, actions.share),
+                Triple(R.drawable.ic_compress, R.string.shrink_action, actions.shrink).takeIf { file.canShrink }, actions.select?.let { Triple(R.drawable.ic_check_box, R.string.action_select, it) },
+            )
+            for (row in all.chunked(if (hasLargeText()) 2 else 4)) Row { for ((icon, label, act) in row) Action(icon, label, then(act)) }
         }
     }
 }

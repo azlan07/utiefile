@@ -7,6 +7,7 @@ import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FileOperator
 import id.rak.app.data.files.PathChange
 import id.rak.app.data.files.Progress
+import id.rak.app.data.files.SteadyZip
 import id.rak.app.data.files.Summary
 import id.rak.app.data.files.TransferError
 import id.rak.app.data.files.TransferOutcome
@@ -31,11 +32,9 @@ import java.security.DigestInputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.util.UUID
-import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -303,12 +302,11 @@ class Vault(
         if (need > free) return@withContext TransferOutcome.Rejected(TransferError.NoSpace(need - free))
         val count = Counter(total, files.size, onProgress)
         operator.receive(targetDir, FileEntry("", name, false, total, clockOfDay()), { ConflictChoice.KeepBoth }, onChange) { part ->
-            ZipOutputStream(disk.openForWrite(part.toPath()).buffered(VaultFormat.PIECE)).use { zip ->
-                zip.setLevel(Deflater.NO_COMPRESSION) // what is encrypted does not get smaller
-                zip.putNextEntry(ZipEntry(LOCK_FILE))
+            SteadyZip(disk.openForWrite(part.toPath()).buffered(VaultFormat.PIECE)).use { zip ->
+                zip.start(ZipEntry(LOCK_FILE), asIs = true)
                 zip.write(Files.readAllBytes(lockFile))
                 for (file in files) {
-                    zip.putNextEntry(ZipEntry(file.fileName.toString()))
+                    zip.start(ZipEntry(file.fileName.toString()), asIs = true) // what is encrypted does not get smaller
                     Files.newInputStream(file).use { it.copyChecked(zip) { read -> ensureActive(); count.bytes(read, name) } }
                     count.fileDone(null)
                 }

@@ -2,6 +2,7 @@ package id.rak.app.ui.share
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -76,12 +77,27 @@ class ShareFlowTest {
         compose.until { try { get(address, ""); false } catch (_: IOException) { true } }
     }
 
+    @Test // AC-02-9, AC-22-1
+    fun `from Home files are chosen first, and the list is still there afterwards`() {
+        compose.press("Kirim file")
+        compose.wait("Pilih yang mau dikirim")
+        compose.tap("tiket.txt")
+        compose.wait("Penerima cukup memindai kode")
+        compose.onNode(hasText("Kirim") and hasClickAction()).performClick()
+        assertEquals("tiket kereta", get(address(), "f/0").substringAfter("\r\n\r\n"))
+        compose.tapIcon("Kembali")
+        compose.wait("Pilih yang mau dikirim")
+        compose.tapIcon("Batal")
+        compose.wait("Fitur utama")
+    }
+
     @Test // AC-22-5
     fun `leaving the app closes the line, coming back opens it with the same code`() {
         send()
         val address = address()
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
-        assertTrue(try { get(address, ""); false } catch (_: IOException) { true })
+        // While the line closes, Linux may still take a call. It is hung up on without a word.
+        assertEquals("", try { get(address, "") } catch (_: IOException) { "" })
         compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
         assertEquals(address.substringAfter('/'), address().substringAfter('/'))
         assertTrue("tiket.txt" in get(address(), ""))

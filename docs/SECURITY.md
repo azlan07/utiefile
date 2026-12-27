@@ -9,10 +9,10 @@ Dokumen dengan prioritas tertinggi. Ancaman utama: file pengguna hilang, dan sej
 | File setengah jadi | Tulis ke `<volume>/.RakTrash/parts/<uuid>.rakpart`, lalu ganti nama secara atomik; sisanya dibersihkan saat aplikasi dibuka |
 | Salah hapus | Sampah 30 hari, "Urungkan", konfirmasi untuk hapus permanen |
 | Tertimpa | Bawaan "Simpan keduanya"; file yang ditimpa masuk Sampah |
-| ZIP jahat (`../`, jalur absolut) | Jalur dinormalkan dan harus berada di dalam folder tujuan; jika tidak, entri ditolak |
-| ZIP bom | Berhenti jika hasil ekstrak melebihi ruang bebas atau 100.000 entri |
+| Cadangan jahat (ZIP) | Dari cadangan folder terkunci hanya nama yang cocok dengan pola file terkunci yang dibaca. Tiap bagian diperiksa keasliannya, ukurannya dicek terhadap ruang bebas, dan yang ditolak tidak meninggalkan apa pun |
 | Tautan simbolik | Tidak diikuti saat menghapus, menyalin, dan menghitung ukuran |
-| PDF jahat | Dibaca `PdfRenderer` bawaan Android, tanpa kode pihak ketiga. Skrip, tautan, dan lampiran di dalam PDF tidak dijalankan. Perbaikan keamanannya ikut pembaruan Android |
+| Dokumen jahat saat dikecilkan | PDF dan Office dibaca kode sendiri di Kotlin, jadi yang terburuk adalah pekerjaan yang gagal. Kedalaman, jumlah objek, dan ukuran hasil bongkar dibatasi. Skrip dan tautan di dalamnya tidak pernah dijalankan |
+| Tanda tangan digital hilang diam-diam | PDF dan Office yang bertanda tangan ditolak, tidak dikecilkan |
 | Data bocor | Internet hanya untuk host yang dihubungkan pengguna (§5), server lokal hanya selama layar kirim terbuka (§6), tanpa log isi file, `allowBackup="false"` |
 | Aplikasi lain menyalahgunakan | Dari komponen utiefile hanya `MainActivity` yang `exported`. Yang datang dari pustaka dijaga izin sistem, kecuali `MediaButtonReceiver` milik Media3 yang memang harus terbuka untuk tombol headset; `FileProvider` tidak `exported`, izin baca sementara per file |
 
@@ -26,7 +26,7 @@ Operasi hapus, pindah, dan ganti nama ditolak untuk: akar volume, `Android`, `An
 
 ## 4. Daftar cek akhir fase
 - [ ] Daftar izin APK sama persis dengan `ManifestTest`. `INTERNET` baru boleh ada mulai fase 5.
-- [ ] Uji `FileOperator`, Sampah, dan ZIP lolos.
+- [ ] Uji `FileOperator`, Sampah, dan `SteadyZip` lolos.
 - [ ] Tidak ada pemanggilan `delete` pada file pengguna di luar `data/files` dan `data/vault`.
 - [ ] Komponen `exported` sesuai §1.
 

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import coil3.SingletonImageLoader
 import id.rak.app.core.Permissions
+import id.rak.app.data.shrink.ShrinkTool
 import id.rak.app.data.db.RakDatabase
 import id.rak.app.data.files.Disk
 import id.rak.app.data.files.FileCatalog
@@ -23,7 +24,6 @@ import id.rak.app.data.files.PathChange
 import id.rak.app.data.files.RecentFiles
 import id.rak.app.data.files.TrashCleanupJob
 import id.rak.app.data.files.TrashRepository
-import id.rak.app.data.files.ZipTool
 import id.rak.app.data.music.CoverColors
 import id.rak.app.data.music.MediaStoreAudio
 import id.rak.app.data.music.MusicRepository
@@ -70,7 +70,7 @@ class AppContainer(private val context: Context, private val outside: Outside) {
     val folderViews by lazy { FolderViews(database.folderViews()) }
     val trash by lazy { TrashRepository(database.trash(), disk, ::filesChanged) }
     val operator by lazy { FileOperator(disk, trash, ::filesChanged) }
-    val zips = ZipTool(disk)
+    val shrinker = ShrinkTool(disk, { trash }, smallName = { context.getString(R.string.shrink_name, it) })
     val operations = OperationManager(scope, ::filesChanged, onStart = { OperationService.start(context) }, clock = SystemClock::elapsedRealtime)
 
     val catalog by lazy { FileCatalog(MediaStoreFiles(context) { volumes.all().map { it.path } }, disk, scope) }

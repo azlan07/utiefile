@@ -3,6 +3,8 @@ package id.rak.app.ui.files
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableState
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,16 +37,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,10 +68,13 @@ import id.rak.app.data.cloud.drive.isInDrive
 import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FolderView
 import id.rak.app.data.files.SortBy
+import id.rak.app.ui.components.Collapsing
+import id.rak.app.ui.components.CollapsingTitle
 import id.rak.app.ui.components.CornerButton
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileCell
 import id.rak.app.ui.components.FileRow
+import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.PlayAllButton
 import id.rak.app.ui.components.ScreenColumn
 import id.rak.app.ui.components.SegmentRow
@@ -75,8 +83,10 @@ import id.rak.app.ui.components.fades
 import id.rak.app.ui.components.latest
 import id.rak.app.ui.components.popIn
 import id.rak.app.ui.components.popOut
+import id.rak.app.ui.components.rememberCollapsingTitle
 import id.rak.app.ui.components.text
 import id.rak.app.ui.theme.LocalRakColors
+import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
@@ -128,14 +138,17 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
     val selecting = selection.isNotEmpty()
     var sorting by rememberSaveable { mutableStateOf(false) }
     BackHandler(selecting, actions.clearSelection)
+    val title = rememberCollapsingTitle()
+    val short = entries.size < FEW
+    LaunchedEffect(short) { if (short) title.show() }
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().nestedScroll(title.connection)) {
             AnimatedContent(selecting, transitionSpec = { fades() }, label = "header") { isSelecting ->
                 if (isSelecting) {
                     SelectionHeader(selection.values, onClear = actions.clearSelection, onAll = { actions.select(entries) })
                 } else {
-                    FolderHeader(state, entries, actions)
+                    FolderHeader(state, entries, title, actions)
                 }
             }
             LocationRow(state, onCrumb = actions.goTo, onSort = { sorting = true })
@@ -159,7 +172,7 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
             }
         }
         AnimatedVisibility(
-            !selecting && !picking && state.summary == null && state.content is FolderContent.Ready, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp), popIn, popOut,
+            !selecting && !picking && !title.goingDown && state.summary == null && state.content is FolderContent.Ready, Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 16.dp), popIn, popOut,
         ) {
             CornerButton(R.drawable.ic_add, stringResource(if (state.drive == null) R.string.action_create else R.string.drive_create), actions.create)
         }
@@ -167,18 +180,28 @@ fun FolderScreen(state: FilesUiState, selection: Map<String, FileEntry>, picking
     if (sorting) SortSheet(state.view, actions.sortBy, onDismiss = { sorting = false })
 }
 
+/** So few rows always leave room for the large title. */
+private const val FEW = 5
+
 /** What fills the page. Only when this changes is there something to fade; a longer list moves its own rows. */
 private val FilesUiState.look: Any get() = if (content is FolderContent.Ready) (if (content.entries.isEmpty()) "empty" else if (view.grid) "grid" else "list") else content
 
 @Composable
-private fun FolderHeader(state: FilesUiState, entries: List<FileEntry>, actions: FolderActions) {
+private fun FolderHeader(state: FilesUiState, entries: List<FileEntry>, title: CollapsingTitle, actions: FolderActions) {
     var menu by remember { mutableStateOf(false) }
+    val name = state.here.label?.text() ?: state.here.name
+    val small by remember { derivedStateOf { title.gone > 0.6f } }
     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (actions.back != null) {
                 IconButton(actions.back, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
             }
-            Spacer(Modifier.weight(1f).height(48.dp))
+            Box(Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).padding(start = if (actions.back == null) 12.dp else 4.dp, end = 4.dp), contentAlignment = Alignment.CenterStart) {
+                // By its full name, or the row around it offers one that slides.
+                androidx.compose.animation.AnimatedVisibility(small, enter = fadeIn(RakMotion.fade()), exit = fadeOut(RakMotion.leave())) {
+                    Text(name, Modifier.semantics { heading() }, style = RakType.section, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             actions.search?.let { IconButton(it, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.ic_search), stringResource(if (state.drive == null) R.string.search_hint else R.string.drive_search)) } }
             IconButton(actions.toggleGrid, Modifier.size(48.dp)) {
                 if (state.view.grid) Icon(painterResource(R.drawable.ic_view_list), stringResource(R.string.action_list))
@@ -197,11 +220,12 @@ private fun FolderHeader(state: FilesUiState, entries: List<FileEntry>, actions:
                 }
             }
         }
-        Text(
-            state.here.label?.text() ?: state.here.name,
-            Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp).semantics { heading() }.testTag("folder-title"),
-            style = RakType.displayTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
+        Collapsing(title) {
+            Text(
+                name, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp).then(if (small) Modifier.clearAndSetSemantics { } else Modifier.semantics { heading() }).testTag("folder-title"),
+                style = RakType.displayTitle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
         val roots = state.volumes
         if (roots.size > 1 && state.crumbs.size == 1) {
             SegmentRow(
@@ -299,13 +323,14 @@ private fun FileList(entries: List<FileEntry>, selection: Map<String, FileEntry>
         list.layoutInfo.visibleItemsInfo.firstOrNull { at.y >= it.offset && at.y < it.offset + it.size }?.let { it.index - before }?.takeIf { it >= 0 }
     }
     val pointedOut = rememberPointedOut(show, entries) { list.scrollToItem((it + before - 2).coerceAtLeast(0)) }
+    StaysAtTop(entries, atTop = { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0 }) { list.requestScrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize().testTag("files").then(gesture), list, contentPadding = listPadding) {
         if (songs) item(key = PLAY, contentType = PLAY) { PlayFolder(actions, Modifier.padding(start = RakSpace.edge, end = RakSpace.edge, top = 8.dp, bottom = 12.dp)) }
-        itemsIndexed(entries, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { _, entry ->
+        itemsIndexed(entries, key = { _, entry -> entry.path }, contentType = { _, _ -> "file" }) { index, entry ->
             FileRow(
                 entry, metaOf(entry, durations[entry.path], actions.childCount), entry.path in selection, selection.isNotEmpty(),
                 onOpen = { open(entry) }, onSelect = { toggle(entry) }, stringResource(R.string.action_select), Modifier.animateItem(),
-                pointedOut = entry.path == pointedOut, onPreview = actions.previewOf(entry, selection.isNotEmpty()),
+                pointedOut = entry.path == pointedOut, onPreview = actions.previewOf(entry, selection.isNotEmpty()), place = Place.of(index, entries.size),
             )
         }
     }
@@ -324,6 +349,7 @@ private fun FileGrid(entries: List<FileEntry>, selection: Map<String, FileEntry>
         }?.let { it.index - before }?.takeIf { it >= 0 }
     }
     val pointedOut = rememberPointedOut(show, entries) { grid.scrollToItem(it + before) }
+    StaysAtTop(entries, atTop = { grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0 }) { grid.requestScrollToItem(0) }
     LazyVerticalGrid(
         GridCells.Adaptive(if (hasLargeText()) 140.dp else 100.dp), Modifier.fillMaxSize().testTag("files").then(gesture), grid,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 88.dp),
@@ -350,6 +376,16 @@ internal val FileEntry.isSong get() = !isDirectory && kind == FileKind.Audio
 @Composable
 private fun PlayFolder(actions: FolderActions, modifier: Modifier) =
     PlayAllButton(stringResource(R.string.action_play_folder), { actions.playFolder(false) }, { actions.playFolder(true) }, modifier)
+
+/** A list holds on to the row at its top, so a new file before it would go in unseen. Whoever looks at the top wants to see the top. */
+@Composable
+private fun StaysAtTop(entries: List<FileEntry>, atTop: () -> Boolean, toTop: () -> Unit) {
+    val first = entries.firstOrNull()?.path
+    val before = remember { arrayOf(first) }
+    if (before[0] == first) return
+    if (Snapshot.withoutReadObservation(atTop)) SideEffect(toTop)
+    before[0] = first
+}
 
 /** Scrolls to [show] as soon as it is there, and lights it up for a moment. Not again when coming back to this folder. */
 @Composable

@@ -1,5 +1,6 @@
 package id.rak.app.ui.home
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -16,10 +17,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,22 +33,25 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import id.rak.app.R
 import id.rak.app.core.FileKind
-import id.rak.app.core.Formatters
 import id.rak.app.data.db.SongEntity
 import id.rak.app.playback.sound.SoundSettings
 import id.rak.app.playback.sound.SoundSettings.Companion.MAX_GAIN
 import id.rak.app.ui.components.CoverArt
 import id.rak.app.ui.components.FadingText
+import id.rak.app.ui.components.PlayButton
 import id.rak.app.ui.components.rememberRise
 import id.rak.app.ui.components.risen
 import id.rak.app.ui.components.yields
@@ -67,26 +74,19 @@ data class MusicSummary(val songs: Int, val last: SongEntity?, val first: SongEn
 @Composable
 internal fun Features(state: HomeUiState?, actions: HomeActions) = Column(Modifier.padding(horizontal = RakSpace.edge), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val spines = LocalRakColors.current.spines
-    val pdfs = state?.pdfs
-    val pdfLine = when (pdfs) {
-        null -> stringResource(R.string.info_counting)
-        0 -> stringResource(R.string.home_pdf_none)
-        else -> stringResource(R.string.count_files, Formatters.count(pdfs))
-    }
     val sound = state?.sound
     val soundLine = if (sound == null) "" else if (!sound.equalizer) stringResource(R.string.state_off) else stringResource(sound.preset?.label ?: R.string.sound_own)
-    val pdf = @Composable { modifier: Modifier -> FeatureCard(stringResource(R.string.kind_pdf), pdfLine, spines.getValue(FileKind.Document), actions.openPdfs, modifier) { Sheets(it) } }
     val equalizer = @Composable { modifier: Modifier -> FeatureCard(stringResource(R.string.sound_equalizer), soundLine, spines.getValue(FileKind.Audio), actions.openSound, modifier) { Bands(sound, it) } }
+    val shrink = @Composable { modifier: Modifier -> FeatureCard(stringResource(R.string.home_shrink), stringResource(R.string.home_shrink_detail), spines.getValue(FileKind.Photo), actions.openShrink, modifier) { Smaller(it) } }
+    val send = @Composable { modifier: Modifier -> FeatureCard(stringResource(R.string.home_send), stringResource(R.string.home_send_detail), spines.getValue(FileKind.Other), actions.openSend, modifier) { Waves(it) } }
+    val vault = @Composable { modifier: Modifier -> FeatureCard(stringResource(R.string.vault_title), stringResource(R.string.vault_place), spines.getValue(FileKind.App), actions.openVault, modifier) { Safe(it) } }
     if (hasLargeText()) {
-        pdf(Modifier.fillMaxWidth())
-        equalizer(Modifier.fillMaxWidth())
+        for (card in listOf(equalizer, shrink, send, vault)) card(Modifier.fillMaxWidth())
     } else {
-        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            pdf(Modifier.weight(1f).fillMaxHeight())
-            equalizer(Modifier.weight(1f).fillMaxHeight())
+        for (pair in listOf(listOf(equalizer, shrink), listOf(send, vault))) Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (card in pair) card(Modifier.weight(1f).fillMaxHeight())
         }
     }
-    state?.music?.let { MusicCard(it, actions) }
 }
 
 /** A picture on a board, like the shelf above it, and what it stands for. */
@@ -104,29 +104,64 @@ private fun FeatureCard(name: String, detail: String, look: SpineColor, onClick:
     }
 }
 
-/** Three pages that fan out when they first come up. */
+/** A picture that ends up smaller than the frame it came in. */
 @Composable
-private fun Sheets(modifier: Modifier) {
+private fun Smaller(modifier: Modifier) {
     val rise = rememberRise(true, ready = true)
-    val spines = LocalRakColors.current.spines
-    val title = spines.getValue(FileKind.Video).fill
-    Canvas(modifier.clipToBounds()) { // they stand behind the board
-        val open = risen(rise.value, 0, 1)
-        for (side in listOf(-1, 1)) translate(side * 20.dp.toPx() * open) { rotate(side * 9f * open, Offset(size.width / 2, size.height)) { sheet(null, Color.Black.copy(alpha = 0.12f)) } }
-        sheet(title, Color.Black.copy(alpha = 0.22f))
+    val spine = LocalRakColors.current.spines.getValue(FileKind.Photo)
+    Canvas(modifier.clipToBounds()) {
+        val shrunk = risen(rise.value, 0, 1)
+        val frame = Size(76.dp.toPx(), 56.dp.toPx())
+        val at = Offset((size.width - frame.width) / 2, size.height - frame.height)
+        val dash = 5.dp.toPx()
+        val line = 2.dp.toPx()
+        drawRoundRect(spine.on.copy(alpha = 0.55f), at + Offset(line / 2, line / 2), Size(frame.width - line, frame.height), CornerRadius(5.dp.toPx()), Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
+        val scale = 1f - 0.42f * shrunk
+        scale(scale, Offset(at.x, size.height)) {
+            drawRoundRect(Color.White, at, frame, CornerRadius(5.dp.toPx()))
+            val inner = 5.dp.toPx()
+            clipRect(at.x + inner, at.y + inner, at.x + frame.width - inner, size.height - inner) {
+                drawRect(spine.fill)
+                drawCircle(Color.White, 6.dp.toPx(), at + Offset(20.dp.toPx(), 19.dp.toPx()))
+                drawPath(Path().apply { moveTo(at.x, size.height); lineTo(at.x + 30.dp.toPx(), at.y + 28.dp.toPx()); lineTo(at.x + 44.dp.toPx(), at.y + 42.dp.toPx()); lineTo(at.x + 56.dp.toPx(), at.y + 22.dp.toPx()); lineTo(at.x + 90.dp.toPx(), size.height); close() }, Color.White)
+            }
+        }
     }
 }
 
-private fun DrawScope.sheet(title: Color?, lines: Color) {
-    val page = Size(42.dp.toPx(), 56.dp.toPx())
-    val at = Offset((size.width - page.width) / 2, size.height - page.height)
-    val round = CornerRadius(4.dp.toPx())
-    drawRoundRect(Color.Black.copy(alpha = 0.16f), at - Offset(1.dp.toPx(), 1.dp.toPx()), Size(page.width + 2.dp.toPx(), page.height + 1.dp.toPx()), round) // tells white from white
-    drawRoundRect(Color.White, at, page, round)
-    val left = at.x + 7.dp.toPx()
-    val height = 3.dp.toPx()
-    if (title != null) drawRect(title, Offset(left, at.y + 9.dp.toPx()), Size(16.dp.toPx(), 5.dp.toPx()))
-    for ((index, width) in listOf(28, 28, 22, 28).withIndex()) drawRect(lines, Offset(left, at.y + (20 + index * 8).dp.toPx()), Size(width.dp.toPx(), height))
+/** What goes out over the air: half circles that spread from the board. */
+@Composable
+private fun Waves(modifier: Modifier) {
+    val rise = rememberRise(true, ready = true)
+    val on = LocalRakColors.current.spines.getValue(FileKind.Other).on
+    Canvas(modifier.clipToBounds()) {
+        val middle = Offset(size.width / 2, size.height)
+        val line = 7.dp.toPx()
+        drawCircle(on, 9.dp.toPx(), middle)
+        for (ring in 1..3) {
+            val out = risen(rise.value, ring, 4)
+            drawCircle(on.copy(alpha = (1f - 0.24f * (ring - 1)) * out), (9 + 16 * ring).dp.toPx() * (0.6f + 0.4f * out), middle, style = Stroke(line))
+        }
+    }
+}
+
+/** The door of a safe. Its wheel turns shut when it first comes up. */
+@Composable
+private fun Safe(modifier: Modifier) {
+    val rise = rememberRise(true, ready = true)
+    val spine = LocalRakColors.current.spines.getValue(FileKind.App)
+    Canvas(modifier.clipToBounds()) {
+        val door = Size(78.dp.toPx(), 60.dp.toPx())
+        val at = Offset((size.width - door.width) / 2, size.height - door.height)
+        drawRoundRect(spine.on, at, Size(door.width, door.height + 8.dp.toPx()), CornerRadius(7.dp.toPx()))
+        val middle = Offset(at.x + door.width / 2, at.y + door.height / 2)
+        for (hinge in listOf(0.28f, 0.72f)) drawRoundRect(spine.fill, Offset(at.x + 6.dp.toPx(), at.y + door.height * hinge - 5.dp.toPx()), Size(4.dp.toPx(), 10.dp.toPx()), CornerRadius(2.dp.toPx()))
+        rotate(-150f * (1f - risen(rise.value, 0, 1)), middle) {
+            for (spoke in 0..2) rotate(60f * spoke, middle) { drawRoundRect(spine.fill, middle - Offset(21.dp.toPx(), 2.dp.toPx()), Size(42.dp.toPx(), 4.dp.toPx()), CornerRadius(2.dp.toPx())) }
+            drawCircle(spine.fill, 13.dp.toPx(), middle)
+            drawCircle(spine.on, 7.dp.toPx(), middle)
+        }
+    }
 }
 
 /** The bands as they are set right now. Pale while the equalizer is off. */
@@ -149,28 +184,35 @@ private fun Bands(sound: SoundSettings?, modifier: Modifier) {
     }
 }
 
+/** The song heard last, in the colours of its cover, and the way back into it. */
 @Composable
-private fun MusicCard(music: MusicSummary, actions: HomeActions) {
-    val colors = LocalRakColors.current
+internal fun MusicCard(music: MusicSummary, actions: HomeActions) {
+    val shown = music.last ?: music.first
+    val colors by produceState(shown.artwork.colors, shown.path) { actions.colorsOf(shown.cover)?.let { value = it } }
+    val ground by animateColorAsState(Color(colors.background), RakMotion.tint(), label = "musicGround")
+    val accent by animateColorAsState(Color(colors.accent), RakMotion.tint(), label = "musicAccent")
     val source = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().yields(source).clip(RakShape.action).background(colors.surfaceHigh).clickable(role = Role.Button, interactionSource = source, onClick = actions.openMusic)
-            .defaultMinSize(minHeight = 72.dp).padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = RakSpace.edge).yields(source).clip(RakShape.fab).background(ground).clickable(role = Role.Button, interactionSource = source, onClick = actions.openMusic)
+            .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val shown = music.last ?: music.first
-        CoverArt(shown.cover, shown.artwork, Modifier.size(48.dp).clip(RakShape.tile))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(stringResource(R.string.count_songs, Formatters.count(music.songs)), style = RakType.rowTitle)
-            Text(
-                music.last?.let { stringResource(R.string.home_music_last, it.title) } ?: stringResource(R.string.home_music_unplayed),
-                style = RakType.rowMeta, color = colors.inkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+        CoverArt(shown.cover, shown.artwork, Modifier.width(if (hasLargeText()) 96.dp else 132.dp).fillMaxHeight())
+        Column(Modifier.weight(1f).defaultMinSize(minHeight = 132.dp).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                FadingText(music.last?.title ?: stringResource(R.string.home_music_unplayed), RakType.section, color = Color.White, maxLines = 2)
+                val detail = if (music.last == null) stringResource(R.string.home_music_start) else music.last.artist ?: stringResource(R.string.music_unknown_artist)
+                FadingText(detail, RakType.rowMeta, color = Color.White.copy(alpha = 0.86f), maxLines = if (hasLargeText()) 2 else 1)
+            }
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (music.last != null) PlayButton(actions.playing, { actions.resume(music.last) }, size = DpSize(64.dp, 48.dp), playingRadius = 16.dp, iconSize = 28.dp, container = accent, content = Color(colors.onAccent))
+                val press = remember { MutableInteractionSource() }
+                val fill = if (music.last == null) accent else Color.White.copy(alpha = 0.16f)
+                Box(
+                    Modifier.yields(press).size(if (music.last == null) 64.dp else 48.dp, 48.dp).clip(RakShape.full).background(fill).clickable(role = Role.Button, interactionSource = press, onClick = actions.shuffleAll),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(painterResource(R.drawable.ic_shuffle), stringResource(R.string.music_shuffle_all), tint = if (music.last == null) Color(colors.onAccent) else Color.White) }
+            }
         }
-        val press = remember { MutableInteractionSource() }
-        Box(
-            Modifier.yields(press).size(48.dp).clip(RakShape.full).background(colors.primary).clickable(role = Role.Button, interactionSource = press, onClick = actions.shuffleAll),
-            contentAlignment = Alignment.Center,
-        ) { Icon(painterResource(R.drawable.ic_shuffle), stringResource(R.string.music_shuffle_all), tint = colors.onPrimary) }
     }
 }

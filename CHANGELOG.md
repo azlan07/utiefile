@@ -1,5 +1,27 @@
 # Perubahan
 
+## 0.0.4 beta (27 Desember 2026)
+
+### Baru
+- **Kecilkan file:** gambar, PDF, Word, Excel, dan PowerPoint, dengan tiga tingkat. Hasilnya file baru, atau menggantikan aslinya, dan yang asli masuk Sampah. Ada di Beranda, di menu **Lainnya**, dan di pratinjau gambar.
+- **Kirim file** langsung dari Beranda: pilih filenya, lalu tampilkan kode QR.
+- **Kartu musik** di Beranda memakai warna sampul lagunya, dan bisa melanjutkan atau menjeda.
+- Pesan hasil punya tombol **Buka**.
+- Getar halus di sakelar, pilihan, dan batang equalizer.
+
+### Berubah
+- Daftar dan Pengaturan dikelompokkan dalam blok yang membulat, dan judul mengecil saat digulir supaya daftarnya lebih luas.
+- Tempat di Beranda menjadi kotak berikon. Folder terkunci pindah ke fitur utama.
+
+### Dihapus
+- Membuat, melihat, dan mengekstrak ZIP, serta pembaca PDF dan daftar PDF. Keduanya kini terbuka di aplikasi lain.
+
+### Dibetulkan
+- Masuk Google Drive yang gagal kini menyebut sebabnya, dan ada tombol **Buka panduan**. Menutup layar Google tidak lagi disebut penolakan.
+- Lagu di kartu musik Beranda dan di pemutar mini tidak lagi berbeda setelah aplikasi dibuka ulang.
+- File baru yang urutannya paling atas kini langsung terlihat. Sebelumnya tersembunyi di atas layar.
+- **Jadikan ZIP di versi 0.0.3 dan sebelumnya bisa membuat ZIP rusak** kalau isinya campuran foto atau musik dengan file lain. Terbukti di Android 11, versi lain belum dicek. Kalau pernah membuat ZIP begitu, buka dan periksa isinya sebelum menghapus file aslinya. Cadangan folder terkunci dan unduhan lewat Wi-Fi tidak terkena.
+
 ## 0.0.3 beta (27 Desember 2026)
 
 ### Baru

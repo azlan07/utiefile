@@ -6123,7 +6123,6 @@ HSPLid/rak/app/AppContainer;->getTrash()Lid/rak/app/data/files/TrashRepository;
 HSPLid/rak/app/AppContainer;->getUsage()Lid/rak/app/data/storage/UsageRepository;
 HSPLid/rak/app/AppContainer;->getVolumes()Lid/rak/app/data/storage/Volumes;
 HSPLid/rak/app/AppContainer;->getWaveforms()Lid/rak/app/data/music/Waveforms;
-HSPLid/rak/app/AppContainer;->getZips()Lid/rak/app/data/files/ZipTool;
 HSPLid/rak/app/AppContainer;->music_delegate$lambda$0(Lid/rak/app/AppContainer;)Lid/rak/app/data/music/MusicRepository;
 HSPLid/rak/app/AppContainer;->operator_delegate$lambda$0(Lid/rak/app/AppContainer;)Lid/rak/app/data/files/FileOperator;
 HSPLid/rak/app/AppContainer;->playback_delegate$lambda$0(Lid/rak/app/AppContainer;)Lid/rak/app/playback/PlaybackController;
@@ -6315,11 +6314,6 @@ HSPLid/rak/app/data/files/TrashRepository;-><clinit>()V
 HSPLid/rak/app/data/files/TrashRepository;-><init>(Lid/rak/app/data/db/TrashDao;Lid/rak/app/data/files/Disk;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;)V
 HSPLid/rak/app/data/files/TrashRepository;-><init>(Lid/rak/app/data/db/TrashDao;Lid/rak/app/data/files/Disk;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 HSPLid/rak/app/data/files/TrashRepository;->getEntries()Lkotlinx/coroutines/flow/Flow;
-HSPLid/rak/app/data/files/ZipTool$Companion;-><init>()V
-HSPLid/rak/app/data/files/ZipTool$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-HSPLid/rak/app/data/files/ZipTool;-><clinit>()V
-HSPLid/rak/app/data/files/ZipTool;-><init>(Lid/rak/app/data/files/Disk;I)V
-HSPLid/rak/app/data/files/ZipTool;-><init>(Lid/rak/app/data/files/Disk;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 HSPLid/rak/app/data/music/CoverColors;-><clinit>()V
 HSPLid/rak/app/data/music/CoverColors;-><init>(Landroid/content/Context;Lkotlin/jvm/functions/Function0;)V
 HSPLid/rak/app/data/music/MediaStoreAudio$Companion;-><init>()V
@@ -6475,7 +6469,6 @@ HSPLid/rak/app/ui/files/FileActionsViewModel$4;-><init>(Lid/rak/app/ui/files/Fil
 HSPLid/rak/app/ui/files/FileActionsViewModel$4;->create(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Lkotlin/coroutines/Continuation;
 HSPLid/rak/app/ui/files/FileActionsViewModel$4;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
 HSPLid/rak/app/ui/files/FileActionsViewModel;-><clinit>()V
-HSPLid/rak/app/ui/files/FileActionsViewModel;-><init>(Lid/rak/app/data/files/FileOperator;Lid/rak/app/data/files/TrashRepository;Lid/rak/app/data/files/OperationManager;Lid/rak/app/data/files/ZipTool;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
 HSPLid/rak/app/ui/files/FileActionsViewModel;->access$getOperations$p(Lid/rak/app/ui/files/FileActionsViewModel;)Lid/rak/app/data/files/OperationManager;
 HSPLid/rak/app/ui/files/FileActionsViewModel;->access$showOperations(Lid/rak/app/ui/files/FileActionsViewModel;Ljava/util/List;)V
 HSPLid/rak/app/ui/files/FileActionsViewModel;->getState()Lkotlinx/coroutines/flow/StateFlow;
@@ -8896,9 +8889,6 @@ Lid/rak/app/data/files/RecentFiles$files$1;
 Lid/rak/app/data/files/RecentFiles;
 Lid/rak/app/data/files/TrashRepository$2;
 Lid/rak/app/data/files/TrashRepository;
-Lid/rak/app/data/files/ZipTool$Companion;
-Lid/rak/app/data/files/ZipTool$NoRoom;
-Lid/rak/app/data/files/ZipTool;
 Lid/rak/app/data/music/AudioSource;
 Lid/rak/app/data/music/CoverColors;
 Lid/rak/app/data/music/LrcParserKt;

@@ -51,7 +51,6 @@ import id.rak.app.data.files.FileEntry
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
-import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
 import java.io.File
 
@@ -76,15 +75,18 @@ fun FileRow(
     longPress: Boolean = false,
     /** For pictures: a long press shows them instead of selecting them. */
     onPreview: (() -> Unit)? = null,
+    /** Its place in the block of rows it belongs to. Null inside a [Block], which is one already. */
+    place: Place? = Place.Only,
 ) {
     val colors = LocalRakColors.current
     val hold = onPreview ?: onSelect
     val holdLabel = if (onPreview != null) stringResource(R.string.action_preview) else selectLabel
-    val ground by animateColorAsState(if (pointedOut) colors.selected else colors.ground, RakMotion.tint(), label = "rowGround")
+    val ground by animateColorAsState(if (pointedOut) colors.selected else colors.surface, RakMotion.tint(), label = "rowGround")
     val chosen = animateFloatAsState(if (selected) 1f else 0f, RakMotion.fade(), label = "rowChosen")
     Row(
         modifier
             .fillMaxWidth()
+            .then(if (place == null) Modifier.blockRow() else Modifier.inBlock(place))
             .defaultMinSize(minHeight = 68.dp)
             .background(ground)
             .drawBehind { drawRect(colors.selected, alpha = chosen.value) }
@@ -94,7 +96,7 @@ fun FileRow(
                 if (hold != null && !longPress) onLongClick(holdLabel) { hold(); true }
                 if (onPreview != null && onSelect != null && selectLabel != null) customActions = listOf(CustomAccessibilityAction(selectLabel) { onSelect(); true })
             }
-            .padding(start = RakSpace.edge - TILE_TOUCH, end = RakSpace.edge),
+            .padding(start = BlockEdge - TILE_TOUCH, end = BlockEdge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

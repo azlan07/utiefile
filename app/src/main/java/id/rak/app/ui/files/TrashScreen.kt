@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -42,6 +43,7 @@ import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.DockSurface
 import id.rak.app.ui.components.EmptyState
 import id.rak.app.ui.components.FileRow
+import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.RakTextButton
 import id.rak.app.ui.components.latest
 import id.rak.app.ui.components.text
@@ -90,12 +92,12 @@ fun TrashScreen(
         }
         val toggle = latest<String> { picked = if (it in picked) picked - it else picked + it }
         Box(Modifier.weight(1f)) {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(all, key = { it.id }) { entry ->
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                itemsIndexed(all, key = { _, entry -> entry.id }) { index, entry ->
                     val left = daysLeft(entry.deletedAt, now)
                     val size = Formatters.size(entry.sizeBytes)
                     val meta = if (left == 0) stringResource(R.string.trash_today, size) else stringResource(R.string.trash_days_left, size, left)
-                    FileRow(files.getValue(entry.id), meta, entry.id in picked, selecting = true, { toggle(entry.id) }, { toggle(entry.id) }, stringResource(R.string.action_select), Modifier.animateItem())
+                    FileRow(files.getValue(entry.id), meta, entry.id in picked, selecting = true, { toggle(entry.id) }, { toggle(entry.id) }, stringResource(R.string.action_select), Modifier.animateItem(), place = Place.of(index, all.size))
                 }
             }
             // Above the list, or a screen reader takes the empty list for it.

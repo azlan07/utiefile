@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 8, kode selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-27
+**Fase sekarang:** 10, kode selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-27
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -121,7 +121,24 @@ Bukti fase 9: 805 uji lolos, lint tanpa error. APK rilis dicoba di emulator Andr
 
 Belum diuji di perangkat: kelancaran geraknya, karena emulatornya tanpa akselerasi.
 
+## Fase 10: Kecilkan file dan tampilan baru
+- [x] P10-T01 Kecilkan (2026-12-27)
+- [x] P10-T02 Hapus ZIP, pembaca PDF, dan PDF ke Word (2026-12-27)
+- [x] P10-T03 Beranda (2026-12-27)
+- [x] P10-T04 Daftar, judul, dan getar (2026-12-27)
+
+Bukti fase 10: 809 uji lolos, lint tanpa error. APK rilis dicoba di emulator Android 11 (2026-12-27), dipasang di atas versi sebelumnya tanpa kehilangan data:
+- PowerPoint 8,2 MB, Excel 8,1 MB, PDF 3,3 MB, dan foto 3,3 MB dikecilkan sekaligus dari kartu Beranda menjadi 2,1 MB. Keempat hasilnya dibuka di komputer: isi dan gambarnya utuh, dan file aslinya tetap ada.
+- "Kirim file" dari Beranda: PDF 3,3 MB yang diunduh lewat alamatnya sama persis byte demi byte. Diukur dari dalam emulator, karena pengalihan port dari komputer ke emulator putus di file sebesar itu.
+- Folder baru yang urutannya di atas langsung terlihat, dan yang dihapus masuk Sampah. Judul mengecil saat digulir.
+- Kartu musik menyebut lagu yang sama dengan pemutar mini. Sebelumnya bisa berbeda setelah aplikasi dibuka ulang; ditemukan di emulator, sudah diperbaiki.
+- Halaman Google Drive tanpa Layanan Google Play menyebut sebabnya.
+
+Pemilik gagal masuk Drive di HP (2026-12-28) dengan pesan tanpa sebab. Pesannya kini menyebut sebab atau kode dari Google. Penyebab di HP itu sendiri belum dipastikan.
+
+Belum diuji di perangkat: masuk Google Drive, getar, dan kelancaran gerak. Emulatornya tanpa Layanan Google Play, tanpa motor getar, dan tanpa akselerasi.
+
 ## Pertanyaan untuk pemilik
 Lihat asumsi di `docs/DECISIONS.md`.
-1. P5-T02: buat proyek Google Cloud mengikuti `docs/SETUP-DRIVE.md`, lalu coba masuk di HP.
-2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7, 8, dan 9.
+1. P5-T02: buat proyek Google Cloud mengikuti `docs/SETUP-DRIVE.md`, lalu coba masuk di HP. Kalau masih ditolak, kirim kode yang tampil.
+2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7 sampai 10.

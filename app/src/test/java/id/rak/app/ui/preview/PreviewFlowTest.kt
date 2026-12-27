@@ -28,14 +28,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Holding a picture, and opening a PDF, in the whole app. */
+/** Holding a picture, in the whole app. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h640dp")
 class PreviewFlowTest {
     private val phone = CloudFixture {
         for (name in listOf("bunga.jpg", "kucing.png", "laut.webp")) file("Gambar/$name", "x")
         file("Gambar/catatan.txt", "x")
-        file("Gambar/rusak.pdf", "bukan pdf")
     }
     private val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule val rules: RuleChain = RuleChain.outerRule(phone).around(compose)
@@ -105,14 +104,5 @@ class PreviewFlowTest {
         press("bunga.jpg")
         compose.wait(preview)
         compose.wait("tidak bisa ditampilkan", part = true)
-    }
-
-    @Test
-    fun `a PDF opens inside the app`() {
-        compose.tap("rusak.pdf")
-        compose.wait("PDF ini tidak bisa dibuka")
-        compose.onNodeWithTag("tab-Files").assertDoesNotExist()
-        compose.tapIcon("Kembali")
-        compose.wait("bunga.jpg")
     }
 }

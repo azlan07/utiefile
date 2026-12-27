@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -30,8 +32,14 @@ fun SegmentRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = LocalHapticFeedback.current
     FittedRow(gap = 4.dp, modifier.selectableGroup()) {
-        options.forEachIndexed { index, label -> Segment(label, index == selected) { onSelect(index) } }
+        options.forEachIndexed { index, label ->
+            Segment(label, index == selected) {
+                if (index != selected) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                onSelect(index)
+            }
+        }
     }
 }
 

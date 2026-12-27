@@ -73,6 +73,12 @@ class PlayerHost internal constructor(
     private var menu by mutableStateOf<SongMenu?>(null)
 
     val currentPath: String? get() = now.value?.current?.path
+    val isPlaying: Boolean get() = now.value?.playing == true
+
+    /** Goes on where [song] was left, or starts it among [library]. While something plays it stops that. */
+    fun resume(song: SongEntity, library: List<String>) {
+        if (isPlaying || currentPath == song.path) toggle() else play(library, library.indexOf(song.path).coerceAtLeast(0))
+    }
 
     fun play(paths: List<String>, start: Int = 0, shuffled: Boolean = false, open: Boolean = false) {
         askToNotify()

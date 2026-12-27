@@ -84,16 +84,18 @@ internal fun ColumnScope.OperationContent(operation: Operation, onAnswer: (Confl
         is Phase.Done -> {
             val failed = phase.summary.failed
             val reason = when (operation.spec.kind) {
-                OperationKind.Extract -> R.string.operation_partly_extract
-                OperationKind.Compress -> R.string.operation_partly_compress
                 OperationKind.Upload, OperationKind.Download, OperationKind.Open -> R.string.operation_partly_cloud
                 OperationKind.Unlock -> R.string.operation_partly_unlock
                 OperationKind.Restore -> R.string.operation_partly_restore
+                OperationKind.Shrink -> R.string.operation_partly_document
                 else -> R.string.operation_partly_body
             }
             Text(stringResource(reason), Modifier.padding(top = 8.dp), style = RakType.body, color = muted)
             Column(Modifier.padding(top = 8.dp, bottom = 24.dp)) {
-                failed.take(SHOWN_FAILURES).forEach { Text(it, style = RakType.rowTitle, maxLines = 1) }
+                failed.take(SHOWN_FAILURES).forEach { name ->
+                    Text(name, style = RakType.rowTitle, maxLines = 1)
+                    phase.summary.reasons[name]?.let { Text(it.message().text(), Modifier.padding(bottom = 8.dp), style = RakType.rowMeta, color = muted) }
+                }
                 if (failed.size > SHOWN_FAILURES) Text(stringResource(R.string.operation_and_more, Formatters.count(failed.size - SHOWN_FAILURES)), style = RakType.rowMeta, color = muted)
             }
             RakButton(stringResource(R.string.action_close), onDismiss, Modifier.fillMaxWidth())

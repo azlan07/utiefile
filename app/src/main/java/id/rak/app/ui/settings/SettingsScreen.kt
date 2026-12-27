@@ -1,6 +1,7 @@
 package id.rak.app.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -42,7 +44,10 @@ import id.rak.app.BuildConfig
 import id.rak.app.R
 import id.rak.app.data.prefs.Settings
 import id.rak.app.data.prefs.SettingsRepository
+import id.rak.app.ui.components.Block
+import id.rak.app.ui.components.BlockEdge
 import id.rak.app.ui.components.SegmentRow
+import id.rak.app.ui.components.blockRow
 import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakSpace
 import id.rak.app.ui.theme.RakType
@@ -78,21 +83,27 @@ internal fun SettingsContent(
                 Modifier.padding(horizontal = RakSpace.edge),
             )
             AnimatedVisibility(settings.theme != ThemeMode.Light) {
-                SwitchRow(stringResource(R.string.theme_black), stringResource(R.string.theme_black_body), settings.pureBlack) { save { setPureBlack(it) } }
+                Block(Modifier.padding(top = 12.dp)) { SwitchRow(stringResource(R.string.theme_black), stringResource(R.string.theme_black_body), settings.pureBlack) { save { setPureBlack(it) } } }
             }
             Section(R.string.settings_files)
+            Block {
             SwitchRow(stringResource(R.string.settings_hidden), stringResource(R.string.settings_hidden_body), settings.showHidden) { save { setShowHidden(it) } }
             SwitchRow(
                 stringResource(R.string.settings_trash), stringResource(if (settings.useTrash) R.string.settings_trash_body else R.string.settings_trash_off_body), settings.useTrash,
             ) { save { setUseTrash(it) } }
+            }
             Section(R.string.tab_music)
+            Block {
             SwitchRow(stringResource(R.string.settings_short), stringResource(R.string.settings_short_body), settings.skipShort) { save { setSkipShort(it) } }
             SwitchRow(stringResource(R.string.settings_cover_colors), stringResource(R.string.settings_cover_colors_body), settings.coverColors) { save { setCoverColors(it) } }
             SwitchRow(stringResource(R.string.settings_unplug), stringResource(R.string.settings_unplug_body), settings.pauseOnUnplug) { save { setPauseOnUnplug(it) } }
             LinkRow(stringResource(R.string.sound_title), stringResource(if (settings.sound.equalizer) R.string.sound_link_on else R.string.sound_link_off), services.openSound)
+            }
             Section(R.string.settings_services)
+            Block {
             LinkRow(stringResource(R.string.drive), stringResource(if (services.drive) R.string.service_connected else R.string.service_connect), services.openDrive)
             LinkRow(stringResource(R.string.immich), stringResource(if (services.immich) R.string.service_connected else R.string.service_connect), services.openImmich)
+            }
         }
         if (notSaved) {
             Text(
@@ -111,10 +122,10 @@ internal fun SettingsContent(
     }
 }
 
-/** One line that leads to a page or a choice. */
+/** One line that leads to a page or a choice, for a [Block]. */
 @Composable
 internal fun LinkRow(title: String, body: String, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 72.dp).padding(horizontal = RakSpace.edge, vertical = 12.dp),
+    Modifier.fillMaxWidth().blockRow().clickable(role = Role.Button, onClick = onClick).defaultMinSize(minHeight = 72.dp).padding(horizontal = BlockEdge, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     val muted = LocalRakColors.current.inkMuted
@@ -143,12 +154,17 @@ internal fun Section(title: Int) = Text(
 @Composable
 internal fun SwitchRow(title: String, body: String, on: Boolean, onChange: (Boolean) -> Unit) {
     val colors = LocalRakColors.current
+    val haptics = LocalHapticFeedback.current
     Row(
         Modifier
             .fillMaxWidth()
-            .toggleable(on, role = Role.Switch, onValueChange = onChange)
+            .blockRow()
+            .toggleable(on, role = Role.Switch) {
+                haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                onChange(it)
+            }
             .defaultMinSize(minHeight = 72.dp)
-            .padding(horizontal = RakSpace.edge, vertical = 12.dp),
+            .padding(horizontal = BlockEdge, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
