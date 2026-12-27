@@ -11,6 +11,7 @@ import id.rak.app.core.Permissions
 import id.rak.app.data.db.RakDatabase
 import id.rak.app.data.files.Disk
 import id.rak.app.data.files.FileCatalog
+import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.FileOperator
 import id.rak.app.data.files.FileRepository
 import id.rak.app.data.files.FolderViews
@@ -49,7 +50,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Everything that lives as long as the process. Built by hand: the app is small enough without a DI framework. */
-class AppContainer(private val context: Context, outside: Outside) {
+class AppContainer(private val context: Context, private val outside: Outside) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val permissions = Permissions(context)
     val storage = StorageRepository(context)
@@ -85,6 +86,9 @@ class AppContainer(private val context: Context, outside: Outside) {
     val coverColors = CoverColors(context) { SingletonImageLoader.get(context) }
     val queueFiles = QueueFiles()
     val sleepTimer = SleepTimer(scope, SystemClock::elapsedRealtime)
+    val addresses get() = outside.addresses
+    /** Chosen for the page that hands them to other devices. */
+    var sending: List<FileEntry> = emptyList()
     val sound by lazy { SoundControl(settings, scope) }
     val queueStore by lazy {
         val place = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) { context.preferencesDataStoreFile("playback") }

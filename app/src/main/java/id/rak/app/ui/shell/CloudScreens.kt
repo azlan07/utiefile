@@ -11,13 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import id.rak.app.AppContainer
@@ -44,6 +44,7 @@ import id.rak.app.ui.immich.ImmichTab
 import id.rak.app.ui.immich.ImmichViewModel
 import id.rak.app.ui.immich.ShotViewer
 import id.rak.app.ui.immich.VideoStage
+import id.rak.app.ui.permission.rememberNearbyRequest
 import id.rak.app.ui.search.DriveFinds
 import id.rak.app.ui.search.DriveSearchScreen
 import id.rak.app.ui.search.DriveSearchViewModel
@@ -51,12 +52,12 @@ import id.rak.app.ui.search.SearchActions
 import id.rak.app.ui.settings.DriveLinkViewModel
 import id.rak.app.ui.settings.DriveSettingsScreen
 import id.rak.app.ui.settings.GoogleScreen
+import id.rak.app.ui.settings.ImmichFix
 import id.rak.app.ui.settings.ImmichSettingsActions
 import id.rak.app.ui.settings.ImmichSettingsScreen
 import id.rak.app.ui.settings.ImmichSettingsViewModel
-import id.rak.app.ui.settings.text
 import id.rak.app.ui.settings.fix
-import id.rak.app.ui.settings.ImmichFix
+import id.rak.app.ui.settings.text
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -207,13 +208,14 @@ internal fun ImmichSettingsPage(start: ImmichFix?, nav: NavHostController, conta
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.stayConnected() } }
+    val nearby = rememberNearbyRequest(container.permissions) { viewModel.test() }
     ImmichSettingsScreen(
         state,
         ImmichSettingsActions(
             back = dropUnlessResumed { nav.popBackStack() },
             open = dropUnlessResumed { if (!nav.popBackStack(Routes.IMMICH, inclusive = false)) nav.navigate(Routes.IMMICH) { popUpTo(Routes.HOME) } },
             save = viewModel::save, typed = viewModel::typed, test = { viewModel.test() }, wakeTailscale = { viewModel.test(wake = true) },
-            openTailscale = { actions.openTailscale(intents, state?.tailscaleInstalled == true) }, setConnectTailscale = viewModel::setConnectTailscale, setWifiOnly = viewModel::setWifiOnly,
+            openTailscale = { actions.openTailscale(intents, state?.tailscaleInstalled == true) }, grantNearby = { nearby?.invoke() ?: viewModel.test() }, setConnectTailscale = viewModel::setConnectTailscale, setWifiOnly = viewModel::setWifiOnly,
             chooseAlbum = viewModel::chooseAlbum, closeAlbums = viewModel::closeAlbums, setAlbum = viewModel::setAlbum, disconnect = viewModel::disconnect,
         ),
         start,

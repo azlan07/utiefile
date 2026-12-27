@@ -176,7 +176,7 @@ internal val FileKind.label get() = when (this) {
 fun FileSheets(
     state: FileActionsState, actions: FileActionsViewModel, askToNotify: () -> Unit, showInFolder: (path: String) -> Unit, addToPlaylist: (List<FileEntry>) -> Unit,
     /** Opens the phone's files to choose what goes to Drive. */
-    uploadTo: (Destination) -> Unit, uploadToImmich: (List<FileEntry>) -> Unit, measure: suspend (List<FileEntry>) -> Measure,
+    uploadTo: (Destination) -> Unit, uploadToImmich: (List<FileEntry>) -> Unit, sendOverWifi: (List<FileEntry>) -> Unit, measure: suspend (List<FileEntry>) -> Measure,
 ) {
     val dismiss = actions::hideSheet
     @Composable
@@ -204,6 +204,7 @@ fun FileSheets(
                 if (onPhone && sheet.entries.any { it.isSong || it.isDirectory }) {
                     SheetAction(stringResource(R.string.playlist_add), R.drawable.ic_playlist_add, { dismiss(); actions.clearSelection(); addToPlaylist(sheet.entries) })
                 }
+                if (onPhone) SheetAction(stringResource(R.string.share_title), R.drawable.ic_wifi, { dismiss(); actions.clearSelection(); sendOverWifi(sheet.entries) })
                 if (onPhone && sheet.entries.any { it.isForImmich }) SheetAction(stringResource(R.string.immich_upload), R.drawable.ic_upload, { uploadToImmich(sheet.entries) })
                 SheetAction(stringResource(R.string.action_rename), R.drawable.ic_edit, { single?.let { actions.show(FileSheet.Rename(it)) } }, enabled = single != null)
                 if (onPhone && single?.extension == "zip") SheetAction(stringResource(R.string.zip_extract_here), R.drawable.ic_folder_zip, { askToNotify(); actions.extract(single.path) })

@@ -23,7 +23,7 @@ val ImmichTrouble.words get() = when (this) {
     is ImmichTrouble.MissingPermission -> TroubleWords(R.string.trouble_permission, UiText(R.string.trouble_permission_body, name), R.string.fix_guide)
     ImmichTrouble.Offline -> TroubleWords(R.string.trouble_offline, UiText(R.string.trouble_offline_body), R.string.action_try_again)
     ImmichTrouble.OnlyAtHome -> TroubleWords(R.string.trouble_only_home, UiText(R.string.trouble_only_home_body), R.string.fix_add_tailscale)
-    ImmichTrouble.HomeBlocked -> TroubleWords(R.string.trouble_home_blocked, UiText(R.string.trouble_home_blocked_body), R.string.fix_add_tailscale)
+    ImmichTrouble.HomeBlocked -> TroubleWords(R.string.trouble_home_blocked, UiText(R.string.trouble_home_blocked_body), R.string.share_grant)
 }
 
 @Composable

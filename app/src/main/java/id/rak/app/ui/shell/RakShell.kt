@@ -271,6 +271,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                 composable(Routes.SETTINGS) {
                     SettingsScreen(container.settings, services, onBack = dropUnlessResumed { nav.popBackStack() })
                 }
+                composable(Routes.SHARE) { Share(nav, container) }
                 composable(Routes.SOUND) {
                     val sound by container.sound.state.collectAsStateWithLifecycle()
                     SoundScreen(sound, container.sound::change, onBack = dropUnlessResumed { nav.popBackStack() })
@@ -319,6 +320,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             askToNotify()
             if (services.immich) actions.uploadToImmich(entries) else { actions.hideSheet(); nav.navigate(Routes.immichSettings()) }
         },
+        sendOverWifi = { entries -> container.sending = entries; nav.navigate(Routes.SHARE) { launchSingleTop = true } },
     ) { entries -> if (entries.any { it.isInDrive }) Measure(entries.size, entries.sumOf { it.size }) else withContext(Dispatchers.IO) { container.disk.measure(entries.map { it.path }) } }
     PlaylistSheets(editing, editor)
     val operation = files.operation

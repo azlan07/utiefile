@@ -1,20 +1,21 @@
 package id.rak.app.ui.shell
 
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalResources
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.ViewModel
-import id.rak.app.data.storage.Cleaner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import id.rak.app.AppContainer
@@ -25,6 +26,8 @@ import id.rak.app.data.files.FileEntry
 import id.rak.app.data.files.RecentFiles
 import id.rak.app.data.files.ZipListing
 import id.rak.app.data.files.name
+import id.rak.app.data.share.SharePage
+import id.rak.app.data.storage.Cleaner
 import id.rak.app.data.storage.Scan
 import id.rak.app.ui.clean.CleanActions
 import id.rak.app.ui.clean.CleanScreen
@@ -46,10 +49,13 @@ import id.rak.app.ui.files.ZipScreen
 import id.rak.app.ui.files.crumbsOf
 import id.rak.app.ui.files.isSong
 import id.rak.app.ui.files.label
+import id.rak.app.ui.permission.rememberNearbyRequest
 import id.rak.app.ui.search.SearchActions
 import id.rak.app.ui.search.SearchFilter
 import id.rak.app.ui.search.SearchScreen
 import id.rak.app.ui.search.SearchViewModel
+import id.rak.app.ui.share.ShareScreen
+import id.rak.app.ui.share.ShareViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -172,6 +178,22 @@ internal fun Zip(path: String, nav: NavHostController, container: AppContainer, 
         path.substringAfterLast('/'), listing,
         ZipActions(back, extract = { askToNotify(); actions.extract(path); back() }, openFile = { actions.notify(UiText(R.string.zip_extract_first)) }),
     )
+}
+
+/** The page that hands files to other devices. After Android closed utiefile there is nothing left to hand out. */
+@Composable
+internal fun Share(nav: NavHostController, container: AppContainer) {
+    val texts = LocalResources.current
+    val viewModel = viewModel { ShareViewModel(container.sending, container.addresses, SharePage(texts)::of) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val grant = rememberNearbyRequest(container.permissions)
+    val activity = LocalActivity.current
+    LaunchedEffect(Unit) { if (state.files.isEmpty()) nav.popBackStack() }
+    LifecycleStartEffect(viewModel, grant == null) {
+        if (grant == null) viewModel.start()
+        onStopOrDispose { if (activity?.isChangingConfigurations != true) viewModel.stop() }
+    }
+    ShareScreen(state, onBack = dropUnlessResumed { nav.popBackStack() }, grant)
 }
 
 /** The search for duplicates starts by itself the first time. Leaving for one of the lists lets it go on, leaving altogether stops it. */

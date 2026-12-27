@@ -1,15 +1,13 @@
 package id.rak.app
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.SystemClock
-import androidx.core.content.ContextCompat
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import coil3.SingletonImageLoader
+import id.rak.app.core.Permissions
 import id.rak.app.data.cloud.AndroidNetworks
 import id.rak.app.data.cloud.CloudFiles
 import id.rak.app.data.cloud.CloudHttp
@@ -38,6 +36,8 @@ import id.rak.app.data.files.OperationManager
 import id.rak.app.data.files.ViewCache
 import id.rak.app.data.prefs.CloudSettings
 import id.rak.app.data.prefs.SecretStore
+import id.rak.app.data.share.LocalAddresses
+import id.rak.app.data.share.PhoneAddresses
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -51,6 +51,7 @@ open class Outside(private val context: Context) {
     open val driveAt: HttpUrl = "https://$DRIVE_HOST/".toHttpUrl()
     open val networks: NetworkMonitor by lazy { AndroidNetworks(context) }
     open val tailscale: Tailscale by lazy { TailscaleBridge(context) }
+    open val addresses: LocalAddresses get() = PhoneAddresses
     open val secrets: SecretStore by lazy { SecretStore() }
 }
 
@@ -63,7 +64,7 @@ class CloudContainer(private val context: Context, val outside: Outside, databas
 
     val driveAuth by lazy { DriveAuth(outside.google, settings, outside.driveAt) }
     val immichLink: ImmichConnector by lazy {
-        ImmichConnector(settings, networks, outside.tailscale, { url, timeout -> http.probe(url, timeout) }, { immichApi.check() }, ::mayReachHome, SystemClock::elapsedRealtime)
+        ImmichConnector(settings, networks, outside.tailscale, { url, timeout -> http.probe(url, timeout) }, { immichApi.check() }, { Permissions(context).nearby }, SystemClock::elapsedRealtime)
     }
     val http: CloudHttp by lazy { CloudHttp(listOf(driveAuth, immichLink)) }
 
@@ -103,12 +104,5 @@ class CloudContainer(private val context: Context, val outside: Outside, databas
         val images = SingletonImageLoader.get(context)
         images.memoryCache?.clear()
         withContext(Dispatchers.IO) { images.diskCache?.clear() }
-    }
-
-    /** From Android 17 on, home networks need a permission that utiefile does not ask for (docs/DECISIONS.md). */
-    private fun mayReachHome() = Build.VERSION.SDK_INT < ANDROID_17 || ContextCompat.checkSelfPermission(context, "android.permission.ACCESS_LOCAL_NETWORK") == PackageManager.PERMISSION_GRANTED
-
-    private companion object {
-        const val ANDROID_17 = 37
     }
 }

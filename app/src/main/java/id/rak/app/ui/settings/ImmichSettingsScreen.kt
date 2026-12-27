@@ -60,6 +60,8 @@ class ImmichSettingsActions(
     val wakeTailscale: () -> Unit = {},
     /** Its page in the app store when it is not installed. */
     val openTailscale: () -> Unit = {},
+    /** Asks Android for the way to devices on the same Wi-Fi, then tests again. */
+    val grantNearby: () -> Unit = {},
     val setConnectTailscale: (Boolean) -> Unit = {},
     val setWifiOnly: (Boolean) -> Unit = {},
     val chooseAlbum: () -> Unit = {},
@@ -106,6 +108,7 @@ fun ImmichSettingsScreen(state: ImmichSettingsState?, actions: ImmichSettingsAct
             when (trouble) {
                 ImmichTrouble.NoTailscale -> actions.openTailscale()
                 ImmichTrouble.VpnOff -> actions.wakeTailscale()
+                ImmichTrouble.HomeBlocked -> actions.grantNearby()
                 else -> when (trouble.fix) {
                     ImmichFix.Address -> addressFocus.requestFocus()
                     ImmichFix.Key -> { newKey = true; typesKey = true }

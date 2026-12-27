@@ -11,6 +11,10 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 
+/** Android 17 calls it ACCESS_LOCAL_NETWORK and shows it as "nearby devices". */
+const val NEARBY = "android.permission.ACCESS_LOCAL_NETWORK"
+private const val ANDROID_17 = 37
+
 /** What the app may read right now. The user can change it at any time, so never cache it across a resume. */
 data class Access(val files: Boolean, val audio: Boolean)
 
@@ -32,6 +36,9 @@ class Permissions(private val context: Context) {
         }
         return Access(files = files, audio = files || isGranted(audioPermission))
     }
+
+    /** Other devices on the same Wi-Fi. Until Android 16 everyone with internet access may talk to them. */
+    val nearby: Boolean get() = Build.VERSION.SDK_INT < ANDROID_17 || isGranted(NEARBY)
 
     /** Best screen first. Some phones lack the per-app one, so callers try them in order. */
     fun allFilesScreens(): List<Intent> =

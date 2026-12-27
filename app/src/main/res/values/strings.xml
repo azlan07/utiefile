@@ -494,7 +494,7 @@
     <string name="trouble_only_home">Alamat rumah butuh Wi-Fi</string>
     <string name="trouble_only_home_body">Yang terisi baru alamat rumah, dan HP ini sedang tidak di Wi-Fi. Isi alamat Tailscale supaya server bisa dibuka dari mana saja.</string>
     <string name="trouble_home_blocked">Android menahan alamat rumah</string>
-    <string name="trouble_home_blocked_body">Mulai Android 17, aplikasi butuh izin khusus untuk alamat di Wi-Fi yang sama, dan utiefile belum memintanya. Pakai alamat Tailscale.</string>
+    <string name="trouble_home_blocked_body">Mulai Android 17, alamat di Wi-Fi yang sama butuh izin perangkat di sekitar. Alamat Tailscale tidak butuh izin ini.</string>
     <string name="fix_install_tailscale">Pasang Tailscale</string>
     <string name="fix_connect">Sambungkan</string>
     <string name="fix_address">Ubah alamat</string>
@@ -543,4 +543,28 @@
     <string name="sound_hint">Geser batang naik atau turun. Angkanya dalam desibel.</string>
     <string name="sound_link_on">Equalizer hidup</string>
     <string name="sound_link_off">Equalizer dan volume rata</string>
+
+    <!-- Sending over Wi-Fi -->
+    <string name="share_title">Kirim lewat Wi-Fi</string>
+    <string name="share_code">Kode QR berisi alamat di bawahnya</string>
+    <string name="share_how">Pindai kode ini dengan kamera HP penerima, atau ketik alamatnya di browser. Kedua perangkat harus di Wi-Fi yang sama, atau penerima tersambung ke hotspot HP ini.</string>
+    <string name="share_addresses">HP ini punya beberapa alamat. Kalau yang satu tidak terbuka, coba yang lain.</string>
+    <string name="share_waiting">Menunggu penerima</string>
+    <string name="share_waiting_body">Biarkan layar ini terbuka sampai selesai</string>
+    <string name="share_active">%1$s unduhan berjalan</string>
+    <string name="share_finished">%1$s unduhan selesai</string>
+    <string name="share_sent">%1$s terkirim. Biarkan layar ini terbuka sampai selesai.</string>
+    <string name="share_safety">Hanya yang punya kode ini yang bisa mengunduh, dan semuanya berhenti begitu kamu keluar dari layar ini. Kirimannya tidak dienkripsi, jadi hindari Wi-Fi umum.</string>
+    <string name="share_no_wifi_title">Belum ada jaringan</string>
+    <string name="share_no_wifi_body">Sambungkan HP ini ke Wi-Fi, atau hidupkan hotspot dan minta penerima masuk ke sana. Kodenya muncul sendiri.</string>
+    <string name="share_failed_title">Belum bisa mengirim</string>
+    <string name="share_failed_body">Android menolak membuka jalurnya. Tutup layar ini, lalu coba lagi.</string>
+    <string name="share_permission_title">Izinkan perangkat di sekitar</string>
+    <string name="share_permission_body">Android 17 minta izin sebelum HP ini boleh dihubungi perangkat lain di Wi-Fi yang sama.</string>
+    <string name="share_grant">Beri izin</string>
+    <string name="share_page_title">File untukmu</string>
+    <string name="share_page_body">Ketuk untuk mengunduh. Tautan ini berhenti begitu pengirim menutup layarnya.</string>
+    <string name="share_page_all">Unduh semua (ZIP)</string>
+    <string name="share_page_folder">Folder, jadi ZIP</string>
+    <string name="share_page_footer">Dikirim dengan utiefile oleh utiedev</string>
 </resources>

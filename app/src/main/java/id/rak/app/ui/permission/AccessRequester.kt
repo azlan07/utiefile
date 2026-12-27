@@ -6,6 +6,9 @@ import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import id.rak.app.core.NEARBY
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -69,4 +72,21 @@ private fun Activity.openFirst(screens: List<Intent>) {
             // Not on this phone: try the next, more general screen.
         }
     }
+}
+
+/** Null once other devices on the same Wi-Fi may be reached, otherwise what asks for that. When Android no longer shows its dialog, it leads to the settings. */
+@Composable
+fun rememberNearbyRequest(permissions: Permissions, onGranted: () -> Unit = {}): (() -> Unit)? {
+    val activity = LocalActivity.current
+    var granted by remember { mutableStateOf(permissions.nearby) }
+    LifecycleResumeEffect(permissions) {
+        granted = permissions.nearby
+        onPauseOrDispose { }
+    }
+    val answered by rememberUpdatedState(onGranted)
+    val dialog = rememberLauncherForActivityResult(RequestPermission()) { answer ->
+        granted = answer
+        if (answer) answered() else if (activity?.shouldShowRequestPermissionRationale(NEARBY) == false) activity.openFirst(listOf(permissions.appSettings()))
+    }
+    return if (granted) null else ({ dialog.launch(NEARBY) })
 }

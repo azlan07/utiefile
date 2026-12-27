@@ -16,6 +16,8 @@ object Routes {
     const val TRASH = "trash"
     const val CLEAN = "clean"
     const val DUPLICATES = "duplicates"
+    /** The files come from [id.rak.app.AppContainer.sending]. */
+    const val SHARE = "share"
     const val SOUND = "settings/sound"
     const val DRIVE_SETTINGS = "settings/drive"
     const val DRIVE_SEARCH = "drive/search"
