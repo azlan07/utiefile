@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -49,7 +50,7 @@ class VaultFlowTest {
     @get:Rule val rules: RuleChain = RuleChain.outerRule(phone).around(compose)
 
     private val vault get() = phone.app.container.vault
-    private fun type(label: String, text: String) = compose.onNode(hasSetTextAction() and hasText(label)).performTextReplacement(text)
+    private fun type(label: String, text: String) = compose.onAllNodes(hasSetTextAction() and hasText(label)).onLast().performTextReplacement(text) // the one in the sheet
     private fun locked() = phone.root.resolve(".utiefile-terkunci").listFiles().orEmpty().filter { it.extension == "utk" }
 
     private fun openDocuments() {
