@@ -7,7 +7,7 @@ import kotlin.math.pow
 /** Colours of the player for one cover, as ARGB (PRD §7.4). */
 data class PlayerColors(val background: Int, val accent: Int, val onAccent: Int) {
     companion object {
-        val Default = PlayerColors(0xFF0E4E52.toInt(), 0xFFF2B632.toInt(), 0xFF0A3336.toInt())
+        val Default = PlayerColors(0xFF0C3E9C.toInt(), 0xFFFFB930.toInt(), 0xFF061F52.toInt())
     }
 }
 

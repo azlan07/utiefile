@@ -58,7 +58,7 @@ import id.rak.app.ui.components.AlbumWidth
 import id.rak.app.ui.components.BlockEdge
 import id.rak.app.ui.components.CoverArt
 import id.rak.app.ui.components.EmptyState
-import id.rak.app.ui.components.FolderShape
+import id.rak.app.ui.components.FolderIcon
 import id.rak.app.ui.components.Place
 import id.rak.app.ui.components.PlayAllButton
 import id.rak.app.ui.components.RakSheet
@@ -237,7 +237,7 @@ private fun Groups(groups: List<SongGroup>, tab: MusicTab, actions: MusicActions
                 Modifier.animateItem().fillMaxWidth().inBlock(Place.of(index, groups.size)).clickable(role = Role.Button) { actions.openGroup(tab, group) }.defaultMinSize(minHeight = 68.dp).padding(start = BlockEdge, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (tab == MusicTab.Folders) Box(Modifier.size(48.dp), Alignment.Center) { FolderShape(Modifier.size(44.dp, 36.dp)) }
+                if (tab == MusicTab.Folders) Box(Modifier.size(48.dp), Alignment.Center) { FolderIcon(36.dp) }
                 else CoverArt(group.first.cover, group.first.artwork, Modifier.size(48.dp).clip(RakShape.full))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 8.dp)) {
                     Text(group.name, style = RakType.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)

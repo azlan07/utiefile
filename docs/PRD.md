@@ -99,7 +99,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-01-3: jika izin dicabut saat aplikasi berjalan, tab File menampilkan ajakan izin.
 
 ### FR-02 Beranda dengan rak penyimpanan
-- **Aturan:** Beranda merangkum seluruh aplikasi. Isi berurutan: sisa ruang, rak, baris "bisa dikosongkan", musik, fitur utama (Equalizer, Kecilkan file, Kirim file, Terkunci), tempat (Internal, Kartu SD, Google Drive, Immich, Sampah), terakhir dibuka (5 file, sisanya sampai 20 lewat "Tampilkan lainnya"). Hitungan jenis ada di §7.1.
+- **Aturan:** Beranda merangkum seluruh aplikasi. Isi berurutan: sisa ruang, rak, baris "bisa dikosongkan", musik, 4 file terbaru, fitur utama (Equalizer, Kecilkan file, Kirim file, Terkunci), tempat (Internal, Kartu SD, Google Drive, Immich, Sampah), terakhir dibuka (5 file, sisanya sampai 20 lewat "Tampilkan lainnya"). Hitungan jenis ada di §7.1.
 - **Penerimaan:**
   - AC-02-1: jumlah semua punggung sama dengan ruang terpakai, selisih maksimal 0,1 GB.
   - AC-02-2: mengetuk punggung Musik membuka tab Musik; Foto, Video, Dokumen, dan Lainnya membuka daftar jenis itu; Aplikasi membuka pengaturan penyimpanan sistem.
@@ -110,6 +110,10 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-02-7: kartu musik memakai sampul dan warna lagu yang ada di pemutar, atau lagu yang terakhir didengar. Tombolnya melanjutkan atau menjeda lagu itu, dan mengacak semua lagu. Mengetuk kartunya membuka tab Musik. Tanpa lagu, kartunya tidak ada.
   - AC-02-8: hanya 5 file terakhir yang tampil sampai pengguna meminta sisanya.
   - AC-02-9: kartu "Kecilkan file" membuka daftar file yang bisa dikecilkan, dan "Kirim file" daftar semua file dari yang terbaru. Di sana satu ketukan memilih, dan dok berisi tombolnya.
+  - AC-02-10: "File terbaru" menampilkan 4 file yang paling akhir masuk ke HP, terbaru dulu. Yang dihitung waktu file itu tiba, bukan tanggal filenya, jadi file lama yang baru disalin tetap terhitung baru, juga sebelum Android memindainya. Ganti nama atau pindah lewat utiefile tidak menjadikannya baru. File yang datang dalam 10 menit yang sama diurutkan menurut tanggal filenya. Isinya ikut berubah tanpa membuka ulang aplikasi.
+  - AC-02-11: folder, file tersembunyi, file kosong, unduhan yang belum selesai, dan file milik aplikasi (`Android/data`, `Android/obb`, basis data di `Android/media`) tidak ikut.
+  - AC-02-12: mengetuk sebuah file terbaru membuka foldernya dan menyorot file itu, bukan membuka filenya. Menekan lama gambar membuka pratinjau.
+  - AC-02-13: dari folder yang dibuka lewat Beranda, tab Beranda kembali ke Beranda, dan tab File kembali ke folder yang terakhir dibuka.
 
 ### FR-03 Jelajah folder
 - **Aturan:** folder selalu di atas file; urut nama, tanggal, ukuran, atau jenis, naik atau turun, diingat per folder; tampilan daftar atau kisi; file berawalan titik tersembunyi secara bawaan; jejak lokasi bisa diketuk; tombol kembali naik satu folder. Urutan nama memakai angka alami.
@@ -120,6 +124,7 @@ Satu peran: pemilik HP. utiefile tidak punya akun maupun server sendiri. Data ha
   - AC-03-4: file yang ditambah aplikasi lain muncul ≤ 2 detik tanpa memuat ulang manual.
   - AC-03-5: selama daftar berada di atas, file baru yang urutannya paling depan langsung terlihat. Yang sedang membaca lebih jauh ke bawah tidak dipindahkan.
   - AC-03-6: judul besar mengecil ke baris atas saat daftar digulir, dan kembali di atas.
+  - AC-03-7: setiap file punya ikon menurut jenisnya, dengan tanda dan ekstensinya; folder berbentuk map. Foto dan video di HP memakai thumbnail.
 
 ### FR-04 Pilih dan operasi file
 - **Aturan:**
@@ -207,7 +212,7 @@ Dihapus di 0.0.4 atas permintaan pemilik (ADR-059). File ZIP dibuka di aplikasi 
 
 ### FR-17 Pengaturan dan tema
 - **Penerimaan:**
-  - AC-17-1: tema Terang, Gelap, dan Ikut sistem berlaku langsung tanpa membuka ulang; pilihan "Hitam pekat" mengubah latar gelap menjadi `#000000`.
+  - AC-17-1: tema Terang, Gelap, dan Ikut sistem berlaku langsung tanpa membuka ulang. Latar tema gelap selalu `#000000`.
   - AC-17-2: semua sakelar pada mockup Pengaturan tersimpan setelah aplikasi ditutup.
 
 ### FR-18 Google Drive
@@ -371,7 +376,7 @@ Folder dengan nama sama digabung, lalu aturan berlaku per file di dalamnya. "Ter
 ### 7.4 Warna pemutar
 1. Ambil warna dominan sampul, lalu gelapkan sampai kontras dengan putih ≥ 7:1. Hasilnya latar.
 2. Aksen: warna paling cerah dari sampul, terangkan sampai kontras dengan latar ≥ 4,5:1.
-3. "Warna ikut sampul" mati: latar `#0E4E52`, aksen `#F2B632` (kontras 5,16:1). Lagu tanpa sampul memakai warna sampul gambarnya (ADR-021).
+3. "Warna ikut sampul" mati: latar `#0C3E9C`, aksen `#FFB930` (kontras 5,60:1). Lagu tanpa sampul memakai warna sampul gambarnya (ADR-021).
 
 ### 7.5 Memilih alamat Immich
 ```

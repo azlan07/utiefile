@@ -16,7 +16,6 @@ import java.io.IOException
 
 data class Settings(
     val theme: ThemeMode = ThemeMode.System,
-    val pureBlack: Boolean = false,
     /** True once the first screen has been answered; later the File tab asks for access itself. */
     val onboarded: Boolean = false,
     /** Files and folders whose name starts with a dot. */
@@ -39,7 +38,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         .map { prefs ->
             Settings(
                 theme = ThemeMode.entries.firstOrNull { it.name == prefs[THEME] } ?: ThemeMode.System,
-                pureBlack = prefs[PURE_BLACK] ?: false,
                 onboarded = prefs[ONBOARDED] ?: false,
                 showHidden = prefs[SHOW_HIDDEN] ?: false,
                 skipShort = prefs[SKIP_SHORT] ?: true,
@@ -51,8 +49,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
 
     suspend fun setTheme(mode: ThemeMode) = save { it[THEME] = mode.name }
-
-    suspend fun setPureBlack(on: Boolean) = save { it[PURE_BLACK] = on }
 
     suspend fun setShowHidden(on: Boolean) = save { it[SHOW_HIDDEN] = on }
 
@@ -82,7 +78,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     private companion object {
         val THEME = stringPreferencesKey("theme")
-        val PURE_BLACK = booleanPreferencesKey("pure_black")
         val SHOW_HIDDEN = booleanPreferencesKey("show_hidden")
         val SKIP_SHORT = booleanPreferencesKey("skip_short")
         val USE_TRASH = booleanPreferencesKey("use_trash")

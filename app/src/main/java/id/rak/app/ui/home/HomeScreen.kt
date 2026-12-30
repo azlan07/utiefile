@@ -78,6 +78,8 @@ class HomeActions(
     val search: () -> Unit = {},
     val openKind: (FileKind) -> Unit = {},
     val openFolder: (path: String?) -> Unit = {},
+    /** To the folder a file lies in, with the file lit up. */
+    val showInFolder: (FileEntry) -> Unit = {},
     val openTrash: () -> Unit = {},
     val openVault: () -> Unit = {},
     val openDrive: () -> Unit = {},
@@ -152,13 +154,18 @@ internal fun HomeContent(state: HomeUiState?, actions: HomeActions) {
                     MusicCard(music, actions)
                 }
             }
-            Column(Modifier.comesUp(1)) {
+            // Room is kept while nobody knows yet, so that nothing below jumps.
+            if (state?.newest?.isEmpty() != true) Column(Modifier.comesUp(1)) {
+                Heading(R.string.home_new)
+                NewFiles(state?.newest, state?.volumes.orEmpty(), actions)
+            }
+            Column(Modifier.comesUp(2)) {
                 Heading(R.string.home_features)
                 Features(state, actions)
             }
-            Column(Modifier.comesUp(2)) { Places(state, actions) }
+            Column(Modifier.comesUp(3)) { Places(state, actions) }
             val recents = state?.recents.orEmpty()
-            if (recents.isNotEmpty()) Column(Modifier.comesUp(3)) { Recents(recents, actions.openFile, actions.preview) }
+            if (recents.isNotEmpty()) Column(Modifier.comesUp(4)) { Recents(recents, actions.openFile, actions.preview) }
         }
     }
 }

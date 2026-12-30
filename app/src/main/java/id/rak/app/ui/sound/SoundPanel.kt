@@ -107,7 +107,7 @@ private fun Band(hertz: Int, gain: Int, on: Boolean, onChange: (Int) -> Unit, mo
     // One tick for every step the finger passes, like a real slider with notches.
     val change = latest<Int> { if (it != gain) { haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick); onChange(it) } }
     val height by animateFloatAsState((gain + MAX_GAIN) / (2f * MAX_GAIN), RakMotion.select(), label = "band")
-    val fill by animateColorAsState(if (on) colors.primary else colors.folder, RakMotion.fade(), label = "bandFill")
+    val fill by animateColorAsState(if (on) colors.primary else colors.inkMuted.copy(alpha = 0.55f), RakMotion.fade(), label = "bandFill")
     val name = stringResource(R.string.sound_band, Formatters.count(hertz))
     val spoken = stringResource(R.string.sound_gain, signed(gain))
     Column(

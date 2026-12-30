@@ -21,15 +21,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -42,9 +39,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import id.rak.app.R
 import id.rak.app.core.FileKind
 import id.rak.app.data.files.FileEntry
@@ -52,7 +46,6 @@ import id.rak.app.ui.theme.LocalRakColors
 import id.rak.app.ui.theme.RakMotion
 import id.rak.app.ui.theme.RakShape
 import id.rak.app.ui.theme.RakType
-import java.io.File
 
 /**
  * A file or folder in a list. Tapping the tile selects, so choosing files never needs a long press.
@@ -117,7 +110,7 @@ fun FileRow(
 
 private val TILE_TOUCH = 8.dp
 
-/** 44 by 48: a folder, a picture of the content, or the file type on its shelf colour. */
+/** 44 by 48: a folder, a picture of the content, or a sheet of paper in the colour of its kind. */
 @Composable
 fun FileTile(entry: FileEntry, selected: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalRakColors.current
@@ -129,36 +122,15 @@ fun FileTile(entry: FileEntry, selected: Boolean, modifier: Modifier = Modifier)
                     isSelected -> Box(Modifier.size(44.dp).graphicsLayer { shape = RoundedCornerShape(radius.coerceAtLeast(0.dp)); clip = true }.background(colors.primary), Alignment.Center) {
                         Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.onPrimary)
                     }
-                    entry.isDirectory -> FolderShape(Modifier.size(44.dp, 36.dp))
-                    else -> FileFace(entry, Modifier.fillMaxSize(), RoundedCornerShape(4.dp))
+                    else -> FileFace(entry, 46.dp, Modifier.fillMaxSize(), RakShape.tile)
                 }
             }
         }
     }
 }
 
-@Composable
-fun FolderShape(modifier: Modifier) =
-    Box(modifier.background(LocalRakColors.current.folder, RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp, bottomEnd = 8.dp, bottomStart = 8.dp)))
-
 /** A picture on this phone. Those in Drive or in the locked folder would have to be fetched first. */
 val FileEntry.canPreview get() = !isDirectory && kind == FileKind.Photo && path.startsWith('/')
-
-@Composable
-private fun FileFace(entry: FileEntry, modifier: Modifier, shape: RoundedCornerShape) {
-    val spine = LocalRakColors.current.spines.getValue(entry.kind)
-    Box(modifier.clip(shape).background(spine.fill), contentAlignment = Alignment.Center) {
-        // Longer than five letters does not fit a book spine and says little.
-        FixedScale { Text(entry.extension.take(5).uppercase(), Modifier.clearAndSetSemantics { }, color = spine.on, style = RakType.fileTile, maxLines = 1, softWrap = false) }
-        if ((entry.kind == FileKind.Photo || entry.kind == FileKind.Video) && entry.path.startsWith('/')) { // for those in Drive or locked there is only the whole file
-            val context = LocalContext.current
-            val request = remember(entry.path, entry.modifiedAt) {
-                ImageRequest.Builder(context).data(File(entry.path)).memoryCacheKey("${entry.path}@${entry.modifiedAt}").diskCacheKey("${entry.path}@${entry.modifiedAt}").crossfade(true).build()
-            }
-            AsyncImage(request, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
-    }
-}
 
 /** The same file as a cell of the three-column grid. */
 @Composable
@@ -192,10 +164,10 @@ fun FileCell(
             .padding(4.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(tileHeight).alpha(if (entry.isHidden) 0.6f else 1f), contentAlignment = Alignment.Center) {
-            if (entry.isDirectory) FolderShape(Modifier.size(72.dp, 60.dp)) else FileFace(entry, Modifier.fillMaxSize(), RoundedCornerShape(10.dp))
-            // By its full name, or the column around it offers one that slides.
-            androidx.compose.animation.AnimatedVisibility(selected, enter = popIn, exit = popOut) {
-                Box(Modifier.size(44.dp).clip(RakShape.full).background(colors.primary), Alignment.Center) {
+            FileFace(entry, 76.dp, Modifier.fillMaxSize(), RakShape.segment)
+            // By its full name, or the column around it offers one that slides. In the corner, so that the file stays recognisable.
+            androidx.compose.animation.AnimatedVisibility(selected, Modifier.align(Alignment.TopEnd).padding(4.dp), enter = popIn, exit = popOut) {
+                Box(Modifier.size(32.dp).clip(RakShape.full).background(colors.primary), Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.onPrimary)
                 }
             }

@@ -24,8 +24,8 @@ android {
         applicationId = "id.rak.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.0.4 beta"
+        versionCode = 6
+        versionName = "0.0.5 beta"
     }
 
     signingConfigs {

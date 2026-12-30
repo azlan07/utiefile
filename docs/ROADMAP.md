@@ -12,6 +12,7 @@
 | 8 | Gerak, pratinjau, PDF | Logo baru, animasi membuka, pratinjau gambar, pembaca PDF, versi 0.0.2 beta | 7 | `docs/phases/phase-8.md` |
 | 9 | Beranda sebagai rangkuman | Kartu PDF, Equalizer, dan musik di Beranda, gerak kecil di semua komponen, versi 0.0.3 beta | 8 | `docs/phases/phase-9.md` |
 | 10 | Kecilkan file, tampilan baru | Kecilkan gambar, PDF, dan Office; ZIP dan pembaca PDF dihapus; Beranda, daftar, dan judul yang disegarkan; versi 0.0.4 beta | 9 | `docs/phases/phase-10.md` |
+| 11 | Biru, ikon file, file terbaru | Palet biru dengan hitam pekat, ikon file dan folder, 4 file terbaru di Beranda, versi 0.0.5 beta | 10 | `docs/phases/phase-11.md` |
 
 ## Gerbang
 | Gerbang | Setelah | Syarat |

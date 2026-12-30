@@ -6361,7 +6361,6 @@ HSPLid/rak/app/data/prefs/SecretStore;-><init>(Lkotlin/jvm/functions/Function0;I
 HSPLid/rak/app/data/prefs/Settings;-><clinit>()V
 HSPLid/rak/app/data/prefs/Settings;-><init>(Lid/rak/app/ui/theme/ThemeMode;ZZZZZZZ)V
 HSPLid/rak/app/data/prefs/Settings;->getOnboarded()Z
-HSPLid/rak/app/data/prefs/Settings;->getPureBlack()Z
 HSPLid/rak/app/data/prefs/Settings;->getTheme()Lid/rak/app/ui/theme/ThemeMode;
 HSPLid/rak/app/data/prefs/SettingsRepository$Companion;-><init>()V
 HSPLid/rak/app/data/prefs/SettingsRepository$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V

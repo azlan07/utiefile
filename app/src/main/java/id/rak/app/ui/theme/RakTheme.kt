@@ -22,15 +22,10 @@ fun ThemeMode.isDark(): Boolean = when (this) {
 @Composable
 fun RakTheme(
     mode: ThemeMode = ThemeMode.System,
-    pureBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = mode.isDark()
-    val colors = when {
-        !dark -> LightRak
-        pureBlack -> BlackRak
-        else -> DarkRak
-    }
+    val colors = if (dark) DarkRak else LightRak
     val scheme = remember(colors) {
         (if (dark) darkColorScheme() else lightColorScheme()).copy(
             primary = colors.primary,
@@ -49,7 +44,7 @@ fun RakTheme(
             onSecondaryContainer = colors.ink,
             outline = colors.inkMuted,
             outlineVariant = colors.line,
-            scrim = Color(0xFF081417),
+            scrim = Color.Black,
         )
     }
     MaterialTheme(colorScheme = scheme, typography = RakTypography) {

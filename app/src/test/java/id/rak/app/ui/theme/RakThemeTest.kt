@@ -18,12 +18,11 @@ class RakThemeTest {
     @get:Rule val compose = createComposeRule()
 
     private var mode by mutableStateOf(ThemeMode.Light)
-    private var pureBlack by mutableStateOf(false)
     private var ground = Color.Unspecified
     private var materialBackground = Color.Unspecified
 
     private fun show() = compose.setContent {
-        RakTheme(mode, pureBlack) {
+        RakTheme(mode) {
             ground = LocalRakColors.current.ground
             materialBackground = MaterialTheme.colorScheme.background
         }
@@ -35,15 +34,6 @@ class RakThemeTest {
         compose.runOnIdle { assertEquals(LightRak.ground, ground) }
         mode = ThemeMode.Dark
         compose.runOnIdle { assertEquals(DarkRak.ground, ground); assertEquals(DarkRak.ground, materialBackground) }
-    }
-
-    @Test
-    fun `pure black only changes the dark theme`() {
-        pureBlack = true
-        show()
-        compose.runOnIdle { assertEquals(LightRak.ground, ground) }
-        mode = ThemeMode.Dark
-        compose.runOnIdle { assertEquals(Color.Black, ground); assertEquals(Color.Black, materialBackground) }
     }
 
     @Test

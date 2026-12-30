@@ -1,23 +1,24 @@
 package id.rak.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import id.rak.app.MusicSamples
 import id.rak.app.R
 import id.rak.app.core.FileKind
-import id.rak.app.data.shrink.canShrink
 import id.rak.app.data.db.TrashEntity
 import id.rak.app.data.files.Conflict
 import id.rak.app.data.files.FileEntry
@@ -32,6 +33,7 @@ import id.rak.app.data.files.Summary
 import id.rak.app.data.files.TransferError
 import id.rak.app.data.files.sortedFor
 import id.rak.app.data.prefs.Settings
+import id.rak.app.data.shrink.canShrink
 import id.rak.app.data.storage.JunkReport
 import id.rak.app.data.storage.Scan
 import id.rak.app.data.storage.Space
@@ -47,6 +49,8 @@ import id.rak.app.ui.clean.DuplicatesScreen
 import id.rak.app.ui.components.ActionBar
 import id.rak.app.ui.components.BarAction
 import id.rak.app.ui.components.DockTab
+import id.rak.app.ui.components.FileIcon
+import id.rak.app.ui.components.FolderIcon
 import id.rak.app.ui.components.MessageBar
 import id.rak.app.ui.components.PasteBar
 import id.rak.app.ui.components.UiText
@@ -117,16 +121,23 @@ class ScreenScreenshotTest(private val look: String) {
         val cards = listOf(Card(Volume("/storage/1", true, ""), Space(64_000_000_000, 32_600_000_000)))
         HomeContent(
             HomeUiState(
-                space, cards, 600_000_000, shelf, freeable = 6_400_000_000, recents = entries.subList(1, 5), sound = SoundSettings(equalizer = true, gains = Preset.Bass.gains),
+                space, cards, 600_000_000, shelf, freeable = 6_400_000_000, recents = entries.subList(1, 5), newest = newest, volumes = listOf(internal, card), sound = SoundSettings(equalizer = true, gains = Preset.Bass.gains),
                 music = MusicSummary(312, MusicSamples.library.songs.first(), MusicSamples.library.songs.first()),
             ),
             HomeActions(),
         )
     }
 
+    private val newest get() = listOf(entries[4], entries[1], entries[7].copy(path = "/s/0/${entries[7].name}"), entries[5].copy(path = "/s/0/WhatsApp Documents/${entries[5].name}"))
+
     /** What is further down, and how it looks before anything was set up. */
     @Test fun homeFresh() = compose.capture(look, "home_fresh", DockTab.Home, after = { compose.onNodeWithText("Tampilkan 2 lainnya").performScrollTo() }) {
-        HomeContent(HomeUiState(space, shelf = shelf, recents = entries.drop(1).take(7), sound = SoundSettings(), music = MusicSamples.library.songs.first().let { MusicSummary(8, null, it) }), HomeActions())
+        HomeContent(HomeUiState(space, shelf = shelf, recents = entries.drop(1).take(7), newest = newest.take(2), sound = SoundSettings(), music = MusicSamples.library.songs.first().let { MusicSummary(8, null, it) }), HomeActions())
+    }
+
+    /** The squares and what is around them, also where there is no music. */
+    @Test fun homeNew() = compose.capture(look, "home_new", DockTab.Home, after = { compose.onNodeWithText("Equalizer").performScrollTo() }) {
+        HomeContent(HomeUiState(space, shelf = shelf, newest = newest, volumes = listOf(internal, card), sound = SoundSettings()), HomeActions())
     }
 
     @Test fun homeCounting() = capture("home_counting", DockTab.Home) { HomeContent(HomeUiState(space), HomeActions()) }
@@ -166,6 +177,15 @@ class ScreenScreenshotTest(private val look: String) {
 
     @Test fun filesGrid() = capture("files_grid", DockTab.Files) {
         FolderScreen(folder(FolderContent.Ready(entries), FolderView(SortBy.Size, true, grid = true)), picked, false, folderActions)
+    }
+
+    /** Every sign there is, in a list and as large as in the grid. */
+    @Test fun fileIcons() = compose.capture(look, "file_icons") {
+        FlowRow(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val names = "a.jpg a.mp4 a.mp3 a.apk a.pdf a.docx a.xlsx a.pptx a.epub a.json a.srt a.zip a.utievault a.torrent README".split(' ')
+            FolderIcon(36.dp); for (name in names) FileIcon(file(name, 1, 0), 46.dp)
+            FolderIcon(62.dp); for (name in names) FileIcon(file(name, 1, 0), 76.dp)
+        }
     }
 
     @Test fun filesEmpty() = capture("files_empty", DockTab.Files) { FolderScreen(folder(FolderContent.Ready(emptyList())), emptyMap(), false, folderActions) }
@@ -303,7 +323,7 @@ class ScreenScreenshotTest(private val look: String) {
     @Test fun musicFolder() = capture("music_folder", DockTab.Music) { SongGroupScreen(library.folders.first(), MusicTab.Folders, null, {}, MusicActions()) }
 
     @Test fun settings() = capture("settings") {
-        SettingsContent(Settings(if (look == "dark") ThemeMode.Dark else ThemeMode.Light, pureBlack = false, onboarded = true), {}, {})
+        SettingsContent(Settings(if (look == "dark") ThemeMode.Dark else ThemeMode.Light, onboarded = true), {}, {})
     }
 
     @Test fun settingsNotSaved() = capture("settings_not_saved") {

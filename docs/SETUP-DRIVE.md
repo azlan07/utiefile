@@ -30,7 +30,7 @@ Dengan External berstatus *Testing*, izinnya habis setiap 7 hari dan utiefile ak
 2. Jenis aplikasi: **Android**.
 3. Isi persis seperti ini, lalu simpan:
 
-| Kolom | Isi untuk `utiefile-0.0.4-beta.apk` |
+| Kolom | Isi untuk `utiefile-0.0.5-beta.apk` |
 |---|---|
 | Package name | `id.rak.app` |
 | SHA-1 | `A0:D1:DD:5B:CD:08:A7:79:F0:65:A4:96:D8:71:46:58:F2:03:A1:6B` |

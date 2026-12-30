@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ground">#F1F4F5</color>
-    <color name="icon_ground">#0E4E52</color>
+    <color name="ground">#F3F6FB</color>
+    <color name="icon_ground">#0F5AE8</color>
     <style name="Theme.Rak" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>
     </style>

@@ -4,7 +4,7 @@
 
 File manager dan pemutar musik untuk Android dalam satu aplikasi. Ditulis dengan Kotlin dan Jetpack Compose, APK rilisnya 3,8 MB, dan berjalan di Android 8 ke atas.
 
-**[Unduh APK 0.0.4 beta](https://github.com/azlan07/utiefile/raw/main/release/utiefile-0.0.4-beta.apk)** · [Cara pasang](#pasang) · [Perubahan](CHANGELOG.md)
+**[Unduh APK 0.0.5 beta](https://github.com/azlan07/utiefile/raw/main/release/utiefile-0.0.5-beta.apk)** · [Cara pasang](#pasang) · [Perubahan](CHANGELOG.md)
 
 ## Tampilan
 | Beranda | File | Pemutar |
@@ -26,11 +26,12 @@ Isi di gambar adalah data contoh.
 ### Beranda
 - Rangkuman HP dalam satu layar: sisa ruang, dan rak yang menunjukkan apa yang mengisinya.
 - **Musik** dalam warna sampul lagu terakhir: lanjutkan, jeda, atau acak semua dari sini.
+- **File terbaru:** empat file yang terakhir masuk ke HP. Ketuk untuk membuka foldernya.
 - **Equalizer** dengan kelima nada yang sedang dipakai, **Kecilkan file**, **Kirim file**, dan **Terkunci**, masing-masing sekali ketuk.
 - Memori, kartu SD, Drive, Immich, Sampah, dan file yang terakhir dibuka.
 
 ### File
-- Jelajahi memori internal dan kartu SD sebagai daftar atau kisi. Urutan diingat per folder.
+- Jelajahi memori internal dan kartu SD sebagai daftar atau kisi. Setiap jenis file punya ikonnya, dan foto serta video tampil sebagai gambar kecil. Urutan diingat per folder.
 - Salin, pindah, ganti nama, bagikan, buat folder dan file teks. Nama yang bentrok selalu ditanyakan, dan pekerjaan lanjut di latar belakang.
 - Pilih banyak file dengan mengetuk ikonnya, atau tekan lama lalu seret.
 - Yang dihapus masuk Sampah 30 hari dan bisa diurungkan.
@@ -62,7 +63,7 @@ Isi di gambar adalah data contoh.
 - **Immich:** lihat, unduh, dan unggah foto lewat alamat rumah atau Tailscale.
 
 ### Tampilan
-- Tema terang, gelap, dan hitam pekat.
+- Tema terang dan gelap. Latar gelapnya hitam pekat, hemat baterai di layar OLED.
 - Folder terbuka dari tempat kamu mengetuk, judul mengecil saat daftar digulir, dan tombol menyusut saat ditekan. Semua gerak berhenti kalau animasi Android dimatikan.
 - Bisa dipakai dengan pembaca layar dan ukuran huruf 200%.
 
@@ -74,7 +75,7 @@ utiefile tidak punya server, akun, iklan, atau pelacak. Internet hanya dipakai u
 Versi beta. APK-nya sudah dicoba di emulator Android 11. Yang belum diuji di HP asli ada di [docs/TESTING.md](docs/TESTING.md#3-daftar-cek-di-hp).
 
 ## Pasang
-1. Unduh [`release/utiefile-0.0.4-beta.apk`](release/utiefile-0.0.4-beta.apk) ke HP, lalu ketuk filenya.
+1. Unduh [`release/utiefile-0.0.5-beta.apk`](release/utiefile-0.0.5-beta.apk) ke HP, lalu ketuk filenya.
 2. Android meminta izin "Pasang aplikasi tidak dikenal" untuk aplikasi yang membuka file itu. Izinkan, lalu kembali dan pasang.
 3. Play Protect bisa menampilkan peringatan karena utiefile tidak berasal dari Play Store. Pilih detail lainnya, lalu tetap pasang.
 4. Buka utiefile dan ketuk **Beri izin file**. Android membuka layar "Akses semua file"; nyalakan untuk utiefile.
@@ -84,7 +85,7 @@ Versi berikutnya dipasang dengan cara yang sama dan menimpa yang lama. Data teta
 ### Kalau Android menolak karena pengembang belum terverifikasi
 Menurut [tanya jawab Google](https://developer.android.com/developer-verification/guides/faq) (dicek 25 Desember 2026), aturan yang mulai 30 September 2026 di Indonesia baru berlaku untuk toko aplikasi yang ikut serta. APK yang dipasang langsung belum kena. Kalau nanti kena, ada dua jalan:
 
-- **Lewat komputer:** `adb install -r utiefile-0.0.4-beta.apk`. Tidak ada masa tunggu.
+- **Lewat komputer:** `adb install -r utiefile-0.0.5-beta.apk`. Tidak ada masa tunggu.
 - **Lewat HP:** aktifkan mode pengembang, izinkan aplikasi dari pengembang yang belum terverifikasi, mulai ulang HP, tunggu 24 jam, lalu konfirmasi dengan sidik jari atau PIN. Biarkan tetap aktif, karena pembaruan utiefile juga membutuhkannya.
 
 ## Hubungkan layanan

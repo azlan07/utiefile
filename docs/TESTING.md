@@ -39,6 +39,8 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 26. Kirim file dari Beranda: pilih, kirim, dan daftarnya masih ada setelah kembali (`ShareFlowTest`).
 27. Kecilkan: foto, tembus pandang, PDF dengan topeng dan CMYK, dokumen bertanda tangan, rujukan di Office (`ShrinkTest`).
 28. Keamanan file saat mengecilkan: batal, penuh, nama terpakai, ganti lewat Sampah (`ShrinkToolTest`), dan alurnya dari Beranda (`ShrinkFlowTest`).
+29. File terbaru: urutan, yang tidak ikut, dan waktu tiba yang tidak hilang (`NewFilesTest`, `FileCatalogTest`); waktu tiba dari Android (`MediaStoreFilesTest`), atau dari disk selama Android belum memindainya (`FileCatalogTest`); ketuk membuka foldernya, file baru muncul sendiri, dan tab kembali ke tempatnya (`HomeFlowTest`).
+30. Warna: kontras kedua tema, dan hitam tanpa rona (`ContrastTest`). Semua ikon file ada di gambar `file_icons_*`.
 
 ## 3. Daftar cek di HP
 - [ ] Musik jalan 30 menit dengan layar mati.
@@ -65,6 +67,9 @@ Emulator di lingkungan build ini jalan tanpa akselerasi: cukup untuk mencoba alu
 - [ ] Fase 10: kecilkan PDF, Word, Excel, dan PowerPoint milik sendiri, lalu buka hasilnya di aplikasi aslinya.
 - [ ] Fase 10: gulir folder yang panjang: judul mengecil dan kembali dengan mulus.
 - [ ] Fase 10: geser equalizer dan ganti sakelar: getarnya halus, dan mati kalau getar sentuh Android dimatikan.
+- [ ] Fase 11: ambil foto atau unduh file, lalu buka Beranda: filenya ada di "File terbaru", dan mengetuknya membuka foldernya.
+- [ ] Fase 11: thumbnail foto, video, dan sampul lagu tampil di "File terbaru" dan di kisi.
+- [ ] Fase 11: logo biru di layar utama HP, termasuk ikon bertema di Android 13 ke atas.
 
 ## 4. Perintah
 Lihat `AGENTS.md` §4.

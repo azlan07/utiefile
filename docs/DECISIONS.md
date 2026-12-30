@@ -75,6 +75,10 @@ Hanya ditambah, tidak ditulis ulang. Status: `Accepted`, `Proposed` (menunggu G0
 | ADR-061 | Baris daftar dan Pengaturan dikelompokkan dalam `Block`, dan judul halaman mengecil saat digulir | Accepted | Kelompok terlihat tanpa garis pemisah, dan daftar mendapat ruang lebih |
 | ADR-062 | Tingkat kompresi sebuah `Deflater` tidak pernah diganti; `SteadyZip` memakai dua `Deflater` | Accepted | Ditemukan di emulator 2026-12-27: mengganti tingkat di antara entri merusak isinya di Android 11 (60 dari 60 percobaan). Setelah diganti, 0 dari 150 |
 | ADR-063 | Panduan Google Cloud dibuka di browser dari halaman Google Drive | Accepted | Pemilik mentok saat masuk 2026-12-28: pesannya tidak menyebut sebab maupun langkah berikutnya. utiefile sendiri tidak menghubungi GitHub |
+| ADR-064 | Warna aplikasi biru (`#0F5AE8` terang, `#7DB1FF` gelap), termasuk logo, layar buka, dan sampul gambar | Accepted | Permintaan pemilik 2026-12-30: biru yang segar, bukan hijau. Warna jenis file tetap berbeda satu sama lain; musik memakai biru aplikasi |
+| ADR-065 | Hitam netral: teks `#0A0A0A`, latar tema gelap selalu `#000000`. Sakelar "Hitam pekat" dihapus | Accepted | Permintaan pemilik 2026-12-30. Sakelarnya tidak mengubah apa pun lagi |
+| ADR-066 | File digambar sebagai kertas dengan tanda jenisnya, folder sebagai map | Accepted | Permintaan pemilik 2026-12-30. Digambar di Compose, jadi warnanya ikut tema tanpa berkas ikon per warna |
+| ADR-067 | "File terbaru" memakai waktu file tiba (`DATE_ADDED`, atau `ctime` sebelum Android memindainya), bukan tanggal filenya, dan mengetuknya membuka foldernya | Accepted | Permintaan pemilik 2026-12-30. Tanggal file ikut tersalin, jadi file lama yang baru datang tidak akan terlihat |
 
 ## Assumptions awaiting confirmation
 | # | Pertanyaan | Bawaan | Dampak jika berubah |

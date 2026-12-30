@@ -44,6 +44,10 @@ data class HomeUiState(
     val shelf: Map<FileKind, Long>? = null,
     val freeable: Long? = null,
     val recents: List<FileEntry> = emptyList(),
+    /** What came to the phone last. Null until somebody has looked. */
+    val newest: List<FileEntry>? = null,
+    /** Everywhere a file can lie, to call the top folders by their names. */
+    val volumes: List<Volume> = emptyList(),
     /** Connected by the owner, whether or not they answer right now. */
     val drive: Boolean = false,
     val immich: Boolean = false,
@@ -52,7 +56,7 @@ data class HomeUiState(
     val music: MusicSummary? = null,
 )
 
-private class Known(val readable: Map<FileKind, Long>?, val junk: JunkReport?, val recents: List<FileEntry>)
+private class Known(val readable: Map<FileKind, Long>?, val junk: JunkReport?, val recents: List<FileEntry>, val newest: List<FileEntry>?)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
@@ -62,13 +66,14 @@ class HomeViewModel(
     sound: Flow<SoundSettings?> = flowOf(null), songs: Flow<List<SongEntity>> = flowOf(emptyList()),
     /** Where the song in the player is, also while it is paused. */
     current: Flow<String?> = flowOf(null),
+    newest: Flow<List<FileEntry>?> = flowOf(emptyList()),
 ) : ViewModel() {
     private val measured = MutableStateFlow<HomeUiState?>(null)
     private val mayRead = MutableStateFlow(false)
 
     /** Nothing of this can be known, or should be tried, before the files may be read. */
     private val known = mayRead.flatMapLatest { allowed ->
-        if (allowed) combine(usage.readable, cleaner.report, recents.files, ::Known) else flowOf(Known(null, null, emptyList()))
+        if (allowed) combine(usage.readable, cleaner.report, recents.files, newest, ::Known) else flowOf(Known(null, null, emptyList(), null))
     }
 
     private val heard = combine(sound, songs, current) { sound, songs, current ->
@@ -81,7 +86,7 @@ class HomeViewModel(
     val state: StateFlow<HomeUiState?> = combine(measured, trash.entries, known, services, heard) { home, deleted, known, (drive, immich), (sound, music) ->
         val trashBytes = deleted.sumOf { it.sizeBytes }
         home?.copy(
-            trashBytes = trashBytes, drive = drive, immich = immich, sound = sound, music = music, recents = known.recents, freeable = known.junk?.let { it.freeable + trashBytes },
+            trashBytes = trashBytes, drive = drive, immich = immich, sound = sound, music = music, recents = known.recents, newest = known.newest, freeable = known.junk?.let { it.freeable + trashBytes },
             shelf = known.readable?.let { readable -> home.space?.let { usageOf(it.used, readable) } },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -90,7 +95,8 @@ class HomeViewModel(
         mayRead.value = filesAllowed
         recents.lookAgain()
         viewModelScope.launch {
-            measured.value = HomeUiState(storage.internal(), volumes.all().filter { it.removable }.map { Card(it, storage.of(it)) })
+            val all = volumes.all()
+            measured.value = HomeUiState(storage.internal(), all.filter { it.removable }.map { Card(it, storage.of(it)) }, volumes = all)
         }
     }
 }

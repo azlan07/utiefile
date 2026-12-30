@@ -17,45 +17,57 @@ Acuan visual: https://claude.ai/artifact/6ase8NGdwzv4NceVwCNhHr. Kode di sini me
 data class RakColors(
     val ground: Color, val surface: Color, val surfaceHigh: Color, val selected: Color,
     val ink: Color, val inkMuted: Color, val line: Color,
-    val primary: Color, val onPrimary: Color, val folder: Color,
+    val primary: Color, val onPrimary: Color,
+    /** The front of a folder, and what shows behind it. */
+    val folder: Color, val folderBack: Color,
+    /** Text buttons on an [ink] bar. */
+    val accentOnInk: Color,
     val spines: Map<FileKind, SpineColor>,
 )
+
+/** [on] is the text colour that stays readable on [fill]. */
+@Immutable
 data class SpineColor(val fill: Color, val on: Color)
 
-private val Ink = Color(0xFF122025)
-private val InkDark = Color(0xFF102022)
+/** Neutral on purpose: black stays black on every screen, without a tint. */
+private val Ink = Color(0xFF0A0A0A)
 
 val LightRak = RakColors(
-    ground = Color(0xFFF1F4F5), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFDFE7E9),
-    selected = Color(0xFFCFE5E5), ink = Ink, inkMuted = Color(0xFF4A5C63), line = Color(0xFFC8D3D6),
-    primary = Color(0xFF0A5F63), onPrimary = Color(0xFFFFFFFF), folder = Color(0xFFA9BDC2),
+    ground = Color(0xFFF3F6FB), surface = Color(0xFFFFFFFF), surfaceHigh = Color(0xFFE2E9F4),
+    selected = Color(0xFFD3E4FF), ink = Ink, inkMuted = Color(0xFF4B5566), line = Color(0xFFCBD4E1),
+    primary = Color(0xFF0F5AE8), onPrimary = Color(0xFFFFFFFF), folder = Color(0xFF5BA3FF), folderBack = Color(0xFF1E6FEB),
+    accentOnInk = Color(0xFF8DBBFF),
     spines = mapOf(
-        FileKind.Photo to SpineColor(Color(0xFFF2B632), Ink),
-        FileKind.Video to SpineColor(Color(0xFFBE3B21), Color.White),
-        FileKind.App to SpineColor(Color(0xFF2B3A67), Color.White),
-        FileKind.Audio to SpineColor(Color(0xFF0A5F63), Color.White),
-        FileKind.Other to SpineColor(Color(0xFFE7A9B8), Ink),
-        FileKind.Document to SpineColor(Color(0xFFBCD0D6), Ink),
+        FileKind.Photo to SpineColor(Color(0xFFFFB930), Ink),
+        FileKind.Video to SpineColor(Color(0xFFD9303E), Color.White),
+        FileKind.App to SpineColor(Color(0xFF16235A), Color.White),
+        FileKind.Audio to SpineColor(Color(0xFF0F5AE8), Color.White),
+        FileKind.Other to SpineColor(Color(0xFFF7A9C1), Ink),
+        FileKind.Document to SpineColor(Color(0xFFB5D3FF), Ink),
     ),
 )
+
+/** The ground is true black, so that OLED screens switch it off. */
 val DarkRak = RakColors(
-    ground = Color(0xFF0F1D20), surface = Color(0xFF192B2F), surfaceHigh = Color(0xFF243A3F),
-    selected = Color(0xFF1F4649), ink = Color(0xFFE8F0F1), inkMuted = Color(0xFFA3B7BC), line = Color(0xFF31484D),
-    primary = Color(0xFF86D3D1), onPrimary = Color(0xFF08292B), folder = Color(0xFF5D7A81),
+    ground = Color.Black, surface = Color(0xFF141517), surfaceHigh = Color(0xFF25272B),
+    selected = Color(0xFF14315F), ink = Color(0xFFF4F6F9), inkMuted = Color(0xFFA9B0BB), line = Color(0xFF33363C),
+    primary = Color(0xFF7DB1FF), onPrimary = Color(0xFF001A41), folder = Color(0xFF5B9DFF), folderBack = Color(0xFF2F67CC),
+    accentOnInk = Color(0xFF0F55D6),
     spines = mapOf(
-        FileKind.Photo to SpineColor(Color(0xFFF2C25A), InkDark),
-        FileKind.Video to SpineColor(Color(0xFFF0795C), InkDark),
-        FileKind.App to SpineColor(Color(0xFF8C9FDB), InkDark),
-        FileKind.Audio to SpineColor(Color(0xFF7CC7C6), InkDark),
-        FileKind.Other to SpineColor(Color(0xFFEDB7C4), InkDark),
-        FileKind.Document to SpineColor(Color(0xFFB9C9CF), InkDark),
+        FileKind.Photo to SpineColor(Color(0xFFFFC44D), Ink),
+        FileKind.Video to SpineColor(Color(0xFFFF7070), Ink),
+        FileKind.App to SpineColor(Color(0xFF4A5FC4), Color.White),
+        FileKind.Audio to SpineColor(Color(0xFF7DB1FF), Ink),
+        FileKind.Other to SpineColor(Color(0xFFFFB3CB), Ink),
+        FileKind.Document to SpineColor(Color(0xFFC7DBF7), Ink),
     ),
 )
+
 val LocalRakColors = staticCompositionLocalOf { LightRak }
 ```
-"Hitam pekat" = `DarkRak.copy(ground = Color.Black)`.
+**Biru** adalah warna aplikasi: tombol, tab aktif, folder, dan musik. **Hitam** netral tanpa rona: `#0A0A0A` untuk teks, `#000000` untuk latar gelap. Tidak ada hijau di antarmuka; sampul album tetap memakai warnanya sendiri.
 
-Kontras terhitung: teks kedua di latar 6,33:1 (terang) dan 8,26:1 (gelap), di baris terpilih 5,33:1 dan 4,95:1; teks di punggung 5,47:1 sampai 11,03:1.
+Kontras terhitung: teks kedua di latar 6,95:1 (terang) dan 9,61:1 (gelap), di baris terpilih 5,85:1 dan 5,88:1; teks di punggung 4,73:1 sampai 14,77:1. Dijaga oleh `ContrastTest`.
 
 ### 2.2 Huruf: `ui/theme/Type.kt`
 Archivo (lisensi OFL), satu file variabel 659 KB di `res/font/archivo.ttf`, dengan sumbu lebar 62 sampai 125 dan tebal 100 sampai 900.
@@ -139,7 +151,10 @@ Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke kea
 | `StorageShelf` | `ui/components/StorageShelf.kt` | §4 |
 | `Dock` | `ui/components/Dock.kt` | Pemutar mini 60 dp + tab 52 dp. Saat memilih file, tab diganti 5 aksi. Tersembunyi jika antrean kosong, tab tetap ada |
 | `Waveform` | `ui/components/Waveform.kt` | 57 batang (pemutar) atau 38 (mini), jarak 3 dp, tinggi minimal 3 dp, digambar di `Canvas` |
-| `FileRow`, `FileCell` | `ui/components/FileRow.kt` | Tile bertuliskan ekstensi; foto dan video memakai thumbnail |
+| `FileRow`, `FileCell` | `ui/components/FileRow.kt` | Ikon file atau thumbnail di kiri. Terpilih: di daftar ikonnya menjadi lingkaran centang, di kisi centangnya di pojok supaya ikonnya tetap terbaca |
+| `FileFace` | `ui/components/FileIcon.kt` | Muka sebuah file: thumbnail untuk foto dan video di HP (video dengan tanda putar), selain itu `FileIcon`. Dipakai di daftar, kisi, dan Beranda |
+| `FileIcon` | `ui/components/FileIcon.kt` | Selembar kertas dengan sudut terlipat dalam warna jenisnya, tanda isinya, dan ekstensinya (paling panjang 5 huruf). Ekstensi yang tidak dikenal tampil besar tanpa tanda. Tinggi 46 dp di daftar, 52 dp di Beranda (96 dp di huruf besar), 76 dp di kisi |
+| `FolderIcon` | `ui/components/FileIcon.kt` | Map biru: belakang `folderBack` dengan lidah, depan `folder` |
 | `SongRow` | `ui/components/SongRow.kt` | Sampul 48 dp, durasi di kanan |
 | `Block` | `ui/components/Block.kt` | Baris dikelompokkan dalam satu blok `surface`: tepi luar 8 dp, sudut luar 20 dp, sudut dalam 4 dp, celah 2 dp di antara baris. Teksnya tetap sejajar di 24 dp. Dipakai semua daftar dan Pengaturan |
 | `CollapsingTitle` | `ui/components/CollapsingTitle.kt` | §2.4 |
@@ -159,12 +174,13 @@ Jika animasi dimatikan di pengaturan Android, setiap perpindahan langsung ke kea
 | `SoundPanel` | `ui/sound/SoundPanel.kt` | Lima batang nada seperti punggung rak, digeser naik turun. Dipakai di Pengaturan dan pemutar |
 | `PicturePreview` | `ui/preview/PicturePreview.kt` | Gambar di atas hitam 92%, nama dan ukuran di atas, aksi di bawah: empat sebaris, dua sebaris di huruf besar |
 | `MusicCard` | `ui/home/Features.kt` | Kartu selebar layar dalam warna sampul lagu terakhir: sampul rata kiri, judul, artis, tombol putar dan acak. Belum ada yang diputar: ajakan dan tombol acak |
+| `NewFiles` | `ui/home/NewFiles.kt` | "File terbaru": empat kotak sebaris dengan `FileFace`, di bawahnya nama dan foldernya. Ketuk: buka foldernya, filenya disorot. Tekan lama gambar: pratinjau. Belum terhitung: empat kotak kosong setinggi aslinya. Tidak ada file: bagiannya hilang. Huruf besar: dua sebaris |
 | `Features` | `ui/home/Features.kt` | Empat kartu berwarna jenisnya di rak, dua sebaris: Equalizer (`Audio`), Kecilkan file (`Photo`), Kirim file (`Other`), Terkunci (`App`). Masing-masing gambar 64 dp di atas papan 3 dp. Huruf besar: kartu bersusun |
 | `PlaceBox` | `ui/home/HomeScreen.kt` | Tempat di Beranda: ikon, nama, dan keadaannya, dua sebaris |
 | `ShrinkSheet` | `ui/files/FileSheets.kt` | Tiga tingkat di `SegmentRow` dengan satu kalimat per tingkat, kotak centang "Ganti file aslinya", lalu satu tombol |
 | `EmptyState` | `ui/components/EmptyState.kt` | Judul, satu kalimat, satu aksi bila ada |
 
-**Logo:** huruf "u" (`#F1F4F5`) yang menampung tanda putar (`#F2B632`) di atas `#0E4E52`. Satu tebal garis, tanpa bayangan dan gradasi. File: `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `splash_icon.xml`; versi gambar di `docs/images/logo.png`.
+**Logo:** huruf "u" (`#FFFFFF`) yang menampung tanda putar (`#FFB930`) di atas `#0F5AE8`. Satu tebal garis, tanpa bayangan dan gradasi. File: `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `splash_icon.xml`; versi gambar di `docs/images/logo.png`.
 
 Ikon: Material Symbols Rounded, 24 dp, disimpan sebagai vector drawable (hanya yang dipakai).
 

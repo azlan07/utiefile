@@ -188,11 +188,9 @@ class AppFlowTest {
         assertEquals(LightRak.ground, ground())
         choose("Gelap")
         assertEquals(DarkRak.ground, ground())
-        compose.onNodeWithText("Hitam pekat").performClick()
-        compose.waitUntil(5_000) { ground() == Color.Black }
+        assertEquals(Color.Black, ground())
         choose("Terang")
         assertEquals(LightRak.ground, ground())
-        compose.onNodeWithText("Hitam pekat").assertDoesNotExist()
         compose.onNodeWithContentDescription("Kembali").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("tab-Home").assertIsSelected()

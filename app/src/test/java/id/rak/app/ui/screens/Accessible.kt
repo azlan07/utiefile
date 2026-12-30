@@ -15,8 +15,8 @@ internal fun ComposeContentTestRule.assertAccessible(name: String) {
     assertTrue("$name:\n${problems.joinToString("\n")}", problems.isEmpty())
 }
 
-/** Names that people gave to their files, songs and albums. They may be long, and the rows shorten them. */
-private val OWN_NAMES = Regex(""".+\.[a-z0-9]{3,4}|(Rekaman|Liburan) .+|.+, (Peron Tiga|Rumah Lama|Musim Tanam|Sisi B)|Artis tidak dikenal|Kebun Belakang|Stasiun Terakhir""")
+/** Names that people gave to their files, folders, songs and albums. They may be long, and the rows shorten them. */
+private val OWN_NAMES = Regex(""".+\.[a-z0-9]{3,4}|(Rekaman|Liburan) .+|.+, (Peron Tiga|Rumah Lama|Musim Tanam|Sisi B)|WhatsApp Documents|Artis tidak dikenal|Kebun Belakang|Stasiun Terakhir""")
 
 private fun ComposeContentTestRule.accessibilityProblems(): List<String> {
     val problems = mutableListOf<String>()

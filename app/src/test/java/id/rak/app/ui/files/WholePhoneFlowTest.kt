@@ -1,6 +1,5 @@
 package id.rak.app.ui.files
 
-import id.rak.app.RakApp
 import android.app.usage.StorageStatsManager
 import android.content.Intent
 import android.os.Environment
@@ -10,6 +9,7 @@ import androidx.activity.BackEventCompat
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import id.rak.app.MainActivity
+import id.rak.app.RakApp
 import id.rak.app.TestAccess
 import id.rak.app.data.storage.Scan
 import java.io.File
@@ -183,7 +184,7 @@ class WholePhoneFlowTest {
         waitUntil { nextIntent()?.type == "application/zip" } // in another app
         back(); back()
         waitFor(hasText("Terakhir dibuka"))
-        compose.onNodeWithText("arsip.zip").performScrollTo().performClick()
+        compose.onAllNodesWithText("arsip.zip").assertCountEquals(2)[1].performScrollTo().performClick() // the first one is among the newest files
         waitUntil { nextIntent()?.type == "application/zip" }
     }
 

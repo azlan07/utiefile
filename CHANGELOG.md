@@ -1,5 +1,19 @@
 # Perubahan
 
+## 0.0.5 beta (30 Desember 2026)
+
+### Baru
+- **File terbaru** di Beranda: empat file yang terakhir masuk ke HP, dalam kotak di atas Fitur utama. Ketuk untuk membuka foldernya; filenya disorot di sana.
+- **Ikon file:** kertas dengan tanda dan ekstensi menurut jenisnya, dan folder berbentuk map. Foto dan video tetap tampil sebagai gambar kecil, video kini dengan tanda putar.
+
+### Berubah
+- **Warna aplikasi menjadi biru,** termasuk logonya.
+- **Hitam menjadi netral dan pekat.** Tema gelap selalu berlatar hitam penuh, jadi sakelar "Hitam pekat" di Pengaturan dihapus.
+- Di tampilan kisi, tanda centang pindah ke pojok supaya ikon filenya tetap terbaca.
+
+### Dibetulkan
+- Tab Beranda kini selalu kembali ke Beranda. Sebelumnya, setelah membuka folder dari Beranda, tab itu bisa membuka lagi folder yang sama.
+
 ## 0.0.4 beta (27 Desember 2026)
 
 ### Baru

@@ -62,6 +62,7 @@ object RakType {
     val crumbHere = style(650, 100f, 14, 20)
     val barLabel = style(600, 92f, 13, 16)
     val gridName = style(600, 90f, 13, 18)
+    val newFileMeta = style(400, 92f, 12, 16)
 }
 
 /** So that stock Material components also render in Archivo. */

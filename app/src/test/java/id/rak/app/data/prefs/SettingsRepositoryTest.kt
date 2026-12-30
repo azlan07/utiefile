@@ -33,17 +33,16 @@ class SettingsRepositoryTest {
 
     @Test
     fun `starts with the system theme and onboarding pending`() = runBlocking {
-        assertEquals(Settings(ThemeMode.System, pureBlack = false, onboarded = false), withRepository { it.settings.first() })
+        assertEquals(Settings(ThemeMode.System, onboarded = false), withRepository { it.settings.first() })
     }
 
     @Test
     fun `choices survive closing the app`() = runBlocking {
         withRepository {
             it.setTheme(ThemeMode.Dark)
-            it.setPureBlack(true)
             it.setOnboarded()
         }
-        assertEquals(Settings(ThemeMode.Dark, pureBlack = true, onboarded = true), withRepository { it.settings.first() })
+        assertEquals(Settings(ThemeMode.Dark, onboarded = true), withRepository { it.settings.first() })
     }
 
     @Test // AC-17-2
@@ -77,7 +76,6 @@ class SettingsRepositoryTest {
         }
         val repository = SettingsRepository(full)
         assertFalse(repository.setTheme(ThemeMode.Dark))
-        assertFalse(repository.setPureBlack(true))
         assertFalse(repository.setOnboarded())
     }
 }

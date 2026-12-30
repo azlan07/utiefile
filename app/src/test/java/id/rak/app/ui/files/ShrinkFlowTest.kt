@@ -21,7 +21,6 @@ import id.rak.app.ui.cloud.CloudFixture
 import id.rak.app.ui.cloud.hold
 import id.rak.app.ui.cloud.press
 import id.rak.app.ui.cloud.tap
-import id.rak.app.ui.cloud.tapIcon
 import id.rak.app.ui.cloud.until
 import id.rak.app.ui.cloud.wait
 import id.rak.app.ui.cloud.waitGone

@@ -35,6 +35,8 @@
     <string name="home_app_spoken">Aplikasi dan sistem</string>
     <string name="home_shelf_locked">Beri izin file untuk melihat apa yang mengisi HP ini</string>
     <string name="home_recent">Terakhir dibuka</string>
+    <string name="home_new">File terbaru</string>
+    <string name="home_new_open">Buka foldernya</string>
     <string name="home_clean">%1$s bisa dikosongkan</string>
     <string name="home_clean_unknown">Cari file yang bisa dihapus</string>
     <string name="home_no_storage_settings">Setelan penyimpanan tidak bisa dibuka di HP ini.</string>
@@ -350,8 +352,6 @@
     <string name="theme_system">Ikut sistem</string>
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>
-    <string name="theme_black">Hitam pekat</string>
-    <string name="theme_black_body">Latar tema gelap menjadi hitam penuh</string>
 
     <!-- Services -->
     <string name="settings_services">Layanan</string>

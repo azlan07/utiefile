@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
             val mode = state?.settings?.theme ?: ThemeMode.System
             val dark = mode.isDark()
             LaunchedEffect(dark) { drawBehindSystemBars(dark) }
-            RakTheme(mode, state?.settings?.pureBlack ?: false) { RakRoot(state, app, container, requests) }
+            RakTheme(mode) { RakRoot(state, app, container, requests) }
         }
     }
 

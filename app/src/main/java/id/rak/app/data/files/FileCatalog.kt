@@ -22,6 +22,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineStart
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 
 /** A list of all files that is quick to get but may lag behind the disk. */
 interface FileIndex {
@@ -56,7 +59,7 @@ class FileCatalog(
     suspend fun onPathsChanged(changes: List<PathChange>) = ownChanges.emit(changes)
 
     private sealed interface Event {
-        data class Changed(val paths: List<String>) : Event
+        data class Changed(val changes: List<PathChange>) : Event
         data object Index : Event
         data class Walked(val entries: List<FileEntry>) : Event
     }
@@ -64,7 +67,7 @@ class FileCatalog(
     private fun load(): Flow<Catalog> = channelFlow {
         val events = Channel<Event>(Channel.UNLIMITED)
         // Both listen before anything is read, so nothing that happens meanwhile is missed.
-        launch(start = CoroutineStart.UNDISPATCHED) { ownChanges.collect { changes -> events.send(Event.Changed(changes.flatMap { listOfNotNull(it.from, it.to) }.distinct())) } }
+        launch(start = CoroutineStart.UNDISPATCHED) { ownChanges.collect { changes -> events.send(Event.Changed(changes)) } }
         val indexed = index.changes.signalsIn(this)
         launch { indexed.debounce(quietMillis).collect { events.send(Event.Index) } }
 
@@ -76,15 +79,15 @@ class FileCatalog(
         var onlyOnDisk = emptyList<FileEntry>()
         var onlyInIndex = emptySet<String>()
         // The index and the walk may both have looked before utiefile changed something. Until they catch up, the disk decides.
-        val touched = ArrayDeque<Pair<Long, String>>()
+        val touched = ArrayDeque<Pair<Long, PathChange>>()
         var walking = true
 
         for (event in events) {
             val now = System.nanoTime() / 1_000_000
             when (event) {
                 is Event.Changed -> {
-                    event.paths.forEach { touched.addLast(now to it) }
-                    current = current.lookAgainAt(event.paths)
+                    event.changes.forEach { touched.addLast(now to it) }
+                    current = current.lookAgainAt(event.changes)
                 }
                 is Event.Walked -> {
                     val before = known.mapTo(HashSet()) { it.path }
@@ -107,9 +110,9 @@ class FileCatalog(
         }
     }
 
-    /** Replaces everything at and below [paths] by what the disk holds there now. */
-    private suspend fun List<FileEntry>.lookAgainAt(paths: Collection<String>): List<FileEntry> {
-        val all = paths.toSet()
+    /** Replaces everything that [changes] touched by what the disk holds there now. */
+    private suspend fun List<FileEntry>.lookAgainAt(changes: List<PathChange>): List<FileEntry> {
+        val all = changes.flatMapTo(mutableSetOf()) { listOfNotNull(it.from, it.to) }
         val tops = all.filter { path -> all.none { path.startsWith("$it/") } }
         if (tops.isEmpty()) return this
         val found = mutableListOf<FileEntry>()
@@ -122,9 +125,13 @@ class FileCatalog(
             // The folder above may be new as well.
             generateSequence(File(top).parentFile) { it.parentFile }.takeWhile { folder -> disk.volumes().any { folder.toPath() != it && folder.toPath().startsWith(it) } }.forEach { folders += it.path }
         }
-        val kept = filterNot { entry -> tops.any { entry.path == it || entry.path.startsWith("$it/") } }
+        val (replaced, kept) = partition { entry -> tops.any { entry.path == it || entry.path.startsWith("$it/") } }
+        // Another name, another place or new contents do not make a file new. The disk would say so.
+        val arrivals = replaced.filter { it.addedAt > 0 }.associate { it.path to it.addedAt }
+        val moves = changes.filter { it.from != null }.associate { it.to to it.from }
+        fun before(path: String): String? = generateSequence(File(path)) { it.parentFile }.firstOrNull { it.path in moves }?.let { moves[it.path] + path.removePrefix(it.path) }
         if (folders.isNotEmpty()) kept.forEach { folders -= it.path }
-        return kept + found + folders.mapNotNull(::stat)
+        return kept + found.map { it.copy(addedAt = arrivals[it.path] ?: arrivals[before(it.path)] ?: it.addedAt) } + folders.mapNotNull(::stat)
     }
 
     /** Only asks the disk about files that are not in [known], which makes it many times quicker than reading every file. */
@@ -150,7 +157,16 @@ class FileCatalog(
         }
     }
 
-    private fun stat(path: String): FileEntry? = try { entryOf(File(path).toPath()) } catch (_: IOException) { null }
+    private fun stat(path: String): FileEntry? = try {
+        File(path).toPath().let { file -> entryOf(file).let { if (it.isDirectory) it else it.copy(addedAt = arrivalOf(file)) } }
+    } catch (_: IOException) {
+        null
+    }
+
+    /** When the file system last had to do with this file: a copy keeps its old date, but not this one. */
+    private fun arrivalOf(file: Path): Long = try {
+        (Files.getAttribute(file, "unix:ctime") as FileTime).toMillis()
+    } catch (_: IOException) { 0 } catch (_: UnsupportedOperationException) { 0 } catch (_: IllegalArgumentException) { 0 }
 
     private companion object {
         const val KEEP_MILLIS = 30_000L

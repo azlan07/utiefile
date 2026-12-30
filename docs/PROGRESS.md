@@ -2,7 +2,7 @@
 
 > Agen memperbarui file ini di akhir setiap tugas. Format: `- [x] ID: judul, catatan (tanggal)`
 
-**Fase sekarang:** 10, kode selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-27
+**Fase sekarang:** 11, kode selesai, menunggu daftar cek di HP pemilik (`docs/TESTING.md` §3) · **Diperbarui:** 2026-12-30
 
 ## Fase 1: Fondasi
 - [x] P1-T01 Proyek dan toolchain, `compileSdk` naik ke 37.2 (2026-12-24)
@@ -138,7 +138,24 @@ Pemilik gagal masuk Drive di HP (2026-12-28) dengan pesan tanpa sebab. Pesannya 
 
 Belum diuji di perangkat: masuk Google Drive, getar, dan kelancaran gerak. Emulatornya tanpa Layanan Google Play, tanpa motor getar, dan tanpa akselerasi.
 
+## Fase 11: Biru, ikon file, dan file terbaru
+- [x] P11-T01 Palet (2026-12-30)
+- [x] P11-T02 Ikon file (2026-12-30)
+- [x] P11-T03 File terbaru (2026-12-30)
+
+Bukti fase 11: 829 uji lolos, lint tanpa error. APK rilis dicoba di emulator Android 11 (2026-12-30), dipasang di atas 0.0.4 beta tanpa kehilangan data:
+- File bertanggal 2015 dan 2019 yang baru disalin tampil paling depan di "File terbaru", sebelum dan sesudah Android memindainya. File tersembunyi dan unduhan yang belum selesai tidak ikut.
+- Mengetuk foto baru membuka folder DCIM, dan menekannya lama membuka pratinjau.
+- Ditemukan di emulator dan sudah diperbaiki: file yang belum dipindai Android tidak dianggap baru, dan tab Beranda membuka lagi folder yang dibuka dari Beranda.
+- Tema gelap tetap setelah aplikasi dibuka ulang. Warnanya dinilai dari gambar uji, karena emulatornya tidak bisa mengambil gambar layar.
+
+Batasnya: file yang ditulis aplikasi lain tanpa memberi tahu Android baru muncul setelah utiefile dibuka ulang, atau (menurut kodenya, belum dicoba) setelah ditinggalkan sekitar 30 detik.
+
+Selama fase ini uji folder terkunci dan kirim sempat gagal di uji penuh. Sebabnya alat uji: Robolectric tidak melepas `FileObserver`, dan batas Linux 128 terlewati. `ReleasingFileObserver` melepasnya; ujinya sendiri tidak diubah.
+
+Belum diuji di perangkat: warna dan logo di layar HP, dan thumbnail di "File terbaru".
+
 ## Pertanyaan untuk pemilik
 Lihat asumsi di `docs/DECISIONS.md`.
 1. P5-T02: buat proyek Google Cloud mengikuti `docs/SETUP-DRIVE.md`, lalu coba masuk di HP. Kalau masih ditolak, kirim kode yang tampil.
-2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7 sampai 10.
+2. Jalankan daftar cek `docs/TESTING.md` §3 di HP, terutama bagian fase 7 sampai 11.

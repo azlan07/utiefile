@@ -12,7 +12,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 class ContrastTest {
-    private val themes = mapOf("light" to LightRak, "dark" to DarkRak, "black" to BlackRak)
+    private val themes = mapOf("light" to LightRak, "dark" to DarkRak)
 
     private fun ratio(a: Color, b: Color): Float =
         (max(a.luminance(), b.luminance()) + 0.05f) / (min(a.luminance(), b.luminance()) + 0.05f)
@@ -29,6 +29,7 @@ class ContrastTest {
                 put("inkMuted on selected", c.inkMuted to c.selected)
                 put("primary on ground", c.primary to c.ground)
                 put("primary on surface", c.primary to c.surface)
+                put("primary on surfaceHigh", c.primary to c.surfaceHigh)
                 put("onPrimary on primary", c.onPrimary to c.primary)
                 put("ground on ink", c.ground to c.ink)
                 put("accentOnInk on ink", c.accentOnInk to c.ink)
@@ -42,6 +43,12 @@ class ContrastTest {
     @Test
     fun `every file kind has a spine colour in every theme`() {
         for (colors in themes.values) assertEquals(FileKind.entries.toSet(), colors.spines.keys)
+    }
+
+    @Test
+    fun `black is black, without a tint`() {
+        assertEquals(Color.Black, DarkRak.ground)
+        for (color in listOf(LightRak.ink, DarkRak.ground)) assertTrue("$color", color.red == color.green && color.green == color.blue)
     }
 
     @Test // PRD §7.4

@@ -33,8 +33,8 @@ class SharePage(private val texts: Resources) {
         }
 
         private const val STYLE =
-            ":root{color-scheme:light dark;--g:#f1f4f5;--s:#fff;--i:#122025;--m:#4a5c63;--l:#c8d3d6;--p:#0a5f63;--o:#fff}" +
-                "@media(prefers-color-scheme:dark){:root{--g:#0f1d20;--s:#192b2f;--i:#e8f0f1;--m:#a3b7bc;--l:#31484d;--p:#86d3d1;--o:#08292b}}" +
+            ":root{color-scheme:light dark;--g:#f3f6fb;--s:#fff;--i:#0a0a0a;--m:#4b5566;--l:#cbd4e1;--p:#0f5ae8;--o:#fff}" +
+                "@media(prefers-color-scheme:dark){:root{--g:#000;--s:#141517;--i:#f4f6f9;--m:#a9b0bb;--l:#33363c;--p:#7db1ff;--o:#001a41}}" +
                 "*{box-sizing:border-box}body{margin:0;background:var(--g);color:var(--i);font:16px/1.5 system-ui,sans-serif}" +
                 "main{max-width:640px;margin:auto;padding:40px 24px}h1{font-size:30px;line-height:1.2;margin:0}p{margin:8px 0 24px;color:var(--m)}" +
                 "a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid var(--p);outline-offset:2px}" +

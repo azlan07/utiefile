@@ -217,7 +217,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
-                        viewModel { HomeViewModel(container.storage, container.volumes, container.trash, container.usage, container.recents, container.cleaner, connected, container.sound.state, libraryOf(container.music, container.settings), container.playback.state.map { it.current?.path }.distinctUntilChanged()) },
+                        viewModel { HomeViewModel(container.storage, container.volumes, container.trash, container.usage, container.recents, container.cleaner, connected, container.sound.state, libraryOf(container.music, container.settings), container.playback.state.map { it.current?.path }.distinctUntilChanged(), container.newFiles.files) },
                         HomeActions(
                             settings = dropUnlessResumed { nav.navigate(Routes.SETTINGS) },
                             search = dropUnlessResumed { nav.navigate(Routes.search()) },
@@ -230,6 +230,7 @@ private fun RakShell(access: Access, requester: AccessRequester, container: AppC
                                 }
                             },
                             openFolder = { path -> nav.openPlace(path) },
+                            showInFolder = { file -> nav.openPlace(file.path.substringBeforeLast('/'), show = file.path) },
                             openTrash = dropUnlessResumed { nav.navigate(Routes.TRASH) },
                             openVault = dropUnlessResumed { nav.navigate(Routes.vault()) },
                             openDrive = dropUnlessResumed { nav.navigate(if (services.drive) Routes.drive() else Routes.DRIVE_SETTINGS) },
@@ -532,8 +533,12 @@ private fun NavHostController.returnTo(route: String) = navigate(route) {
 
 /** From Beranda or the player straight to a folder, not to where the File tab was left. */
 private fun NavHostController.openPlace(path: String?, show: String? = null) {
+    // First, because it also forgets that nothing was open above Beranda.
+    popBackStack(Routes.FILES, inclusive = true)
+    clearBackStack(Routes.FILES)
+    // Saved as when a tab is left. Otherwise Navigation later takes the folders for the state of Beranda, and its tab leads back to them.
     navigate(Routes.FILES) {
-        popUpTo(graph.findStartDestination().id)
+        popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
     }
     if (path != null) navigate(Routes.folder(path, show))

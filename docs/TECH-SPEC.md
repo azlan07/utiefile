@@ -57,7 +57,7 @@ app/src/main/
     data/db/    RakDatabase.kt  Entities.kt  Daos.kt
     data/files/ FileRepository.kt  FileOperator.kt  Disk.kt  Names.kt  TrashRepository.kt
                 OperationManager.kt  OperationService.kt  MediaIndex.kt  SteadyZip.kt  FileSearch.kt
-                FileCatalog.kt  MediaStoreFiles.kt  RecentFiles.kt  ViewCache.kt
+                FileCatalog.kt  MediaStoreFiles.kt  RecentFiles.kt  NewFiles.kt  ViewCache.kt
     data/storage/ StorageRepository.kt  Volumes.kt  Usage.kt  UsageRepository.kt  JunkScanner.kt  Cleaner.kt  ApkVersions.kt
     data/music/ MediaStoreAudio.kt  MusicRepository.kt  WaveformExtractor.kt  Covers.kt  CoverColors.kt  LrcParser.kt  PlaylistRepository.kt
     data/prefs/ SettingsRepository.kt  CloudSettings.kt  SecretStore.kt
@@ -103,7 +103,7 @@ Pindah dalam satu volume memakai `Files.move(ATOMIC_MOVE)`. Jika gagal karena be
 2. Hasil dinormalkan 0,1 sampai 1 dan disimpan di tabel `waveform`. Hanya satu ekstraksi sekaligus, dibatalkan saat lagu berganti.
 
 **Seluruh HP sekaligus**
-1. `FileCatalog` membaca `MediaStore.Files`, lalu menelusuri folder dan mengoreksi hasilnya. Perubahan oleh utiefile sendiri langsung masuk lewat `filesChanged`.
+1. `FileCatalog` membaca `MediaStore.Files`, lalu menelusuri folder dan mengoreksi hasilnya. Perubahan oleh utiefile sendiri langsung masuk lewat `filesChanged`. `FileEntry.addedAt` berasal dari `DATE_ADDED`. Selama Android belum memindai sebuah file, barisnya tersembunyi (`is_pending`), dan waktunya diambil dari `ctime` di disk. Ganti nama dan pindah lewat utiefile tidak mengubahnya. `NewFiles` memilih 4 yang terbaru darinya.
 2. `UsageRepository` (rak), `Cleaner` (Bersihkan), daftar per jenis, dan pencarian semuanya membaca katalog itu.
 3. Duplikat: kelompokkan per ukuran, bandingkan 64 KB pertama, lalu seluruh isi. Berjalan hanya saat layar Bersihkan terbuka.
 

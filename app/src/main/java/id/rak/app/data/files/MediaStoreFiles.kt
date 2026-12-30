@@ -28,7 +28,7 @@ class MediaStoreFiles(private val context: Context, private val roots: () -> Lis
                 if (path in volumes || isOwn(path)) continue
                 parents += path.substringBeforeLast('/')
                 if (row.isNull(3)) untyped += entries.size
-                entries += FileEntry(path, path.substringAfterLast('/'), isDirectory = false, row.getLong(1), row.getLong(2) * 1000)
+                entries += FileEntry(path, path.substringAfterLast('/'), isDirectory = false, row.getLong(1), row.getLong(2) * 1000, addedAt = row.getLong(4) * 1000)
             }
             // The table has no public column that tells folders apart. They never have a type, but on old versions some files have none either.
             for (at in untyped) entries[at].let { if (it.path in parents || File(it.path).isDirectory) entries[at] = it.copy(isDirectory = true, size = 0) }
@@ -43,7 +43,7 @@ class MediaStoreFiles(private val context: Context, private val roots: () -> Lis
     private companion object {
         val COLLECTION: Uri = MediaStore.Files.getContentUri("external")
         @Suppress("DEPRECATION") // utiefile has access to all files, so paths are what it works with
-        val COLUMNS = arrayOf(FileColumns.DATA, FileColumns.SIZE, FileColumns.DATE_MODIFIED, FileColumns.MIME_TYPE)
+        val COLUMNS = arrayOf(FileColumns.DATA, FileColumns.SIZE, FileColumns.DATE_MODIFIED, FileColumns.MIME_TYPE, FileColumns.DATE_ADDED)
     }
 }
 

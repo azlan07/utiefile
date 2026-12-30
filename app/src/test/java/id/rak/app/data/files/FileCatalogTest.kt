@@ -1,8 +1,11 @@
 package id.rak.app.data.files
 
+import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -10,12 +13,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.nio.file.Files
 
 class FileCatalogTest {
     @get:Rule val folder = TemporaryFolder()
@@ -62,6 +64,45 @@ class FileCatalogTest {
         val entries = expect("Android", "Android/media", "Android/media/wa", "Android/media/wa/d.jpg", "Music", "Music/a.mp3", "Music/baru.mp3", ".rahasia", ".rahasia/b.txt")
         assertEquals(77, entries.first { it.name == "a.mp3" }.size) // a known file is not read again
         assertEquals(1, entries.first { it.name == "baru.mp3" }.size)
+    }
+
+    @Test // AC-02-10
+    fun `looking at a file again does not forget when it arrived`() = runBlocking {
+        file("Download/a.pdf")
+        index.rows = listOf(row("Download/a.pdf").copy(addedAt = 42))
+        expect("Download", "Download/a.pdf")
+        file("Download/a.pdf", "longer now")
+        catalog.onPathsChanged(listOf(PathChange(null, "$phone/Download/a.pdf")))
+        val again = withTimeout(5_000) { catalog.state.first { state -> state?.entries?.any { it.size == 10L } == true }!!.entries }
+        assertEquals(42, again.first { it.name == "a.pdf" }.addedAt)
+    }
+
+    /** Android hides what it has not scanned yet, and a copy keeps its old date. */
+    @Test // AC-02-10
+    fun `the disk says when a file arrived that the index does not know`() = runBlocking {
+        val before = System.currentTimeMillis()
+        file("Download/lama.pdf").setLastModified(1_500_000_000_000)
+        val found = expect("Download", "Download/lama.pdf").first { it.name == "lama.pdf" }
+        assertEquals(1_500_000_000_000, found.modifiedAt)
+        assertTrue("arrived ${found.addedAt}, copied $before", found.addedAt in before - 2_000..before + 20_000)
+    }
+
+    @Test // AC-02-10
+    fun `another name or another folder does not make a file new`() = runBlocking {
+        file("Download/a.pdf"); file("Foto/Liburan/b.jpg")
+        index.rows = listOf(row("Download/a.pdf").copy(addedAt = 42), row("Foto/Liburan/b.jpg").copy(addedAt = 43))
+        expect("Download", "Download/a.pdf", "Foto", "Foto/Liburan", "Foto/Liburan/b.jpg")
+        assertTrue(phone.resolve("Download/a.pdf").renameTo(phone.resolve("Download/z.pdf")))
+        assertTrue(phone.resolve("Foto").renameTo(phone.resolve("Gambar")))
+        catalog.onPathsChanged(listOf(PathChange("$phone/Download/a.pdf", "$phone/Download/z.pdf"), PathChange("$phone/Foto", "$phone/Gambar")))
+        val moved = expect("Download", "Download/z.pdf", "Gambar", "Gambar/Liburan", "Gambar/Liburan/b.jpg").associate { it.name to it.addedAt }
+        assertEquals(42L, moved["z.pdf"])
+        assertEquals(43L, moved["b.jpg"])
+        // Android's table still has the old names for a while.
+        index.changes.emit(Unit)
+        withTimeout(5_000) { catalog.state.first { index.reads > 1 } }
+        delay(300)
+        assertEquals(42L, catalog.state.value!!.entries.first { it.name == "z.pdf" }.addedAt)
     }
 
     @Test

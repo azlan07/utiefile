@@ -51,7 +51,7 @@ fun RakSheet(
         containerColor = colors.surface,
         contentColor = colors.ink,
         tonalElevation = 0.dp,
-        scrimColor = Color(0xFF081417).copy(alpha = 0.56f),
+        scrimColor = Color.Black.copy(alpha = 0.56f),
         dragHandle = null,
     ) {
         val edge = if (closeLabel == null) RakSpace.edge else 0.dp

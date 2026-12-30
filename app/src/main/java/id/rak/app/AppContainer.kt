@@ -18,6 +18,7 @@ import id.rak.app.data.files.FileRepository
 import id.rak.app.data.files.FolderViews
 import id.rak.app.data.files.MediaIndex
 import id.rak.app.data.files.MediaStoreFiles
+import id.rak.app.data.files.NewFiles
 import id.rak.app.data.files.OperationManager
 import id.rak.app.data.files.OperationService
 import id.rak.app.data.files.PathChange
@@ -75,6 +76,7 @@ class AppContainer(private val context: Context, private val outside: Outside) {
 
     val catalog by lazy { FileCatalog(MediaStoreFiles(context) { volumes.all().map { it.path } }, disk, scope) }
     val recents by lazy { RecentFiles(database.recents()) }
+    val newFiles by lazy { NewFiles(catalog.state, scope) }
     val usage by lazy {
         val store = PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }) { context.preferencesDataStoreFile("usage") }
         UsageRepository(catalog.state, trash.entries, store, volumes.primaryPath)

@@ -12,6 +12,8 @@ data class FileEntry(
     val modifiedAt: Long,
     /** Only for files that are not on the phone. */
     val mimeType: String? = null,
+    /** When it came to this phone, which the date of a copy does not tell. 0 where nobody asked. */
+    val addedAt: Long = 0,
 ) {
     val isHidden get() = name.startsWith('.')
     val extension: String get() = if (isDirectory) "" else googleTypes[mimeType] ?: extensionOf(name)

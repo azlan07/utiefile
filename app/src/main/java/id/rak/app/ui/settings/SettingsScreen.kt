@@ -1,6 +1,5 @@
 package id.rak.app.ui.settings
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -82,9 +81,6 @@ internal fun SettingsContent(
                 onSelect = { save { setTheme(ThemeMode.entries[it]) } },
                 Modifier.padding(horizontal = RakSpace.edge),
             )
-            AnimatedVisibility(settings.theme != ThemeMode.Light) {
-                Block(Modifier.padding(top = 12.dp)) { SwitchRow(stringResource(R.string.theme_black), stringResource(R.string.theme_black_body), settings.pureBlack) { save { setPureBlack(it) } } }
-            }
             Section(R.string.settings_files)
             Block {
             SwitchRow(stringResource(R.string.settings_hidden), stringResource(R.string.settings_hidden_body), settings.showHidden) { save { setShowHidden(it) } }
